@@ -1,13 +1,16 @@
 import {
   Body,
   Button,
+  Column,
   Container,
   Head,
   Heading,
   Hr,
   Html,
+  Img,
   Link,
   Preview,
+  Row,
   Section,
   Text,
 } from "react-email";
@@ -29,9 +32,12 @@ const colors = {
 const fontFamily = "Arial, Helvetica, sans-serif";
 const monoFamily = "'SFMono-Regular', Consolas, 'Liberation Mono', monospace";
 
+const MARK_SRC = "https://kubojs.dev/assets/kubo-mark.png";
+const MARK_WIDTH = 120;
+const MARK_HEIGHT = 107;
+
 export function ReleaseChangelogEmail({
   version,
-  releaseDate,
   intro,
   changes,
   releaseUrl,
@@ -55,15 +61,21 @@ export function ReleaseChangelogEmail({
           style={{ backgroundColor: colors.background, margin: 0, width: "100%" }}
         >
           <Container bgcolor={colors.background} style={styles.container}>
-            <Section style={styles.header}>
-              <Text style={styles.brand}>
-                <span style={styles.brandMark}>■</span> KUBO
-              </Text>
-              <Text style={styles.headerMeta}>RELEASE NOTES</Text>
+            <Section style={styles.markRow}>
+              <Row>
+                <Column align="center">
+                  <Img
+                    alt="Kubo"
+                    src={MARK_SRC}
+                    width={MARK_WIDTH}
+                    height={MARK_HEIGHT}
+                    style={styles.mark}
+                  />
+                </Column>
+              </Row>
             </Section>
 
             <Section style={styles.hero}>
-              <Text style={styles.eyebrow}>NOVA VERSÃO · {releaseDate}</Text>
               <Heading as="h1" style={styles.title}>
                 KuboJS <span style={styles.titleAccent}>{version}</span>
               </Heading>
@@ -145,40 +157,18 @@ const styles = {
     maxWidth: "620px",
     width: "100%",
   },
-  header: {
-    borderBottom: `1px solid ${colors.border}`,
-    padding: "0 0 22px",
+  markRow: {
+    padding: "8px 0 0",
+    textAlign: "center" as const,
   },
-  brand: {
-    color: colors.text,
-    fontFamily: monoFamily,
-    fontSize: "13px",
-    fontWeight: "700",
-    letterSpacing: "0.16em",
-    margin: 0,
-  },
-  brandMark: {
-    color: colors.yellow,
-    fontSize: "12px",
-    marginRight: "7px",
-  },
-  headerMeta: {
-    color: colors.muted,
-    fontFamily: monoFamily,
-    fontSize: "10px",
-    letterSpacing: "0.12em",
-    margin: "8px 0 0",
+  mark: {
+    display: "block",
+    height: `${MARK_HEIGHT}px`,
+    margin: "0 auto",
+    width: `${MARK_WIDTH}px`,
   },
   hero: {
-    padding: "54px 0 48px",
-  },
-  eyebrow: {
-    color: colors.yellow,
-    fontFamily: monoFamily,
-    fontSize: "10px",
-    fontWeight: "700",
-    letterSpacing: "0.13em",
-    margin: "0 0 18px",
+    padding: "28px 0 48px",
   },
   title: {
     color: colors.text,
