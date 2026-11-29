@@ -5,7 +5,13 @@ import Image from "next/image";
 import Link from "next/link";
 
 import { BlogStage, blogCover } from "@/components/blog/blog-figure";
-import { blogLangFromHeader, formatBlogDate, listBlogPosts, type BlogPost } from "@/lib/blog";
+import {
+  blogLangFromHeader,
+  blogPath,
+  formatBlogDate,
+  listBlogPosts,
+  type BlogPost,
+} from "@/lib/blog";
 
 import Footer from "../_components/footer";
 
@@ -15,6 +21,7 @@ export const metadata: Metadata = {
   title: "Blog - kubojs",
   description:
     "Textos sobre stack TypeScript, telemetria de CLI e agentes de código, ligados ao que o Kubo faz.",
+  alternates: { canonical: "https://kubojs.dev/blog" },
   openGraph: {
     title: "Blog - kubojs",
     description:
@@ -63,7 +70,7 @@ function LeadPost({ post, lang }: { post: BlogPost; lang: BlogPost["lang"] }) {
 
   return (
     <article className="mt-8">
-      <Link href={`/blog/${post.slug}`} className="block">
+      <Link href={blogPath(post.slug, lang)} className="block">
         {cover ? (
           <div className="relative aspect-[1.9/1] overflow-hidden rounded-3xl border border-border bg-zinc-950">
             <Image
@@ -83,7 +90,7 @@ function LeadPost({ post, lang }: { post: BlogPost; lang: BlogPost["lang"] }) {
         {formatBlogDate(post.publishedOn, lang)}
       </p>
       <h2 className="mt-2 text-2xl font-semibold tracking-[-0.04em] sm:text-3xl">
-        <Link href={`/blog/${post.slug}`} className="hover:text-primary">
+        <Link href={blogPath(post.slug, lang)} className="hover:text-primary">
           {post.title}
         </Link>
       </h2>
@@ -94,7 +101,7 @@ function LeadPost({ post, lang }: { post: BlogPost; lang: BlogPost["lang"] }) {
 
 function CardPost({ post, lang }: { post: BlogPost; lang: BlogPost["lang"] }) {
   return (
-    <Link href={`/blog/${post.slug}`} className={`${kuboSurface.panel} block p-2 pb-4`}>
+    <Link href={blogPath(post.slug, lang)} className={`${kuboSurface.panel} block p-2 pb-4`}>
       <BlogStage slug={post.slug} lang={lang} compact />
       <div className="px-2 pt-3">
         <p className="ui-kicker text-muted-foreground">{formatBlogDate(post.publishedOn, lang)}</p>

@@ -1,7 +1,14 @@
 import { describe, expect, test } from "bun:test";
 
 import { parseBlogBlocks } from "../src/components/blog/blog-body";
-import { blogLangFromHeader, formatBlogDate, parseBlogSource } from "../src/lib/blog";
+import {
+  blogPath,
+  blogLangFromHeader,
+  extractBlogFaq,
+  formatBlogDate,
+  getBlogPost,
+  parseBlogSource,
+} from "../src/lib/blog";
 
 const source = `# Escolha de stack
 
@@ -37,6 +44,21 @@ describe("blog source", () => {
     expect(blogLangFromHeader("en-US,en;q=0.8")).toBe("en");
     expect(blogLangFromHeader("pt-BR,pt;q=0.9")).toBe("pt");
     expect(formatBlogDate("2026-11-27", "en")).toBe("Nov 27, 2026");
+  });
+
+  test("reads the reference article faq", () => {
+    const post = getBlogPost("como-criar-um-projeto-typescript", "pt");
+    expect(post?.publishedOn).toBe("2026-11-29");
+    expect(blogPath("como-criar-um-projeto-typescript", "en")).toBe(
+      "/blog/como-criar-um-projeto-typescript/en",
+    );
+    expect(extractBlogFaq(post?.body ?? "").map((item) => item.question)).toEqual([
+      "Preciso instalar o Kubo globalmente?",
+      "Qual versão do Node.js?",
+      "Posso rodar dentro de um projeto que já existe?",
+      "O --yes escolhe a melhor stack?",
+      "Como desligo a telemetria?",
+    ]);
   });
 
   test("keeps table, list, code and paragraph", () => {

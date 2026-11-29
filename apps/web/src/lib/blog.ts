@@ -22,6 +22,7 @@ const SLUG_ORDER = [
   "escolha-de-stack-explicita",
   "telemetria-honesta-em-cli",
   "agente-de-codigo-instala-o-projeto",
+  "como-criar-um-projeto-typescript",
 ];
 
 const FILE_NAME = /^([a-z0-9-]+)\.(pt|en)\.md$/;
@@ -67,7 +68,50 @@ function readPosts(): BlogPost[] {
 export function listBlogPosts(lang: BlogLang): BlogPost[] {
   return readPosts()
     .filter((post) => post.lang === lang)
-    .sort((a, b) => SLUG_ORDER.indexOf(a.slug) - SLUG_ORDER.indexOf(b.slug));
+    .sort((a, b) => slugOrder(a.slug) - slugOrder(b.slug));
+}
+
+function slugOrder(slug: string): number {
+  const index = SLUG_ORDER.indexOf(slug);
+  return index === -1 ? SLUG_ORDER.length : index;
+}
+
+export function blogPath(slug: string, lang: BlogLang): string {
+  return lang === "en" ? `/blog/${slug}/en` : `/blog/${slug}`;
+}
+
+export function blogCanonical(slug: string, lang: BlogLang): string {
+  return `https://kubojs.dev${blogPath(slug, lang)}`;
+}
+
+export type BlogFaq = { question: string; answer: string };
+
+export function extractBlogFaq(body: string): BlogFaq[] {
+  const lines = body.replace(/\r\n/g, "\n").split("\n");
+  const start = lines.findIndex((line) => line === "## Perguntas" || line === "## Questions");
+  if (start < 0) return [];
+
+  const faqs: BlogFaq[] = [];
+  let question = "";
+  let answer: string[] = [];
+  const flush = () => {
+    const text = answer.join(" ").trim();
+    if (question && text) faqs.push({ question, answer: text });
+    question = "";
+    answer = [];
+  };
+
+  for (const line of lines.slice(start + 1)) {
+    if (line.startsWith("## ")) break;
+    if (line.startsWith("### ")) {
+      flush();
+      question = line.slice(4).trim();
+      continue;
+    }
+    if (question && line.trim()) answer.push(line.trim());
+  }
+  flush();
+  return faqs;
 }
 
 export function getBlogPost(slug: string, lang: BlogLang): BlogPost | undefined {

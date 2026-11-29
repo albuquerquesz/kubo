@@ -48,6 +48,13 @@ const FIGURES = {
       en: "The Kubo mascot beside the home page's gold link, the connection icon.",
     },
   },
+  "como-criar-um-projeto-typescript": {
+    icon: "/assets/gold-open-book.png",
+    alt: {
+      pt: "O mascote do Kubo ao lado do livro dourado da home.",
+      en: "The Kubo mascot beside the home page's gold book.",
+    },
+  },
 } as const;
 
 type FigureSlug = keyof typeof FIGURES;

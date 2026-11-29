@@ -5,13 +5,14 @@ import Link from "next/link";
 import { BlogBody } from "@/components/blog/blog-body";
 import { BlogFigure } from "@/components/blog/blog-figure";
 import { NewsletterForm } from "@/components/newsletter-form";
-import { formatBlogDate, type BlogPost } from "@/lib/blog";
+import { blogCanonical, extractBlogFaq, formatBlogDate, type BlogPost } from "@/lib/blog";
 
 import Footer from "../../app/(home)/_components/footer";
 
 export function BlogArticle({ post }: { post: BlogPost }) {
   return (
     <main className="min-h-svh overflow-x-clip">
+      <BlogJsonLd post={post} />
       <article className="mx-auto w-full max-w-4xl px-5 pb-16 pt-24 sm:px-8 sm:pt-28">
         <Link
           href="/blog"
@@ -56,4 +57,46 @@ export function BlogArticle({ post }: { post: BlogPost }) {
       <Footer />
     </main>
   );
+}
+
+function BlogJsonLd({ post }: { post: BlogPost }) {
+  const url = blogCanonical(post.slug, post.lang);
+  const faqs = extractBlogFaq(post.body);
+  const graph: Record<string, unknown>[] = [
+    {
+      "@type": "BlogPosting",
+      headline: post.title,
+      description: post.description,
+      datePublished: post.publishedOn,
+      inLanguage: post.lang === "en" ? "en" : "pt-BR",
+      mainEntityOfPage: url,
+      url,
+      author: { "@type": "Organization", name: "kubojs", url: "https://kubojs.dev" },
+      publisher: {
+        "@type": "Organization",
+        name: "kubojs",
+        url: "https://kubojs.dev",
+        logo: {
+          "@type": "ImageObject",
+          url: "https://kubojs.dev/assets/kubo-mark.png",
+        },
+      },
+    },
+  ];
+  if (faqs.length > 0) {
+    graph.push({
+      "@type": "FAQPage",
+      url,
+      mainEntity: faqs.map((item) => ({
+        "@type": "Question",
+        name: item.question,
+        acceptedAnswer: { "@type": "Answer", text: item.answer },
+      })),
+    });
+  }
+  const json = JSON.stringify({ "@context": "https://schema.org", "@graph": graph }).replace(
+    /</g,
+    "\\u003c",
+  );
+  return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: json }} />;
 }

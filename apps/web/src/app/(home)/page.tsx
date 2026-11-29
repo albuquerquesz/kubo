@@ -2,6 +2,7 @@ export const dynamic = "force-static";
 
 import { api } from "@kubojs/backend/convex/_generated/api";
 import { fetchQuery } from "convex/nextjs";
+import type { Metadata } from "next";
 
 import CommunityLinksSection from "./_components/community-links-section";
 import CustomStackPanel from "./_components/custom-stack-panel";
@@ -10,6 +11,23 @@ import HeroSection from "./_components/hero-section";
 import LogoMarquee from "./_components/logo-marquee";
 import StackFlowSection from "./_components/stack-flow-section";
 import Testimonials from "./_components/testimonials";
+
+export const metadata: Metadata = {
+  alternates: { canonical: "/" },
+};
+
+const softwareJsonLd = JSON.stringify({
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  name: "kubojs",
+  applicationCategory: "DeveloperApplication",
+  operatingSystem: "Windows, macOS, Linux",
+  url: "https://kubojs.dev",
+  installUrl: "https://www.npmjs.com/package/create-kubojs",
+  description:
+    "CLI de código aberto para criar um projeto TypeScript novo. A pessoa escolhe frontend, backend, banco, ORM, API, auth e addons. Nada é instalado globalmente.",
+  offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+}).replace(/</g, "\\u003c");
 
 export default async function HomePage() {
   const [tweetsResult, videosResult] = await Promise.allSettled([
@@ -26,6 +44,7 @@ export default async function HomePage() {
 
   return (
     <main className="min-h-svh overflow-x-clip">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: softwareJsonLd }} />
       <HeroSection />
       <LogoMarquee />
       <StackFlowSection />

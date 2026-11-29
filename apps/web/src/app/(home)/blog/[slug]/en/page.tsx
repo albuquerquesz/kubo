@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 
 import { BlogArticle } from "@/components/blog/blog-article";
 import { getBlogPost, listBlogSlugs } from "@/lib/blog";
+import { blogPostMetadata } from "@/lib/blog-meta";
 
 export function generateStaticParams() {
   return listBlogSlugs()
@@ -16,16 +17,7 @@ export async function generateMetadata(props: {
   const { slug } = await props.params;
   const post = getBlogPost(slug, "en");
   if (!post) return {};
-  return {
-    title: `${post.title} - kubojs`,
-    description: post.description,
-    openGraph: {
-      title: post.title,
-      description: post.description,
-      url: `https://kubojs.dev/blog/${post.slug}/en`,
-      type: "article",
-    },
-  };
+  return blogPostMetadata(post);
 }
 
 export default async function EnglishBlogPostPage(props: { params: Promise<{ slug: string }> }) {

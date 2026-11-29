@@ -77,9 +77,6 @@ export const metadata: Metadata = {
     telephone: false,
   },
   metadataBase: new URL("https://kubojs.dev"),
-  alternates: {
-    canonical: "/",
-  },
   openGraph: {
     title: "kubojs — crie projetos TypeScript type-safe",
     description:
