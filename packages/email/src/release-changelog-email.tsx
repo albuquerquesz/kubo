@@ -205,7 +205,8 @@ const styles = {
     marginLeft: "7px",
   },
   divider: {
-    borderColor: colors.border,
+    border: "none",
+    borderTop: `1px solid ${colors.border}`,
     margin: 0,
   },
   sectionLabel: {

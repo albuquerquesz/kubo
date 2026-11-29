@@ -15,12 +15,12 @@ import {
 import type { MagicLinkEmailProps } from "./types";
 
 const colors = {
-  background: "#111111",
-  surface: "#1b1b1b",
-  border: "#343434",
-  text: "#f7f2e8",
-  muted: "#aaa49b",
-  yellow: "#f9ad00",
+  background: "#11110d",
+  surface: "#0c0c0c",
+  border: "#292925",
+  text: "#f1f1f1",
+  muted: "#a0a0a0",
+  yellow: "#c49314",
 };
 
 const fontFamily = "Arial, Helvetica, sans-serif";
@@ -28,46 +28,58 @@ const monoFamily = "'SFMono-Regular', Consolas, 'Liberation Mono', monospace";
 
 export function MagicLinkEmail({ url, expiresInMinutes = 5 }: MagicLinkEmailProps) {
   return (
-    <Html lang="pt-BR">
-      <Head />
+    <Html lang="pt-BR" style={{ backgroundColor: colors.background, color: colors.text }}>
+      <Head>
+        <meta name="color-scheme" content="dark only" />
+        <meta name="supported-color-schemes" content="dark only" />
+        <style>{`
+          :root { color-scheme: dark only; supported-color-schemes: dark only; }
+          body, .kubo-canvas { background-color: ${colors.background} !important; color: ${colors.text} !important; }
+        `}</style>
+      </Head>
       <Preview>Seu link de acesso ao Kubo</Preview>
-      <Body style={{ ...styles.body, fontFamily }}>
-        <Container style={styles.container}>
-          <Section style={styles.header}>
-            <Text style={styles.brand}>
-              <span style={styles.brandMark}>■</span> KUBO
-            </Text>
-          </Section>
+      <Body className="kubo-canvas" style={{ ...styles.body, fontFamily }}>
+        <Section
+          bgcolor={colors.background}
+          style={{ backgroundColor: colors.background, margin: 0, width: "100%" }}
+        >
+          <Container bgcolor={colors.background} style={styles.container}>
+            <Section style={styles.header}>
+              <Text style={styles.brand}>
+                <span style={styles.brandMark}>■</span> KUBO
+              </Text>
+            </Section>
 
-          <Section style={styles.hero}>
-            <Text style={styles.eyebrow}>LINK DE ACESSO</Text>
-            <Heading as="h1" style={styles.title}>
-              Entre no Kubo
-            </Heading>
-            <Text style={styles.intro}>
-              Clique no botão abaixo para entrar. O link expira em {expiresInMinutes} minutos e só
-              pode ser usado uma vez.
-            </Text>
-            <Button href={url} style={styles.primaryButton}>
-              Entrar no Kubo <span style={styles.buttonArrow}>→</span>
-            </Button>
-          </Section>
+            <Section style={styles.hero}>
+              <Text style={styles.eyebrow}>LINK DE ACESSO</Text>
+              <Heading as="h1" style={styles.title}>
+                Entre no Kubo
+              </Heading>
+              <Text style={styles.intro}>
+                Clique no botão abaixo para entrar. O link expira em {expiresInMinutes} minutos e só
+                pode ser usado uma vez.
+              </Text>
+              <Button href={url} style={styles.primaryButton}>
+                Entrar no Kubo <span style={styles.buttonArrow}>→</span>
+              </Button>
+            </Section>
 
-          <Section style={styles.fallback}>
-            <Text style={styles.fallbackLabel}>OU COPIE E COLE NO NAVEGADOR</Text>
-            <Link href={url} style={styles.fallbackLink}>
-              {url}
-            </Link>
-          </Section>
+            <Section style={styles.fallback}>
+              <Text style={styles.fallbackLabel}>OU COPIE E COLE NO NAVEGADOR</Text>
+              <Link href={url} style={styles.fallbackLink}>
+                {url}
+              </Link>
+            </Section>
 
-          <Hr style={styles.divider} />
+            <Hr style={styles.divider} />
 
-          <Section style={styles.footer}>
-            <Text style={styles.footerFinePrint}>
-              Se você não pediu este acesso, pode ignorar este email com segurança.
-            </Text>
-          </Section>
-        </Container>
+            <Section style={styles.footer}>
+              <Text style={styles.footerFinePrint}>
+                Se você não pediu este acesso, pode ignorar este email com segurança.
+              </Text>
+            </Section>
+          </Container>
+        </Section>
       </Body>
     </Html>
   );
@@ -132,7 +144,7 @@ const styles = {
   primaryButton: {
     backgroundColor: colors.yellow,
     borderRadius: "4px",
-    color: "#16120a",
+    color: "#000000",
     fontFamily,
     fontSize: "13px",
     fontWeight: "700",
@@ -165,7 +177,8 @@ const styles = {
     wordBreak: "break-all",
   },
   divider: {
-    borderColor: colors.border,
+    border: "none",
+    borderTop: `1px solid ${colors.border}`,
     margin: 0,
   },
   footer: {

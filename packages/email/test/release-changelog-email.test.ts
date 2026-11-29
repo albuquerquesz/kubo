@@ -34,6 +34,7 @@ describe("newsletter release email", () => {
     expect(html).toContain("#11110d");
     expect(html).toContain("#c49314");
     expect(html).toContain('bgcolor="#11110d"');
+    expect(html).not.toContain("#eaeaea");
     expect(html).toContain("KuboJS 1.2.3");
     expect(html).toContain("https://kubojs.dev/assets/kubo-mark.png");
     expect(html).not.toContain("RELEASE NOTES");

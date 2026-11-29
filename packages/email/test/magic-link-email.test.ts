@@ -18,6 +18,8 @@ describe("magic link email", () => {
 
     expect(html).toContain(url);
     expect(html).toContain("Entrar no Kubo");
+    expect(html).toContain('bgcolor="#11110d"');
+    expect(html).not.toContain("#eaeaea");
     expect(text).toContain("expira em 5 minutos");
     expect(text).toContain(url);
   });
