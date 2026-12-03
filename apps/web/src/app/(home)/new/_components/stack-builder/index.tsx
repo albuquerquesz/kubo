@@ -127,7 +127,7 @@ export function StackBuilder({ step = "stack", specialSponsors = [] }: StackBuil
       stackState={effectiveStack}
       open={shareOpen}
       onOpenChange={setShareOpen}
-      trigger={<button type="button" tabIndex={-1} className="sr-only" aria-hidden />}
+      trigger={<button type="button" tabIndex={-1} className="sr-only" />}
     >
       Compartilhar stack
     </ShareDialog>
