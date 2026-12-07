@@ -463,14 +463,17 @@ describe("stack builder D1 compatibility", () => {
     );
   });
 
-  test("default stack implies no observability, AraraHQ, and short --yes command", () => {
+  test("default stack copies the real flags, including Arara and no observability", () => {
     expect(DEFAULT_STACK.observability).toEqual([]);
     expect(DEFAULT_STACK.communication).toEqual(["arara"]);
 
     const command = generateStackCommand(createStack({}));
-    expect(command).toMatch(/--yes\s*$/);
-    expect(command).not.toContain("observability");
-    expect(command).not.toContain("--communication");
+    expect(command).not.toContain("--yes");
+    expect(command).toContain("--disable-observability");
+    expect(command).toContain("--communication arara");
+    expect(command).toContain("--frontend tanstack-router");
+    expect(command).toContain("--backend hono");
+    expect(command).toContain("--addons turborepo");
   });
 
   test("emits --disable-observability for backend-less stacks (Stack Builder → CLI)", () => {
