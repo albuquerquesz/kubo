@@ -21,10 +21,12 @@ describe("architecture in the stack builder", () => {
   test("the command carries --architecture only when one is chosen", () => {
     const base = normalizeStackState(DEFAULT_STACK)!;
     expect(generateStackCommand(base)).not.toContain("--architecture");
-    expect(generateStackCommand(base)).toContain("--yes");
+    expect(generateStackCommand(base)).not.toContain("--yes");
+    expect(generateStackCommand(base)).toContain("--frontend tanstack-router");
 
     const layered = normalizeStackState({ ...DEFAULT_STACK, architecture: "layered" })!;
-    expect(generateStackCommand(layered)).toContain("--yes --architecture layered");
+    expect(generateStackCommand(layered)).toContain("--architecture layered");
+    expect(generateStackCommand(layered)).not.toContain("--yes");
 
     const custom = normalizeStackState({
       ...DEFAULT_STACK,

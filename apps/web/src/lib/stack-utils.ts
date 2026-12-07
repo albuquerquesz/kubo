@@ -5,7 +5,7 @@ import {
   type ProjectConfigDraft,
 } from "@kubojs/types";
 
-import { isStackDefault, type StackState, TECH_OPTIONS } from "@/lib/constant";
+import { type StackState, TECH_OPTIONS } from "@/lib/constant";
 import { CREATE_COMMANDS, DEFAULT_PACKAGE_MANAGER } from "@/lib/create-commands";
 import { getFrontendSelection } from "@/lib/stack-state";
 import { stackUrlKeys } from "@/lib/stack-url-keys";
@@ -183,17 +183,9 @@ export function generateStackCommand(input: StackBuilderInput) {
   const base = CREATE_COMMANDS[manager];
   const projectName = stack.projectName || "my-kubo-app";
 
-  const isStackDefaultExceptProjectName = STACK_STATE_KEYS.every(
-    (key) => key === "projectName" || isStackDefault(stack, key, stack[key]),
-  );
-
   const layoutFlag = formatLayoutFlag(stack.layout);
   const architectureFlag = stack.architecture ? `--architecture ${stack.architecture}` : undefined;
   const extraFlags = [layoutFlag, architectureFlag].filter(Boolean).join(" ");
-
-  if (isStackDefaultExceptProjectName) {
-    return `${base} ${projectName} --yes${extraFlags ? ` ${extraFlags}` : ""}`;
-  }
 
   const flags = [
     `--frontend ${
