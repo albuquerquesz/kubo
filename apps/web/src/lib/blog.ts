@@ -23,6 +23,9 @@ const SLUG_ORDER = [
   "telemetria-honesta-em-cli",
   "agente-de-codigo-instala-o-projeto",
   "como-criar-um-projeto-typescript",
+  "ferramenta-de-scaffold-aberta",
+  "compatibilidade-entre-as-pecas",
+  "documentacao-em-portugues",
 ];
 
 const FILE_NAME = /^([a-z0-9-]+)\.(pt|en)\.md$/;

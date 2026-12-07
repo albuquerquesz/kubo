@@ -55,6 +55,27 @@ const FIGURES = {
       en: "The Kubo mascot beside the home page's gold book.",
     },
   },
+  "ferramenta-de-scaffold-aberta": {
+    icon: "/assets/gold-workflow.png",
+    alt: {
+      pt: "O mascote do Kubo ao lado do fluxo dourado da home.",
+      en: "The Kubo mascot beside the home page's gold workflow.",
+    },
+  },
+  "compatibilidade-entre-as-pecas": {
+    icon: "/assets/gold-puzzle.png",
+    alt: {
+      pt: "O mascote do Kubo ao lado do quebra-cabeça dourado da home.",
+      en: "The Kubo mascot beside the home page's gold puzzle.",
+    },
+  },
+  "documentacao-em-portugues": {
+    icon: "/assets/gold-chat-bubbles.png",
+    alt: {
+      pt: "O mascote do Kubo ao lado dos balões dourados da home.",
+      en: "The Kubo mascot beside the home page's gold chat bubbles.",
+    },
+  },
 } as const;
 
 type FigureSlug = keyof typeof FIGURES;
