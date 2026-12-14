@@ -10,6 +10,8 @@ const DEFAULT_COMMAND = "bun create kubojs@latest";
 
 type CopyInstallCommandButtonProps = {
   command?: string;
+  /** `secondary` é a mesma geometria com menos peso, para um comando que não é a ação principal da página. */
+  variant?: "cta" | "secondary";
   className?: string;
   compact?: boolean;
   /**
@@ -23,6 +25,7 @@ type CopyInstallCommandButtonProps = {
 
 export default function CopyInstallCommandButton({
   command = DEFAULT_COMMAND,
+  variant = "cta",
   className,
   compact = false,
   confetti = false,
@@ -74,7 +77,7 @@ export default function CopyInstallCommandButton({
       type="button"
       onClick={copyCommand}
       className={cn(
-        buttonVariants({ variant: "cta", size: "xl" }),
+        buttonVariants({ variant, size: "xl" }),
         compact && "h-12 gap-2 px-4 text-sm sm:px-4",
         "relative no-underline",
         className,
