@@ -26,6 +26,9 @@ const SLUG_ORDER = [
   "ferramenta-de-scaffold-aberta",
   "compatibilidade-entre-as-pecas",
   "documentacao-em-portugues",
+  "mcp-config-explicita-antes-de-criar",
+  "comando-do-builder-com-todas-as-flags",
+  "template-pronto-ou-stack-montada",
 ];
 
 const FILE_NAME = /^([a-z0-9-]+)\.(pt|en)\.md$/;
