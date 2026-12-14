@@ -1,11 +1,16 @@
 import { env } from "@kubojs/env/server";
 import { createElement } from "react";
-import { render, toPlainText } from "react-email";
-import { Resend } from "resend";
+import { render } from "react-email";
 
 import { MagicLinkEmail } from "./magic-link-email";
+import { EmailOrchestrator } from "./orchestrator";
 import { ReleaseChangelogEmail } from "./release-changelog-email";
+import { createResendSender } from "./resend-adapter";
+import { EmailDeliveryError, type EmailSender, type OutgoingEmail } from "./sender";
 import type { ReleaseChangelogEmailProps } from "./types";
+
+export { EmailDeliveryError, EmailOrchestrator, createResendSender };
+export type { EmailSender, OutgoingEmail };
 
 export type SendReleaseChangelogEmail = {
   release: ReleaseChangelogEmailProps;
@@ -16,25 +21,10 @@ export type SendReleaseChangelogEmail = {
   unsubscribeUrl?: string;
 };
 
-export class EmailDeliveryError extends Error {
-  override readonly name = "EmailDeliveryError";
-
-  // Not `ErrorOptions.cause`: Convex typechecks this package with `lib: ES2021`.
-  constructor(
-    message: string,
-    readonly reason: unknown,
-  ) {
-    super(message);
-  }
-}
-
-// Created on first send so importing this module (Convex push analysis, tests) needs no API key.
-let resendClient: Resend | undefined;
-
-function getResend(): Resend {
-  resendClient ??= new Resend(env.RESEND_API_KEY);
-  return resendClient;
-}
+// One orchestrator for the process. No secondary provider is configured yet: pass it as the second argument.
+export const emailSender: EmailSender = new EmailOrchestrator(
+  createResendSender({ apiKey: () => env.RESEND_API_KEY, from: () => env.EMAIL_FROM }),
+);
 
 function unsubscribeHeaders(url: string | undefined): Record<string, string> | undefined {
   if (!url) return undefined;
@@ -44,25 +34,8 @@ function unsubscribeHeaders(url: string | undefined): Record<string, string> | u
   };
 }
 
-type OutgoingEmail = {
-  to: string[];
-  subject: string;
-  html: string;
-  idempotencyKey?: string;
-  headers?: Record<string, string>;
-};
-
-async function sendEmail({ idempotencyKey, ...email }: OutgoingEmail) {
-  const { data, error } = await getResend().emails.send(
-    { from: env.EMAIL_FROM, text: toPlainText(email.html), ...email },
-    { idempotencyKey },
-  );
-
-  if (error) {
-    throw new EmailDeliveryError(`Resend rejected the email: ${error.message}`, error);
-  }
-
-  return data;
+function sendEmail(email: OutgoingEmail) {
+  return emailSender.send(email);
 }
 
 export async function mail(input: SendReleaseChangelogEmail) {
