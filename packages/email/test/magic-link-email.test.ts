@@ -55,3 +55,44 @@ describe("magic link email", () => {
     expect(body.text).toContain(url);
   });
 });
+
+describe("magic link email with Resend failing", () => {
+  const originalFetch = globalThis.fetch;
+
+  afterEach(() => {
+    globalThis.fetch = originalFetch;
+  });
+
+  test("retries a 503 once with the same idempotency key, then succeeds", async () => {
+    process.env.RESEND_API_KEY = "re_test";
+    process.env.EMAIL_FROM = "Kubo <noreply@kubojs.dev>";
+    const { sendMagicLinkEmail } = await import("../src");
+
+    let calls = 0;
+    const fetchMock = mock((_input: RequestInfo | URL, _init?: RequestInit) => {
+      calls += 1;
+      return Promise.resolve(
+        calls === 1
+          ? new Response(JSON.stringify({ name: "application_error", message: "down" }), {
+              status: 503,
+              headers: { "Content-Type": "application/json" },
+            })
+          : new Response(JSON.stringify({ id: "email_789" }), {
+              status: 200,
+              headers: { "Content-Type": "application/json" },
+            }),
+      );
+    });
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+    const url = "https://kubojs.dev/api/auth/magic-link/verify?token=retry";
+    await expect(sendMagicLinkEmail({ to: "dev@kubojs.dev", url })).resolves.toEqual({
+      id: "email_789",
+    });
+    const keys = fetchMock.mock.calls.map(([, init]) =>
+      new Headers(init?.headers).get("Idempotency-Key"),
+    );
+    expect(keys).toHaveLength(2);
+    expect(keys[0]).toBe(keys[1]);
+  });
+});
