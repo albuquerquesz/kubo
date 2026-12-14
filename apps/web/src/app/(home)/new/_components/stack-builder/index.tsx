@@ -9,6 +9,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { ShareDialog } from "@/components/ui/share-dialog";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import type { BuilderStep } from "@/lib/builder-steps";
+import { MCP_AGENT_COMMAND } from "@/lib/mcp-command";
 import { getDesktopBuildNote } from "@/lib/stack-utils";
 import type { Sponsor } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -99,6 +100,21 @@ export function StackBuilder({ step = "stack", specialSponsors = [] }: StackBuil
     />
   );
 
+  // The agent path: the same command the docs teach for connecting the kubojs MCP server to an AI agent.
+  const agentCommand = (
+    <div className="space-y-2">
+      <p className="font-mono text-[11px] text-muted-foreground uppercase tracking-wide">
+        Agente de IA (MCP)
+      </p>
+      <CopyInstallCommandButton
+        command={MCP_AGENT_COMMAND}
+        variant="secondary"
+        compact
+        className="w-full max-w-full px-4"
+      />
+    </div>
+  );
+
   // Arquitetura sits right below Templates in the sidebar (desktop) and the top card (mobile).
   const presetButtons = (
     <div className="flex flex-col gap-2">
@@ -186,6 +202,8 @@ export function StackBuilder({ step = "stack", specialSponsors = [] }: StackBuil
                   <section className="border-border/20 border-b px-3 py-3">{presetButtons}</section>
 
                   <section className="border-border/20 border-b px-3 py-3">{actionButtons}</section>
+
+                  <section className="border-border/20 border-b px-3 py-3">{agentCommand}</section>
 
                   <section className="space-y-2 px-3 py-3">
                     <div className="flex items-center justify-between">
@@ -288,6 +306,7 @@ export function StackBuilder({ step = "stack", specialSponsors = [] }: StackBuil
                   {commandButton}
                   {presetButtons}
                   {actionButtons}
+                  {agentCommand}
                   {desktopBuildNoteBox}
                 </div>
 
