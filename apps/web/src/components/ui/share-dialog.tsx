@@ -7,6 +7,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { FaLinkedin, FaXTwitter } from "react-icons/fa6";
 import { toast } from "sonner";
 
+import { validateProjectName } from "@/app/(home)/new/_components/utils";
 import { Button } from "@/components/ui/button";
 import { CopyCommandButton } from "@/components/ui/copy-command-button";
 import {
@@ -57,6 +58,8 @@ export function ShareDialog({
   const normalizedStack = { ...stackState, projectName: formatProjectName(stackState.projectName) };
   const projectName = normalizedStack.projectName;
   const command = generateStackCommand(normalizedStack);
+  // Mesma regra do builder: nome inválido mostra o comando, mas não o deixa copiar.
+  const commandBlocked = validateProjectName(stackState.projectName) !== undefined;
   const ogImageUrl = generateStackOgImageUrl(normalizedStack);
   const selectedTechs = getSelectedTechs(stackState);
 
@@ -154,6 +157,7 @@ export function ShareDialog({
             <CopyCommandButton
               value={command}
               copied={copiedTarget === "command"}
+              disabled={commandBlocked}
               onCopy={() => copyValue("command", command)}
             />
             <CopyCommandButton
