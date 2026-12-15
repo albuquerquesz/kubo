@@ -319,6 +319,7 @@ export function useStackBuilder() {
   }
 
   async function copyToClipboard() {
+    if (projectNameError) return;
     try {
       await navigator.clipboard.writeText(command);
       analytics.track("command_copied", { source: "builder" });

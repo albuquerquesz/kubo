@@ -95,6 +95,8 @@ export function StackBuilder({ step = "stack", specialSponsors = [] }: StackBuil
       command={command}
       compact
       confetti
+      // A tela é mais estrita que a CLI: nome inválido não vira comando copiável (a CLI segue aceitando).
+      disabled={projectNameError !== undefined}
       className="w-full max-w-full px-4"
       onCopied={handleCommandCopied}
     />

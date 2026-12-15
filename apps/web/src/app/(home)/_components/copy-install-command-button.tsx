@@ -14,6 +14,8 @@ type CopyInstallCommandButtonProps = {
   variant?: "cta" | "secondary";
   className?: string;
   compact?: boolean;
+  /** Desliga o botão: o clique não copia nada. O comando continua visível. */
+  disabled?: boolean;
   /**
    * Fire the shared CTA confetti burst after a successful copy.
    * Default false so secondary / quiet placements stay calm.
@@ -28,6 +30,7 @@ export default function CopyInstallCommandButton({
   variant = "cta",
   className,
   compact = false,
+  disabled = false,
   confetti = false,
   onCopied,
 }: CopyInstallCommandButtonProps) {
@@ -48,6 +51,7 @@ export default function CopyInstallCommandButton({
   }, []);
 
   const copyCommand = async () => {
+    if (disabled) return;
     try {
       await navigator.clipboard.writeText(command);
       setCopied(true);
@@ -76,14 +80,27 @@ export default function CopyInstallCommandButton({
       ref={buttonRef}
       type="button"
       onClick={copyCommand}
+      disabled={disabled}
       className={cn(
         buttonVariants({ variant, size: "xl" }),
         compact && "h-12 gap-2 px-4 text-sm sm:px-4",
         "relative no-underline",
         className,
       )}
-      aria-label={copied ? "Comando copiado" : `Copiar comando: ${command}`}
-      title={copied ? "Copiado" : "Clique para copiar"}
+      aria-label={
+        disabled
+          ? "Copiar comando indisponível: corrija o nome do projeto"
+          : copied
+            ? "Comando copiado"
+            : `Copiar comando: ${command}`
+      }
+      title={
+        disabled
+          ? "Corrija o nome do projeto para copiar"
+          : copied
+            ? "Copiado"
+            : "Clique para copiar"
+      }
     >
       <span className="sr-only" aria-live="polite">
         {copied ? "Comando copiado" : "Copiar comando"}
