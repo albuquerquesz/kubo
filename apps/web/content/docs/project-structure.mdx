@@ -37,7 +37,9 @@ Observações:
 - `packages/infra` é criado somente quando o deploy Cloudflare está habilitado.
 
 <Callout title="Layout personalizado">
-  Os caminhos desta página seguem o layout padrão (`standard`). Com `--layout` você pode mover apps e pacotes (por exemplo, pacotes em `libs/` ou o app web na raiz). Veja [`--layout`](/docs/cli/options#--layout-presetjson).
+  Os caminhos desta página seguem o layout padrão (`standard`). Com `--layout` você pode mover apps
+  e pacotes (por exemplo, pacotes em `libs/` ou o app web na raiz). Veja
+  [`--layout`](/docs/cli/options#--layout-presetjson).
 </Callout>
 
 ## Estrutura do monorepo por backend
@@ -410,8 +412,8 @@ O Electrobun adiciona um workspace `apps/desktop` com seu próprio `package.json
   "packageManager": "<bun|pnpm|npm>",
   "dbSetup": "<turso|neon|prisma-postgres|planetscale|mongodb-atlas|supabase|d1|docker|none>",
   "api": "<none|trpc|orpc>",
-  "webDeploy": "<cloudflare|docker|vercel|none>",
-  "serverDeploy": "<cloudflare|docker|vercel|none>"
+  "webDeploy": "<cloudflare|docker|vercel|railway|guaracloud|none>",
+  "serverDeploy": "<cloudflare|docker|vercel|railway|guaracloud|none>"
 }
 ```
 
