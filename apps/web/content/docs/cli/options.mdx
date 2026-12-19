@@ -399,6 +399,8 @@ Configuração de deploy web:
 - `cloudflare`: Deploy em Cloudflare Workers (via Alchemy infrastructure as code)
 - `docker`: Deploy self-hosted com Dockerfile e `docker-compose.yml` na raiz
 - `vercel`: Deploy com Vercel Services e `vercel.json` na raiz
+- `railway`: Deploy na Railway com Railpack; a CLI gera `railway.json` e os scripts `railway:login` e de deploy
+- `guaracloud`: Deploy de containers na Guara Cloud, com um serviço por app
 
 ```bash
 kubojs --web-deploy docker
@@ -427,6 +429,8 @@ Configuração de deploy do server:
 - `cloudflare`: Deploy em Cloudflare Workers (quando o runtime é workers, via Alchemy infrastructure as code)
 - `docker`: Deploy self-hosted com Dockerfile e `docker-compose.yml` na raiz (exige runtime bun ou node)
 - `vercel`: Deploy com Vercel Services (exige runtime bun ou node)
+- `railway`: Deploy na Railway com Railpack; a CLI gera `railway.json` e os scripts `railway:login` e de deploy (exige runtime bun ou node)
+- `guaracloud`: Deploy de containers na Guara Cloud, com um serviço por app (exige runtime bun ou node)
 
 ```bash
 kubojs --server-deploy docker
