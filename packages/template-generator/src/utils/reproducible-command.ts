@@ -23,7 +23,7 @@ function getBaseCommand(packageManager: ProjectConfig["packageManager"]): string
     return "pnpm create kubojs@latest";
   }
 
-  return "npx kubojs@latest";
+  return "npx create-kubojs@latest";
 }
 
 export function generateReproducibleCommand(config: ProjectConfig): string {

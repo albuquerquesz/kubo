@@ -96,7 +96,7 @@ describe("Addon setup regressions", () => {
     const servers = getRecommendedMcpServers(createProjectConfig(), "project");
     const kubojsServer = servers.find((server) => server.key === "kubojs");
 
-    expect(kubojsServer?.target).toBe("bunx kubojs@latest mcp");
+    expect(kubojsServer?.target).toBe("bunx create-kubojs@latest mcp");
   });
 
   it("preserves explicit empty MCP selections in silent mode", async () => {

@@ -19,11 +19,6 @@ export const links: LinkItemType[] = [
     url: "/new",
   },
   {
-    text: "Demo",
-    url: "https://my-kubo-app.amanv.cloud/",
-    external: true,
-  },
-  {
     text: "NPM",
     icon: <Image src={npmLogo} alt="npm" className="size-4 invert-0 dark:invert" />,
     label: "NPM",

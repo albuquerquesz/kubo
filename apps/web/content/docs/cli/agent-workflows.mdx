@@ -98,13 +98,13 @@ Padrões úteis:
 Rode o próprio kubojs como servidor MCP local via stdio:
 
 ```bash
-npx kubojs@latest mcp
+npx create-kubojs@latest mcp
 ```
 
 Instale-o nas configs de agente suportadas com `add-mcp`:
 
 ```bash
-npx -y add-mcp@latest "npx -y kubojs@latest mcp"
+npx -y add-mcp@latest "npx -y create-kubojs@latest mcp"
 ```
 
 Tools expostas:
@@ -159,17 +159,17 @@ Regras importantes de campos:
 Se você gerar um projeto com o addon `mcp`, o próprio kubojs passa a ser um dos servidores MCP recomendados. O addon o instala via `add-mcp` com um comando de package runner, para que a config gerada não dependa de uma CLI instalada globalmente:
 
 ```bash
-npx -y add-mcp@latest "npx -y kubojs@latest mcp"
+npx -y add-mcp@latest "npx -y create-kubojs@latest mcp"
 ```
 
-Em projetos Bun, a config gerada usa o comando de servidor equivalente `bunx kubojs@latest mcp` dentro do `add-mcp`. Assim, agentes com MCP dentro do projeto gerado podem falar de volta com o kubojs sem instalação global extra, junto com outros servidores MCP recomendados de docs, frameworks e banco de dados.
+Em projetos Bun, a config gerada usa o comando de servidor equivalente `bunx create-kubojs@latest mcp` dentro do `add-mcp`. Assim, agentes com MCP dentro do projeto gerado podem falar de volta com o kubojs sem instalação global extra, junto com outros servidores MCP recomendados de docs, frameworks e banco de dados.
 
 ## Usar dentro do seu agente de IA
 
 Conecte o servidor MCP do kubojs ao seu agente:
 
 ```bash
-npx -y add-mcp@latest "npx -y kubojs@latest mcp"
+npx -y add-mcp@latest "npx -y create-kubojs@latest mcp"
 ```
 
 Ou adicione em `~/.codex/config.toml` diretamente:
@@ -177,14 +177,14 @@ Ou adicione em `~/.codex/config.toml` diretamente:
 ```toml
 [mcp_servers.kubojs]
 command = "npx"
-args = ["-y", "kubojs@latest", "mcp"]
+args = ["-y", "create-kubojs@latest", "mcp"]
 ```
 
 ### Outros agentes
 
 Qualquer outro agente também funciona, porque por baixo o kubojs é uma CLI:
 
-- **Agentes com MCP** (Cursor, VS Code, Gemini CLI, Zed e mais) — conecte o servidor com `npx -y add-mcp@latest "npx -y kubojs@latest mcp"` e escolha seu agente.
+- **Agentes com MCP** (Cursor, VS Code, Gemini CLI, Zed e mais) — conecte o servidor com `npx -y add-mcp@latest "npx -y create-kubojs@latest mcp"` e escolha seu agente.
 - **Agentes CLI-first** como [pi](https://pi.dev) — peça para gerar scaffold com kubojs e ele roda a CLI `kubojs` diretamente.
 
 ## Opções estruturadas de addon

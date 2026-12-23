@@ -82,7 +82,7 @@ function getAllMcpServers(config: ProjectConfig): McpServerDef[] {
       key: "kubojs",
       label: "kubojs",
       name: "kubojs",
-      target: getPackageExecutionCommand(config.packageManager, "kubojs@latest mcp"),
+      target: getPackageExecutionCommand(config.packageManager, "create-kubojs@latest mcp"),
     },
     {
       key: "context7",

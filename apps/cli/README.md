@@ -89,16 +89,16 @@ kubojs schema --name dbSetupOptions
 kubojs schema --name cli
 
 # Local stdio MCP server
-npx kubojs@latest mcp
+npx create-kubojs@latest mcp
 ```
 
 To install kubojs into supported agent configs with `add-mcp` and avoid relying on a global CLI install:
 
 ```bash
-npx -y add-mcp@latest "npx -y kubojs@latest mcp"
+npx -y add-mcp@latest "npx -y create-kubojs@latest mcp"
 ```
 
-When you scaffold with the `mcp` addon, kubojs itself can also be installed into supported agent configs through `add-mcp` using a package runner command instead of assuming a global CLI install. For Bun projects, the generated config uses the equivalent `bunx kubojs@latest mcp` server command inside `add-mcp`.
+When you scaffold with the `mcp` addon, kubojs itself can also be installed into supported agent configs through `add-mcp` using a package runner command instead of assuming a global CLI install. For Bun projects, the generated config uses the equivalent `bunx create-kubojs@latest mcp` server command inside `add-mcp`.
 
 For MCP project creation, prefer `install: false`. Long dependency installs can exceed common MCP client request timeouts, so the safest flow is to scaffold first and run your package manager install command afterward in the project directory.
 
@@ -118,10 +118,10 @@ Project names, paths, file contents, error messages and environment variable val
 
 ```bash
 # Disable telemetry for a single run
-KUBO_TELEMETRY_DISABLED=1 npx kubojs
+KUBO_TELEMETRY_DISABLED=1 npx create-kubojs@latest
 
 # DO_NOT_TRACK is also honored
-DO_NOT_TRACK=1 npx kubojs
+DO_NOT_TRACK=1 npx create-kubojs@latest
 
 # Disable telemetry globally in your shell profile (.bashrc, .zshrc, etc.)
 export KUBO_TELEMETRY_DISABLED=1
@@ -134,103 +134,103 @@ The legacy `BTS_TELEMETRY_DISABLED=1` variable still works.
 Create a project with default configuration:
 
 ```bash
-npx kubojs --yes
+npx create-kubojs@latest --yes
 ```
 
 Validate a command without writing files:
 
 ```bash
-npx kubojs --yes --dry-run
+npx create-kubojs@latest --yes --dry-run
 ```
 
 Create a project with specific options:
 
 ```bash
-npx kubojs --database postgres --orm drizzle --auth better-auth --addons pwa biome
+npx create-kubojs@latest --database postgres --orm drizzle --auth better-auth --addons pwa biome
 ```
 
 Create a project with Elysia backend and Node.js runtime:
 
 ```bash
-npx kubojs --backend elysia --runtime node
+npx create-kubojs@latest --backend elysia --runtime node
 ```
 
 Create a project with multiple frontend options (one web + one native):
 
 ```bash
-npx kubojs --frontend tanstack-router native-bare
+npx create-kubojs@latest --frontend tanstack-router native-bare
 ```
 
 Create a project with examples:
 
 ```bash
-npx kubojs --examples todo ai
+npx create-kubojs@latest --examples todo ai
 ```
 
 Create a project with Turso database setup:
 
 ```bash
-npx kubojs --database sqlite --orm drizzle --db-setup turso
+npx create-kubojs@latest --database sqlite --orm drizzle --db-setup turso
 ```
 
 Create a project with Supabase PostgreSQL setup:
 
 ```bash
-npx kubojs --database postgres --orm drizzle --db-setup supabase --auth better-auth
+npx create-kubojs@latest --database postgres --orm drizzle --db-setup supabase --auth better-auth
 ```
 
 Create a project with Convex backend:
 
 ```bash
-npx kubojs --backend convex --frontend tanstack-router
+npx create-kubojs@latest --backend convex --frontend tanstack-router
 ```
 
 Create a project with documentation site:
 
 ```bash
-npx kubojs --addons s3-storage
+npx create-kubojs@latest --addons s3-storage
 ```
 
 Create a minimal TypeScript project with no backend:
 
 ```bash
-npx kubojs --backend none --frontend tanstack-router
+npx create-kubojs@latest --backend none --frontend tanstack-router
 ```
 
 Create a backend-only project with no frontend:
 
 ```bash
-npx kubojs --frontend none --backend hono --database postgres --orm drizzle
+npx create-kubojs@latest --frontend none --backend hono --database postgres --orm drizzle
 ```
 
 Create a simple frontend-only project:
 
 ```bash
-npx kubojs --backend none --frontend next --addons none --examples none
+npx create-kubojs@latest --backend none --frontend next --addons none --examples none
 ```
 
 Create a Cloudflare Workers project:
 
 ```bash
-npx kubojs --backend hono --runtime workers --database sqlite --orm drizzle --db-setup d1
+npx create-kubojs@latest --backend hono --runtime workers --database sqlite --orm drizzle --db-setup d1
 ```
 
 Create a self-hosted fullstack project on Cloudflare with D1:
 
 ```bash
-npx kubojs --backend self --frontend next --api trpc --database sqlite --orm drizzle --db-setup d1 --web-deploy cloudflare
+npx create-kubojs@latest --backend self --frontend next --api trpc --database sqlite --orm drizzle --db-setup d1 --web-deploy cloudflare
 ```
 
 Create a self-hosted project that ships as Docker containers (web + server + database via Docker Compose):
 
 ```bash
-npx kubojs --frontend tanstack-router --backend hono --runtime bun --database postgres --orm drizzle --db-setup docker --web-deploy docker --server-deploy docker
+npx create-kubojs@latest --frontend tanstack-router --backend hono --runtime bun --database postgres --orm drizzle --db-setup docker --web-deploy docker --server-deploy docker
 ```
 
 Create a minimal API-only project:
 
 ```bash
-npx kubojs --frontend none --backend hono --api trpc --database none --addons none
+npx create-kubojs@latest --frontend none --backend hono --api trpc --database none --addons none
 ```
 
 ## Compatibility Notes
