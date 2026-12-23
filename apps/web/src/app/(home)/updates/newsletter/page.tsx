@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { NewsletterForm } from "@/components/newsletter-form";
+import { socialImage, socialMetadata } from "@/lib/social-image";
 
 import Footer from "../../_components/footer";
 
@@ -9,13 +10,19 @@ export const metadata: Metadata = {
   title: "A newsletter do Kubo - kubojs",
   description:
     "Notas curtas sobre lançamentos do create-kubojs, decisões de produto e guias de projetos TypeScript.",
+  alternates: { canonical: "https://kubojs.dev/updates/newsletter" },
   openGraph: {
     title: "A newsletter do Kubo",
     description:
       "Lançamentos, decisões de produto e guias curtos para montar projetos TypeScript com mais clareza.",
     url: "https://kubojs.dev/updates/newsletter",
     type: "article",
+    images: [socialImage],
   },
+  twitter: socialMetadata(
+    "A newsletter do Kubo",
+    "Lançamentos, decisões de produto e guias curtos para montar projetos TypeScript com mais clareza.",
+  ),
 };
 
 export default function NewsletterAnnouncementPage() {

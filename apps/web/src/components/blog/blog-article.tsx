@@ -11,7 +11,7 @@ import Footer from "../../app/(home)/_components/footer";
 
 export function BlogArticle({ post }: { post: BlogPost }) {
   return (
-    <main className="min-h-svh overflow-x-clip">
+    <main lang={post.lang === "en" ? "en" : "pt-BR"} className="min-h-svh overflow-x-clip">
       <BlogJsonLd post={post} />
       <article className="mx-auto w-full max-w-4xl px-5 pb-16 pt-24 sm:px-8 sm:pt-28">
         <Link
