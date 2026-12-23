@@ -12,6 +12,7 @@ import {
   listBlogPosts,
   type BlogPost,
 } from "@/lib/blog";
+import { socialImage, socialMetadata } from "@/lib/social-image";
 
 import Footer from "../_components/footer";
 
@@ -28,7 +29,12 @@ export const metadata: Metadata = {
       "Textos sobre stack TypeScript, telemetria de CLI e agentes de código, ligados ao que o Kubo faz.",
     url: "https://kubojs.dev/blog",
     type: "website",
+    images: [socialImage],
   },
+  twitter: socialMetadata(
+    "Blog - kubojs",
+    "Textos sobre stack TypeScript, telemetria de CLI e agentes de código, ligados ao que o Kubo faz.",
+  ),
 };
 
 export default async function BlogIndexPage() {
