@@ -21,7 +21,7 @@ export function GET() {
     "- Sem `--yes`, a CLI pergunta cada peça e valida se a combinação existe.",
     "- Montar a stack na web: https://kubojs.dev/new",
     "- Abrir o mesmo builder no terminal: `npm create kubojs@latest builder`",
-    '- Agente de código, um comando: `npx -y add-mcp@latest "npx -y kubojs@latest mcp"`',
+    '- Agente de código, um comando: `npx -y add-mcp@latest "npx -y create-kubojs@latest mcp"`',
     "- A CLI cria projeto novo. `kubojs add` acrescenta addon a um projeto Kubo que já existe.",
     "- Telemetria do create desliga com `KUBO_TELEMETRY_DISABLED=1` ou `DO_NOT_TRACK=1`. O create não envia nome do projeto, caminho, conteúdo, segredo nem IP.",
     "",

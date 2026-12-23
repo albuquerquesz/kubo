@@ -123,7 +123,7 @@ kubojs add --help
 When the agent can use MCP, connect the server with:
 
 ```bash
-npx -y add-mcp@latest "npx -y kubojs@latest mcp"
+npx -y add-mcp@latest "npx -y create-kubojs@latest mcp"
 ```
 
 Use tools in this order:

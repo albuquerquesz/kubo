@@ -12,7 +12,7 @@ Você descreve o que quer, o agente conecta uma ferramenta por MCP e o projeto a
 É assim que o Kubo se comporta quando roda como servidor MCP. A documentação mostra o comando para conectar o seu agente:
 
 ```bash
-npx -y add-mcp@latest "npx -y kubojs@latest mcp"
+npx -y add-mcp@latest "npx -y create-kubojs@latest mcp"
 ```
 
 ## As ferramentas que o agente recebe

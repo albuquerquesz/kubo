@@ -67,7 +67,7 @@ O `create` pode enviar telemetria: as escolhas da stack, o resultado, a origem e
 Um agente de código conecta o MCP do Kubo com um comando:
 
 ```bash
-npx -y add-mcp@latest "npx -y kubojs@latest mcp"
+npx -y add-mcp@latest "npx -y create-kubojs@latest mcp"
 ```
 
 Depois você descreve a stack. O agente monta só o que você pediu, dentro das combinações que a CLI aceita. A escolha continua sendo sua.

@@ -30,7 +30,7 @@ MCP (Model Context Protocol) is an open protocol that connects an agent to tools
 In Kubo's case, a public CLI for people who write TypeScript, the quick start documentation has the command to connect the agent through MCP:
 
 ```bash
-npx -y add-mcp@latest "npx -y kubojs@latest mcp"
+npx -y add-mcp@latest "npx -y create-kubojs@latest mcp"
 ```
 
 After connecting, the agent can assemble the stack from what you ask. The philosophy the documentation describes is to assemble only what the project needs, which fits an agent well: it gets a short list of choices instead of a boilerplate to prune.

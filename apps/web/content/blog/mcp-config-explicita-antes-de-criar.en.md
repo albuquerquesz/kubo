@@ -12,7 +12,7 @@ You describe what you want, the agent connects a tool over MCP and the project s
 That is how Kubo behaves when it runs as an MCP server. The documentation shows the command to connect your agent:
 
 ```bash
-npx -y add-mcp@latest "npx -y kubojs@latest mcp"
+npx -y add-mcp@latest "npx -y create-kubojs@latest mcp"
 ```
 
 ## The tools the agent gets

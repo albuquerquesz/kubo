@@ -30,7 +30,7 @@ O MCP (Model Context Protocol) é um protocolo aberto que liga um agente a ferra
 No caso do Kubo, uma CLI pública para quem escreve TypeScript, a documentação de início rápido traz o comando para conectar o agente pelo MCP:
 
 ```bash
-npx -y add-mcp@latest "npx -y kubojs@latest mcp"
+npx -y add-mcp@latest "npx -y create-kubojs@latest mcp"
 ```
 
 Depois da conexão, o agente consegue montar a stack a partir do que você pedir. A filosofia que a documentação descreve é montar só o que o projeto precisa, o que combina bem com um agente: ele recebe uma lista curta de escolhas, em vez de um boilerplate para podar.

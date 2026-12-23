@@ -11,6 +11,6 @@ describe("agent MCP command", () => {
   });
 
   test("connects the kubojs MCP server through add-mcp", () => {
-    expect(MCP_AGENT_COMMAND).toBe('npx -y add-mcp@latest "npx -y kubojs@latest mcp"');
+    expect(MCP_AGENT_COMMAND).toBe('npx -y add-mcp@latest "npx -y create-kubojs@latest mcp"');
   });
 });

@@ -67,7 +67,7 @@ It creates a new project. It does not convert a repository you already have. For
 A coding agent connects to Kubo's MCP with one command:
 
 ```bash
-npx -y add-mcp@latest "npx -y kubojs@latest mcp"
+npx -y add-mcp@latest "npx -y create-kubojs@latest mcp"
 ```
 
 Then you describe the stack. The agent builds only what you asked for, inside the combinations the CLI accepts. The choice stays yours.
