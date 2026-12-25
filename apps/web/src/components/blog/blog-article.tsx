@@ -5,7 +5,7 @@ import Link from "next/link";
 import { BlogBody } from "@/components/blog/blog-body";
 import { BlogFigure } from "@/components/blog/blog-figure";
 import { NewsletterForm } from "@/components/newsletter-form";
-import { blogCanonical, extractBlogFaq, formatBlogDate, type BlogPost } from "@/lib/blog";
+import { blogCanonical, blogPath, extractBlogFaq, formatBlogDate, type BlogPost } from "@/lib/blog";
 
 import Footer from "../../app/(home)/_components/footer";
 
@@ -25,6 +25,14 @@ export function BlogArticle({ post }: { post: BlogPost }) {
           <p className="ui-kicker text-primary">{formatBlogDate(post.publishedOn, post.lang)}</p>
           <h1 className="ui-display mt-6 text-balance text-4xl sm:text-6xl">{post.title}</h1>
           <p className="mt-6 text-lg leading-8 text-muted-foreground">{post.description}</p>
+          <Link
+            href={blogPath(post.slug, post.lang === "en" ? "pt" : "en")}
+            hrefLang={post.lang === "en" ? "pt-BR" : "en"}
+            lang={post.lang === "en" ? "pt-BR" : "en"}
+            className="mt-4 inline-block text-sm text-primary underline underline-offset-4"
+          >
+            {post.lang === "en" ? "Ler em português" : "Read in English"}
+          </Link>
         </header>
         <div className="mt-10">
           <BlogFigure slug={post.slug} lang={post.lang} />
