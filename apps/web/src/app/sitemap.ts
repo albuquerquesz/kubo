@@ -14,19 +14,16 @@ export default function sitemap(): MetadataRoute.Sitemap {
   return [
     {
       url: "https://kubojs.dev/",
-      lastModified: new Date(),
       changeFrequency: "weekly",
       priority: 1,
     },
     {
       url: "https://kubojs.dev/new",
-      lastModified: new Date(),
       changeFrequency: "weekly",
       priority: 0.8,
     },
     {
       url: "https://kubojs.dev/updates/newsletter",
-      lastModified: new Date(),
       changeFrequency: "monthly",
       priority: 0.6,
     },
@@ -35,12 +32,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
       lastModified: new Date(newest),
       changeFrequency: "weekly",
       priority: 0.7,
-    },
-    {
-      url: "https://kubojs.dev/llms.txt",
-      lastModified: new Date(newest),
-      changeFrequency: "weekly",
-      priority: 0.4,
     },
     ...posts.flatMap((post) => {
       const lastModified = new Date(post.publishedOn);
@@ -61,7 +52,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     }),
     ...source.getPages().map((page) => ({
       url: new URL(page.url, "https://kubojs.dev").toString(),
-      lastModified: new Date(),
       changeFrequency: "weekly" as const,
       priority: page.url === "/docs" ? 0.5 : 0.4,
     })),

@@ -69,5 +69,5 @@ The agent that installs the project doesn't replace choosing the stack. It speed
 
 ## Keep reading
 
-- [Choosing a stack: decide out loud before you install](https://albuquerquesz.com/article/escolha-de-stack-explicita)
+- [Choosing a stack: decide out loud before you install](/blog/escolha-de-stack-explicita/en)
 - [When to use Zustand: a criterion for deciding before you install](https://albuquerquesz.com/article/quando-usar-zustand)

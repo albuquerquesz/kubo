@@ -81,4 +81,4 @@ Uma stack não é uma lista de ferramentas boas, é um conjunto que funciona jun
 ## Para ler mais
 
 - [Arquitetura por feature: organize o código por assunto, não por camada](https://albuquerquesz.com/article/arquitetura-por-feature)
-- [Escolha de stack: decida em voz alta antes de instalar](https://albuquerquesz.com/article/escolha-de-stack-explicita)
+- [Escolha de stack: decida em voz alta antes de instalar](/blog/escolha-de-stack-explicita)
