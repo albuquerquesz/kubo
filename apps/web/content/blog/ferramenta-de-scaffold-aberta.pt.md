@@ -75,5 +75,5 @@ Uma ferramenta que gera o seu projeto tem uma voz no seu código para sempre. Es
 
 ## Para ler mais
 
-- [Escolha de stack: decida em voz alta antes de instalar](https://albuquerquesz.com/article/escolha-de-stack-explicita)
+- [Escolha de stack: decida em voz alta antes de instalar](/blog/escolha-de-stack-explicita)
 - [Quando usar Zustand: um critério para decidir antes de instalar](https://albuquerquesz.com/article/quando-usar-zustand)

@@ -81,4 +81,4 @@ A stack is not a list of good tools, it is a set that works together. The earlie
 ## Keep reading
 
 - [Feature architecture: organize your code by topic, not by layer](https://albuquerquesz.com/article/arquitetura-por-feature)
-- [Choosing a stack: decide out loud before you install](https://albuquerquesz.com/article/escolha-de-stack-explicita)
+- [Choosing a stack: decide out loud before you install](/blog/escolha-de-stack-explicita/en)

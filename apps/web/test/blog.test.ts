@@ -1,4 +1,6 @@
 import { describe, expect, test } from "bun:test";
+import { existsSync, readdirSync } from "node:fs";
+import path from "node:path";
 
 import { parseBlogBlocks } from "../src/components/blog/blog-body";
 import {
@@ -7,6 +9,7 @@ import {
   extractBlogFaq,
   formatBlogDate,
   getBlogPost,
+  listBlogPosts,
   parseBlogSource,
 } from "../src/lib/blog";
 
@@ -27,6 +30,34 @@ Um parágrafo com **negrito** e \`comando\`.
 
 - primeiro item
 `;
+
+const webDir = path.join(import.meta.dir, "..");
+const blogPosts = [...listBlogPosts("pt"), ...listBlogPosts("en")];
+
+function filesIn(dir: string): string[] {
+  return readdirSync(path.join(webDir, dir), { recursive: true, encoding: "utf8" });
+}
+
+const sitePaths = new Set([
+  ...blogPosts.map((post) => blogPath(post.slug, post.lang)),
+  ...filesIn("src/app")
+    .filter((file) => /(^|\/)page\.tsx$/.test(file) && !file.includes("["))
+    .map((file) => `/${file.replace(/\([^)]+\)\//g, "").replace(/\/?page\.tsx$/, "")}`),
+  ...filesIn("content/docs")
+    .filter((file) => file.endsWith(".mdx"))
+    .map((file) => `/docs/${file.slice(0, -4)}`.replace(/\/index$/, "")),
+]);
+
+function brokenInternalLinks(markdown: string): string[] {
+  return [...markdown.matchAll(/\]\(([^)\s]+)\)/g)]
+    .map((match) => match[1] ?? "")
+    .filter((href) => {
+      const url = new URL(href, "https://kubojs.dev");
+      if (url.hostname !== "kubojs.dev") return false;
+      const pathname = url.pathname.replace(/(.)\/$/, "$1");
+      return !sitePaths.has(pathname) && !existsSync(path.join(webDir, "public", pathname));
+    });
+}
 
 describe("blog source", () => {
   test("reads title, description, date and body", () => {
@@ -66,5 +97,18 @@ describe("blog source", () => {
       parseBlogSource("escolha-de-stack-explicita.pt.md", source).body,
     );
     expect(blocks.map((block) => block.type)).toEqual(["h2", "p", "table", "ul"]);
+  });
+
+  test("links only to internal pages that exist", () => {
+    expect(
+      brokenInternalLinks(
+        "[a](/blog/nao-existe) [b](https://kubojs.dev/docs/nao-existe) [c](/new) [d](/docs/cli)",
+      ),
+    ).toEqual(["/blog/nao-existe", "https://kubojs.dev/docs/nao-existe"]);
+
+    const broken = blogPosts.flatMap((post) =>
+      brokenInternalLinks(post.body).map((href) => `${blogPath(post.slug, post.lang)} -> ${href}`),
+    );
+    expect(broken).toEqual([]);
   });
 });
