@@ -16,9 +16,8 @@ import { createContext } from "{{packageScope}}/api/context";
 import cors from "cors";
 import express from "express";
 {{#if (includes examples "ai")}}
-import { pipeUIMessageStreamToResponse, streamText, toUIMessageStream, type UIMessage, convertToModelMessages, wrapLanguageModel } from "ai";
+import { pipeUIMessageStreamToResponse, streamText, toUIMessageStream, type UIMessage, convertToModelMessages } from "ai";
 import { google } from "@ai-sdk/google";
-import { devToolsMiddleware } from "@ai-sdk/devtools";
 {{/if}}
 {{#if (eq auth "better-auth")}}
 import { auth } from "{{packageScope}}/auth";
@@ -192,12 +191,8 @@ app.get("/api/payments/stripe/checkout/:sessionId", async (req, res) => {
 {{#if (includes examples "ai")}}
 app.post("/ai", async (req, res) => {
 	const { messages = [] } = (req.body || {}) as { messages: UIMessage[] };
-	const model = wrapLanguageModel({
-		model: google("gemini-2.5-flash"),
-		middleware: devToolsMiddleware(),
-	});
 	const result = streamText({
-		model,
+		model: google("{{aiExampleModel}}"),
 		messages: await convertToModelMessages(messages),
 	});
 	pipeUIMessageStreamToResponse({

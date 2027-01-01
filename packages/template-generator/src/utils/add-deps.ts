@@ -117,7 +117,6 @@ export const dependencyVersionMap = {
   "@ai-sdk/vue": "^4.0.13",
   "@ai-sdk/svelte": "^5.0.13",
   "@ai-sdk/react": "^4.0.14",
-  "@ai-sdk/devtools": "^1.0.1",
   streamdown: "^2.5.0",
   shiki: "^4.3.0",
 
