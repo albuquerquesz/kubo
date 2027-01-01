@@ -8,6 +8,9 @@
 # Canary auth: same OIDC path, dist-tag oidc-canary only (never latest).
 # No npm token is used by this workflow.
 #
+# Newsletter: every production release emails the subscribers. Put [skip newsletter] in the
+# release commit message to publish without that email; npm, tag and GitHub Release still run.
+#
 # Web (apps/web → Vercel project "kubo") is not deployed here: the Vercel Git
 # integration ships production on every push to main and previews on branches.
 name: Release
@@ -442,7 +445,9 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Email the newsletter
-        if: steps.check-version.outputs.exists == 'false'
+        if: >
+          steps.check-version.outputs.exists == 'false' &&
+          !contains(github.event.head_commit.message, '[skip newsletter]')
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           NEWSLETTER_RELEASE_URL: ${{ secrets.NEWSLETTER_RELEASE_URL }}
