@@ -81,7 +81,11 @@ const buildSamples: BuildSample[] = [
     name: "layout-nested-dirs",
     config: {
       ...layoutSampleConfig,
-      layout: { version: 1, preset: "standard", dirs: { apps: "src/apps", packages: "src/packages" } },
+      layout: {
+        version: 1,
+        preset: "standard",
+        dirs: { apps: "src/apps", packages: "src/packages" },
+      },
     },
   },
   {
@@ -124,6 +128,22 @@ const buildSamples: BuildSample[] = [
       frontend: ["none"],
       backend: "nestjs",
       runtime: "bun",
+      database: "postgres",
+      orm: "prisma",
+      api: "none",
+      auth: "better-auth",
+      payments: "none",
+      addons: ["none"],
+      examples: ["none"],
+    },
+  },
+  {
+    name: "nestjs-node-better-auth-prisma",
+    config: {
+      ...baseConfig,
+      frontend: ["none"],
+      backend: "nestjs",
+      runtime: "node",
       database: "postgres",
       orm: "prisma",
       api: "none",
