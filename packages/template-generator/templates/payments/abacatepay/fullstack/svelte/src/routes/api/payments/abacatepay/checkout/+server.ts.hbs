@@ -1,6 +1,9 @@
 {{#if (eq auth "better-auth")}}
 {{#if (or (eq runtime "workers") (eq serverDeploy "cloudflare") (and (eq backend "self") (eq webDeploy "cloudflare")))}}
 import { createAuth } from "{{packageScope}}/auth";
+{{#if (and (eq backend "self") (eq webDeploy "cloudflare"))}}
+import { env } from "{{packageScope}}/env/server";
+{{/if}}
 {{else}}
 import { auth } from "{{packageScope}}/auth";
 {{/if}}
@@ -10,7 +13,7 @@ import type { RequestHandler } from "@sveltejs/kit";
 
 export const POST: RequestHandler = async ({ request }) => {
 	{{#if (and (eq auth "better-auth") (or (eq runtime "workers") (eq serverDeploy "cloudflare") (and (eq backend "self") (eq webDeploy "cloudflare"))))}}
-	const auth = createAuth();
+	const auth = createAuth({{#if (and (eq backend "self") (eq webDeploy "cloudflare"))}}env{{/if}});
 	{{/if}}
 	{{#if (eq auth "better-auth")}}
 	const session = await auth.api.getSession({

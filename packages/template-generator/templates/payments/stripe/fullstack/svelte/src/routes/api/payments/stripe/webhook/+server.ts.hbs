@@ -1,3 +1,2 @@
-import { json } from '@sveltejs/kit';
 import { processStripeWebhook } from '{{packageScope}}/payments/lib/stripe';
-export const POST = async ({ request }) => { const signature = request.headers.get('stripe-signature'); if (!signature) return json({ error: 'Missing Stripe-Signature' }, { status: 400 }); const result = await processStripeWebhook(await request.text(), signature); return json(result.body, { status: result.status }); };
+export const POST = async ({ request }) => { const signature = request.headers.get('stripe-signature'); if (!signature) return Response.json({ error: 'Missing Stripe-Signature' }, { status: 400 }); const result = await processStripeWebhook(await request.text(), signature); return Response.json(result.body, { status: result.status }); };

@@ -13,8 +13,8 @@ const RESOLVE_SUFFIXES = [
   "/index.js",
 ];
 
-/** `from "x"`, `import "x"`, `import("x")` with a relative, `@/` or `$lib/` specifier. */
-const SPECIFIER = /(\b(?:from|import)\s*\(?\s*)(["'])((?:\.{1,2}\/|@\/|\$lib\/)[^"'\n]*)\2/g;
+/** `from "x"`, `import "x"`, `import("x")` with a relative, `@/` or `#lib/` specifier. */
+const SPECIFIER = /(\b(?:from|import)\s*\(?\s*)(["'])((?:\.{1,2}\/|@\/|#lib\/)[^"'\n]*)\2/g;
 
 export type ImportContext = {
   /** Every project path before the moves. */
@@ -23,7 +23,7 @@ export type ImportContext = {
   moves: ReadonlyMap<string, string>;
   /** `@/` root (project path), when the app has that alias. */
   aliasRoot?: string;
-  /** `$lib/` root (project path), for SvelteKit. */
+  /** `#lib/` root (project path), for SvelteKit. */
   libRoot?: string;
 };
 
@@ -63,43 +63,34 @@ export function rewriteImports(
   context: ImportContext,
 ): string {
   const { oldFiles, moves, aliasRoot, libRoot } = context;
+  const aliases = [
+    { prefix: "@/", root: aliasRoot },
+    { prefix: "#lib/", root: libRoot },
+  ];
   const selfMoved = oldPath !== newPath;
   return content.replace(SPECIFIER, (whole, prefix: string, quote: string, specifier: string) => {
-    const queryIndex = specifier.search(/[?#]/);
-    const bare = queryIndex === -1 ? specifier : specifier.slice(0, queryIndex);
-    const query = queryIndex === -1 ? "" : specifier.slice(queryIndex);
+    // A leading `#` belongs to the `#lib` alias, not to a fragment.
+    const query = specifier.slice(1).match(/[?#].*$/)?.[0] ?? "";
+    const bare = specifier.slice(0, specifier.length - query.length);
 
-    let style: "relative" | "alias" | "lib";
-    let base: string;
-    if (bare.startsWith("@/")) {
-      if (!aliasRoot) return whole;
-      style = "alias";
-      base = normalize(`${aliasRoot}/${bare.slice(2)}`);
-    } else if (bare.startsWith("$lib/")) {
-      if (!libRoot) return whole;
-      style = "lib";
-      base = normalize(`${libRoot}/${bare.slice(5)}`);
-    } else {
-      style = "relative";
-      base = normalize(`${dirname(oldPath)}/${bare}`);
-    }
+    const alias = aliases.find((candidate) => bare.startsWith(candidate.prefix));
+    if (alias && !alias.root) return whole;
+    const base = alias
+      ? normalize(`${alias.root}/${bare.slice(alias.prefix.length)}`)
+      : normalize(`${dirname(oldPath)}/${bare}`);
 
     const resolved = resolveOld(base, oldFiles);
     if (!resolved) return whole;
     const target = moves.get(resolved.file);
-    if (!target && !(selfMoved && style === "relative")) return whole;
+    if (!target && (alias || !selfMoved)) return whole;
 
     const newFile = target ?? resolved.file;
     const newBase = stripResolvedSuffix(newFile, resolved.suffix);
 
-    let next: string;
-    if (style === "alias" && aliasRoot && newBase.startsWith(`${aliasRoot}/`)) {
-      next = `@/${newBase.slice(aliasRoot.length + 1)}`;
-    } else if (style === "lib" && libRoot && newBase.startsWith(`${libRoot}/`)) {
-      next = `$lib/${newBase.slice(libRoot.length + 1)}`;
-    } else {
-      next = asRelative(dirname(newPath), newBase);
-    }
+    const next =
+      alias && newBase.startsWith(`${alias.root}/`)
+        ? `${alias.prefix}${newBase.slice(`${alias.root}/`.length)}`
+        : asRelative(dirname(newPath), newBase);
     return `${prefix}${quote}${next}${query}${quote}`;
   });
 }

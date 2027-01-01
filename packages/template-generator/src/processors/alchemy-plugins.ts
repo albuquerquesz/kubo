@@ -11,7 +11,6 @@ export function processAlchemyPlugins(vfs: VirtualFileSystem, config: ProjectCon
 
   const isNext = frontend.includes("next");
   const isNuxt = frontend.includes("nuxt");
-  const isSvelte = frontend.includes("svelte");
   const isTanstackStart = frontend.includes("tanstack-start");
   const isAstro = frontend.includes("astro");
 
@@ -19,8 +18,6 @@ export function processAlchemyPlugins(vfs: VirtualFileSystem, config: ProjectCon
     processNextAlchemy(vfs, config);
   } else if (isNuxt) {
     processNuxtAlchemy(vfs, config);
-  } else if (isSvelte) {
-    processSvelteAlchemy(vfs, config);
   } else if (isTanstackStart) {
     processTanStackStartAlchemy(vfs, config);
   } else if (isAstro) {
@@ -236,101 +233,6 @@ const hasAlchemyConfig = existsSync(alchemyConfigPath);`,
   }
 
   vfs.writeFile(nuxtConfigPath, sourceFile.getFullText());
-}
-
-function processSvelteAlchemy(vfs: VirtualFileSystem, config: ProjectConfig) {
-  const svelteConfigPath = appFile(config, "web", "svelte.config.js");
-  if (!vfs.exists(svelteConfigPath)) return;
-
-  const content = vfs.readFile(svelteConfigPath);
-  const project = new Project({
-    useInMemoryFileSystem: true,
-    manipulationSettings: {
-      indentationText: IndentationText.TwoSpaces,
-      quoteKind: QuoteKind.Single,
-    },
-  });
-
-  const sourceFile = project.createSourceFile("svelte.config.js", content);
-
-  if (
-    !sourceFile
-      .getImportDeclarations()
-      .some((imp) => imp.getModuleSpecifierValue() === "alchemy/cloudflare/sveltekit")
-  ) {
-    sourceFile.insertImportDeclaration(0, {
-      moduleSpecifier: "alchemy/cloudflare/sveltekit",
-      defaultImport: "alchemy",
-    });
-  }
-
-  if (
-    !sourceFile
-      .getImportDeclarations()
-      .some((imp) => imp.getModuleSpecifierValue() === "@sveltejs/adapter-auto")
-  ) {
-    sourceFile.insertImportDeclaration(0, {
-      moduleSpecifier: "@sveltejs/adapter-auto",
-      defaultImport: "adapter",
-    });
-  }
-
-  if (
-    !sourceFile.getImportDeclarations().some((decl) => decl.getModuleSpecifierValue() === "node:fs")
-  ) {
-    sourceFile.insertImportDeclaration(0, {
-      moduleSpecifier: "node:fs",
-      namedImports: ["existsSync"],
-    });
-  }
-
-  if (
-    !sourceFile
-      .getImportDeclarations()
-      .some((decl) => decl.getModuleSpecifierValue() === "node:url")
-  ) {
-    sourceFile.insertImportDeclaration(0, {
-      moduleSpecifier: "node:url",
-      namedImports: ["fileURLToPath"],
-    });
-  }
-
-  if (!sourceFile.getVariableDeclaration("alchemyConfigPath")) {
-    const configVariableIndex = sourceFile.getStatements().findIndex(
-      (statement) =>
-        Node.isVariableStatement(statement) &&
-        statement
-          .getDeclarationList()
-          .getDeclarations()
-          .some((decl) => decl.getName() === "config"),
-    );
-    sourceFile.insertStatements(
-      configVariableIndex === -1 ? sourceFile.getStatements().length : configVariableIndex,
-      `const alchemyConfigPath = fileURLToPath(new URL("./.alchemy/local/wrangler.jsonc", import.meta.url));
-const shouldUseAlchemy = existsSync(alchemyConfigPath);`,
-    );
-  }
-
-  const configVariable = sourceFile.getVariableDeclaration("config");
-  if (configVariable) {
-    const initializer = configVariable.getInitializer();
-    if (Node.isObjectLiteralExpression(initializer)) {
-      const kitProperty = initializer.getProperty("kit");
-      if (kitProperty && Node.isPropertyAssignment(kitProperty)) {
-        const kitInitializer = kitProperty.getInitializer();
-        if (Node.isObjectLiteralExpression(kitInitializer)) {
-          const adapterProperty = kitInitializer.getProperty("adapter");
-          if (adapterProperty && Node.isPropertyAssignment(adapterProperty)) {
-            adapterProperty.setInitializer(
-              "shouldUseAlchemy ? alchemy({ platformProxy: { configPath: alchemyConfigPath } }) : adapter()",
-            );
-          }
-        }
-      }
-    }
-  }
-
-  vfs.writeFile(svelteConfigPath, sourceFile.getFullText());
 }
 
 function processTanStackStartAlchemy(vfs: VirtualFileSystem, config: ProjectConfig) {

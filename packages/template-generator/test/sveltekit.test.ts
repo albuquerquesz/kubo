@@ -1,0 +1,118 @@
+import { describe, expect, it } from "bun:test";
+
+import type { ProjectConfig } from "@kubojs/types";
+
+import { generate } from "../src/generator";
+import { EMBEDDED_TEMPLATES } from "../src/templates.generated";
+import type { VirtualNode } from "../src/types";
+
+const baseConfig: ProjectConfig = {
+  projectName: "sveltekit",
+  projectDir: "/virtual/sveltekit",
+  relativePath: "sveltekit",
+  frontend: ["svelte"],
+  backend: "self",
+  runtime: "none",
+  database: "sqlite",
+  orm: "drizzle",
+  auth: "better-auth",
+  payments: ["stripe"],
+  observability: [],
+  communication: [],
+  addons: [],
+  examples: ["todo", "ai"],
+  testing: [],
+  dbSetup: "none",
+  api: "orpc",
+  packageManager: "bun",
+  install: false,
+  git: false,
+  webDeploy: "none",
+  serverDeploy: "none",
+};
+
+const hono = { backend: "hono", runtime: "bun" } as const;
+
+const stacks: Array<{ name: string; config: Partial<ProjectConfig>; adapter: string }> = [
+  { name: "fullstack", config: {}, adapter: "@sveltejs/adapter-auto" },
+  { name: "hono", config: hono, adapter: "@sveltejs/adapter-auto" },
+  { name: "docker", config: { webDeploy: "docker" }, adapter: "@sveltejs/adapter-node" },
+  { name: "vercel", config: { webDeploy: "vercel" }, adapter: "@sveltejs/adapter-vercel" },
+  {
+    name: "cloudflare",
+    config: { webDeploy: "cloudflare", dbSetup: "d1" },
+    adapter: "@sveltejs/adapter-cloudflare",
+  },
+  { name: "tauri", config: { ...hono, addons: ["tauri"] }, adapter: "@sveltejs/adapter-static" },
+];
+
+// Removed or deprecated in SvelteKit 3.
+const KIT_2_API = /\$lib\b|\$env\/|\$app\/environment|event\.platform|\bjson\(.*@sveltejs\/kit/;
+
+function collectFiles(node: VirtualNode, path: string, files: Map<string, string>): void {
+  if (node.type === "file") {
+    files.set(path, node.content);
+    return;
+  }
+  for (const child of node.children) {
+    collectFiles(child, path ? `${path}/${child.name}` : child.name, files);
+  }
+}
+
+async function generateFiles(config: Partial<ProjectConfig>): Promise<Map<string, string>> {
+  const result = await generate({
+    config: { ...baseConfig, ...config },
+    templates: EMBEDDED_TEMPLATES,
+  });
+  if (result.isErr()) throw result.error;
+
+  const files = new Map<string, string>();
+  for (const child of result.value.root.children) collectFiles(child, child.name, files);
+  return files;
+}
+
+describe("SvelteKit 3", () => {
+  for (const { name, config, adapter } of stacks) {
+    it(`configures ${adapter} in vite.config.ts with ${name}`, async () => {
+      const files = await generateFiles(config);
+
+      expect(files.has("apps/web/svelte.config.js")).toBe(false);
+      expect(files.get("apps/web/vite.config.ts")).toContain(`from "${adapter}"`);
+      expect(files.get("apps/web/package.json")).toContain(`"${adapter}"`);
+    });
+
+    it(`uses no SvelteKit 2 API with ${name}`, async () => {
+      const files = await generateFiles(config);
+      const offenders = [...files]
+        .filter(([path, content]) => path.startsWith("apps/web/src/") && KIT_2_API.test(content))
+        .map(([path]) => path);
+
+      expect(offenders).toEqual([]);
+    });
+
+    it(`installs a single Better Auth version that accepts SvelteKit 3 with ${name}`, async () => {
+      const files = await generateFiles(config);
+      const versions = [...files]
+        .filter(([path]) => path.endsWith("package.json"))
+        .flatMap(([, content]) => [...content.matchAll(/"better-auth": "([^"]+)"/g)])
+        .map(([, version]) => version)
+        .filter((version) => version !== "catalog:");
+
+      expect([...new Set(versions)]).toEqual(["1.7.32"]);
+    });
+  }
+
+  it("declares the public variables the pages import", async () => {
+    const files = await generateFiles(hono);
+    const declaration = files.get("apps/web/src/env.ts");
+
+    expect(declaration).toContain("PUBLIC_SERVER_URL");
+    expect(declaration).toContain("PUBLIC_STRIPE_PUBLISHABLE_KEY");
+  });
+
+  it("keeps the previous Better Auth version outside SvelteKit", async () => {
+    const files = await generateFiles({ frontend: ["next"] });
+
+    expect(files.get("package.json")).toContain('"better-auth": "1.6.23"');
+  });
+});

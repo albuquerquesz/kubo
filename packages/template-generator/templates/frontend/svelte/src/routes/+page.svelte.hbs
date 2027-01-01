@@ -45,12 +45,12 @@ const TITLE_TEXT = `
 {{else}}
 <script lang="ts">
 {{#if (eq api "orpc")}}
-import { orpc } from "$lib/orpc";
+import { orpc } from "#lib/orpc.ts";
 import { createQuery } from "@tanstack/svelte-query";
 const healthCheck = createQuery(() => orpc.healthCheck.queryOptions());
 {{/if}}
 {{#if (and (includes payments "abacatepay") (ne backend "self"))}}
-import { env } from "{{packageScope}}/env/web";
+import { PUBLIC_SERVER_URL } from "$app/env/public";
 {{/if}}
 
 const TITLE_TEXT = `
@@ -71,7 +71,7 @@ const TITLE_TEXT = `
 
 {{#if (and (includes payments "abacatepay") (ne backend "convex"))}}
 async function openCheckout() {
-	const baseUrl = {{#if (eq backend "self")}}""{{else}}env.PUBLIC_SERVER_URL{{/if}};
+	const baseUrl = {{#if (eq backend "self")}}""{{else}}PUBLIC_SERVER_URL{{/if}};
 	const response = await fetch(`${baseUrl}/api/payments/abacatepay/checkout`, {
 		method: "POST",
 	});
