@@ -61,7 +61,7 @@ export async function initializeGit(
   if (commit.exitCode !== 0) {
     cliLog.warn(
       pc.yellow(
-        `The initial commit was not made. Fix the problem below, then run: git commit -m "initial commit"\n${commit.stderr}`,
+        `The initial commit was not made. Fix the problem below, then run: git commit -m "initial commit"\n${commit.stderr || commit.stdout}`,
       ),
     );
   }

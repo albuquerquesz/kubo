@@ -14,6 +14,10 @@ const IDENTITY_VARS = [
   "GIT_COMMITTER_NAME",
   "GIT_COMMITTER_EMAIL",
   "EMAIL",
+  // Set inside git hooks: they would point the test at the real repository.
+  "GIT_DIR",
+  "GIT_WORK_TREE",
+  "GIT_INDEX_FILE",
 ];
 
 describe("initializeGit", () => {
@@ -57,5 +61,14 @@ describe("initializeGit", () => {
     } finally {
       warn.mockRestore();
     }
+  });
+
+  it("still fails when the files cannot be staged", async () => {
+    await $({ cwd: projectDir })`git init`;
+    await writeFile(join(projectDir, ".git", "index.lock"), "");
+
+    const result = await initializeGit(projectDir, true);
+
+    expect(result.isErr()).toBe(true);
   });
 });
