@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 
 import { buttonVariants } from "@/components/ui/button";
+import { formatMessage } from "@/i18n/format-message";
+import { useDictionary } from "@/i18n/locale-document";
 import { fireCtaConfetti } from "@/lib/motion/cta-confetti";
 import { cn } from "@/lib/utils";
 
@@ -34,6 +36,7 @@ export default function CopyInstallCommandButton({
   confetti = false,
   onCopied,
 }: CopyInstallCommandButtonProps) {
+  const t = useDictionary().copyCommand;
   const [copied, setCopied] = useState(false);
   const resetTimerRef = useRef<number | null>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -88,22 +91,12 @@ export default function CopyInstallCommandButton({
         className,
       )}
       aria-label={
-        disabled
-          ? "Copiar comando indisponível: corrija o nome do projeto"
-          : copied
-            ? "Comando copiado"
-            : `Copiar comando: ${command}`
+        disabled ? t.disabledAria : copied ? t.copied : formatMessage(t.aria, { command })
       }
-      title={
-        disabled
-          ? "Corrija o nome do projeto para copiar"
-          : copied
-            ? "Copiado"
-            : "Clique para copiar"
-      }
+      title={disabled ? t.disabledTitle : copied ? t.copiedTitle : t.title}
     >
       <span className="sr-only" aria-live="polite">
-        {copied ? "Comando copiado" : "Copiar comando"}
+        {copied ? t.copied : t.label}
       </span>
       <code
         className={cn(

@@ -4,11 +4,12 @@ import Link from "next/link";
 
 import { HeaderAccount } from "@/components/auth/header-account";
 import { KuboMark } from "@/components/brand/kubo-mark";
+import { useDictionary } from "@/i18n/locale-document";
 import { cn } from "@/lib/utils";
 
 const primaryLinks = [
-  { href: "/docs", label: "Docs" },
-  { href: "/blog", label: "Blog" },
+  { href: "/docs", key: "docs" },
+  { href: "/blog", key: "blog" },
 ] as const;
 
 const headerRowClass = "h-12";
@@ -20,6 +21,8 @@ const ctaClass =
   "inline-flex min-w-32 shrink-0 select-none items-center justify-center bg-primary px-5 font-semibold text-base text-primary-foreground tracking-[-0.02em] transition-colors duration-150 ease-out hover:bg-accent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
 function BrandMark() {
+  const { header } = useDictionary();
+
   return (
     <Link
       href="/"
@@ -27,7 +30,7 @@ function BrandMark() {
         "flex shrink-0 items-center border-rule border-r px-3 transition-colors duration-150 ease-out hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring sm:px-3.5",
         headerRowClass,
       )}
-      aria-label="Início Kubo"
+      aria-label={header.homeAria}
     >
       <KuboMark className="h-7 w-auto" title="Kubo" />
     </Link>
@@ -35,10 +38,12 @@ function BrandMark() {
 }
 
 function DesktopNavigation() {
+  const { header } = useDictionary();
+
   return (
     <nav
       className={cn("hidden items-stretch lg:flex", headerRowClass)}
-      aria-label="Navegação principal"
+      aria-label={header.mainNavAria}
     >
       {primaryLinks.map((link) => (
         <Link
@@ -46,7 +51,7 @@ function DesktopNavigation() {
           href={link.href}
           className="flex min-w-24 items-center justify-center border-rule border-r px-5 font-mono text-xs text-muted-foreground tracking-[0.04em] transition-colors duration-150 ease-out hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
         >
-          {link.label}
+          {header[link.key]}
         </Link>
       ))}
     </nav>

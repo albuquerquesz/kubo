@@ -4,6 +4,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
+import { useDictionary } from "@/i18n/locale-document";
+
 import { readAnimationProgress } from "./community-progress";
 
 import styles from "./community-links-grid.module.css";
@@ -21,42 +23,15 @@ type ProgressExit = {
   phase: ProgressExitPhase;
 };
 
-type CommunityEntry = {
-  title: string;
-  description: string;
-  href: string;
-  image: string;
-};
-
-const communityEntries: CommunityEntry[] = [
-  {
-    title: "Instale skills para seu agente.",
-    description:
-      "Adicione playbooks de Next, Elysia, Prisma e shadcn ao Cursor, Codex ou Claude Code.",
-    href: "/docs/cli/agent-workflows",
-    image: "/assets/gold-brain-v2.png",
-  },
-  {
-    title: "Conecte o MCP do Kubo.",
-    description: "Planeje stacks, consulte schemas e gere projetos direto no seu agente de IA.",
-    href: "/docs/cli/agent-workflows",
-    image: "/assets/gold-link.png",
-  },
-  {
-    title: "Adicione recursos depois.",
-    description: "Use kubojs add para incluir PWA, Tauri, S3, OpenTUI, lint e mais sem recomeçar.",
-    href: "/docs/cli#add",
-    image: "/assets/gold-puzzle.png",
-  },
-  {
-    title: "Automatize com segurança.",
-    description: "Use create-json, add-json, schema e dry-run em scripts, CI e fluxos com agentes.",
-    href: "/docs/cli/agent-workflows",
-    image: "/assets/gold-workflow.png",
-  },
-];
+const communityEntries = [
+  { key: "skills", href: "/docs/cli/agent-workflows", image: "/assets/gold-brain-v2.png" },
+  { key: "mcp", href: "/docs/cli/agent-workflows", image: "/assets/gold-link.png" },
+  { key: "add", href: "/docs/cli#add", image: "/assets/gold-puzzle.png" },
+  { key: "automation", href: "/docs/cli/agent-workflows", image: "/assets/gold-workflow.png" },
+] as const;
 
 export default function CommunityLinksGrid() {
+  const { cliFeatures } = useDictionary();
   const [activeIndex, setActiveIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
@@ -181,7 +156,7 @@ export default function CommunityLinksGrid() {
 
         return (
           <Link
-            key={entry.title}
+            key={entry.key}
             href={entry.href}
             target={isExternal ? "_blank" : undefined}
             rel={isExternal ? "noreferrer" : undefined}
@@ -240,11 +215,11 @@ export default function CommunityLinksGrid() {
               />
               <div className="mt-auto">
                 <h3 className="min-w-0 max-w-full break-words text-balance text-lg font-semibold leading-tight tracking-tight sm:text-2xl">
-                  {entry.title}
+                  {cliFeatures[entry.key].title}
                 </h3>
                 <div className="mt-4 grid grid-rows-[auto] transition-[grid-template-rows,margin] duration-300 ease-out lg:mt-0 lg:grid-rows-[0fr] lg:overflow-hidden lg:group-data-[active=true]:mt-4 lg:group-data-[active=true]:grid-rows-[1fr] lg:group-hover:mt-4 lg:group-hover:grid-rows-[1fr] lg:group-focus-within:mt-4 lg:group-focus-within:grid-rows-[1fr]">
                   <p className="min-h-0 min-w-0 max-w-full break-words leading-relaxed text-pretty text-muted-foreground">
-                    {entry.description}
+                    {cliFeatures[entry.key].description}
                   </p>
                 </div>
               </div>

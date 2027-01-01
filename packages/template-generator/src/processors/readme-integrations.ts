@@ -134,7 +134,10 @@ Agent skill / API map:
 `;
 
 const generateAraraSetup = (config: ProjectConfig): string => {
-  const envPath = config.backend === "convex" ? "packages/backend/.env.local" : "the server .env";
+  const keyStep =
+    config.backend === "convex"
+      ? "From `packages/backend`, run `npx convex env set ARARA_API_KEY your_arara_api_key`. Convex functions do not read `.env.local`."
+      : "Set `ARARA_API_KEY` in the server .env.";
   const importPath = scopedName(config, "arara");
   return `
 ## AraraHQ Setup
@@ -142,23 +145,25 @@ const generateAraraSetup = (config: ProjectConfig): string => {
 This project includes the official [AraraHQ Node SDK](https://docs.ararahq.com/sdks/node) for WhatsApp messaging.
 
 1. Create an AraraHQ API key.
-2. Set \`ARARA_API_KEY\` in \`${envPath}\`.
+2. ${keyStep}
 3. Use the SDK only from server code. AraraHQ is not generated for browser code or Edge/Workers runtimes.
 4. With Convex, call the generated \`api.arara.execute\` Node Action.
 
 \`\`\`ts
-import { arara } from "${importPath}";
+import { getArara } from "${importPath}";
 
-await arara.sendMessage({
+const arara = getArara();
+
+await arara.messages.send({
   receiver: "whatsapp:+5511999999999",
   body: "Olá!",
 });
 
-await arara.getMessage("ara_msg_xxx");
-await arara.listTemplates();
+await arara.api.get("/v1/messages/ara_msg_xxx");
+await arara.templates.list();
 \`\`\`
 
-The package also exposes template creation and template-status helpers. See the [official SDK docs](https://docs.ararahq.com/sdks/node).
+See the [official SDK docs](https://docs.ararahq.com/sdks/node).
 `;
 };
 
