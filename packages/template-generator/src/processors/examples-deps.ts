@@ -1,8 +1,8 @@
 import { hasNativeFrontend, hasReactFrontend, type ProjectConfig } from "@kubojs/types";
 
 import type { VirtualFileSystem } from "../core/virtual-fs";
-import { addPackageDependency, type AvailableDependencies } from "../utils/add-deps";
 import { appFile, pkgFile } from "../layout-paths";
+import { addPackageDependency, type AvailableDependencies } from "../utils/add-deps";
 
 export function processExamplesDeps(vfs: VirtualFileSystem, config: ProjectConfig): void {
   if (!config.examples || config.examples.length === 0 || config.examples[0] === "none") return;
@@ -65,13 +65,13 @@ function setupAIDependencies(vfs: VirtualFileSystem, config: ProjectConfig): voi
     addPackageDependency({
       vfs,
       packagePath: webPkgPath,
-      dependencies: ["ai", "@ai-sdk/google", "@ai-sdk/devtools"],
+      dependencies: ["ai", "@ai-sdk/google"],
     });
   } else if (serverExists && backend !== "none") {
     addPackageDependency({
       vfs,
       packagePath: serverPkgPath,
-      dependencies: ["ai", "@ai-sdk/google", "@ai-sdk/devtools"],
+      dependencies: ["ai", "@ai-sdk/google"],
     });
   }
 
