@@ -187,6 +187,15 @@ describe("SvelteKit 3", () => {
     },
   );
 
+  it("gives adapter-node its public origin in Docker Compose", async () => {
+    const compose = async (config: Partial<ProjectConfig>) =>
+      (await generateFiles({ webDeploy: "docker", ...config })).get("docker-compose.yml");
+
+    expect(await compose({})).toContain("ORIGIN: http://localhost:3001");
+    expect(await compose({ auth: "none" })).toContain(" ORIGIN: http://localhost:3001");
+    expect(await compose({ frontend: ["next"] })).not.toContain(" ORIGIN:");
+  });
+
   it("keeps the previous Better Auth version outside SvelteKit", async () => {
     const files = await generateFiles({ frontend: ["next"] });
 

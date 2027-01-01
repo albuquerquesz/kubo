@@ -16136,8 +16136,12 @@ services:
       - path: {{layoutPath "app:web"}}/.env
         required: false
 {{#if (eq backend "self")}}
-{{#if (or (eq dbSetup "docker") (eq auth "better-auth"))}}
+{{#if (or (eq dbSetup "docker") (eq auth "better-auth") (includes frontend "svelte"))}}
     environment:
+{{#if (includes frontend "svelte")}}
+      # adapter-node assumes https without it, and the auth and checkout URLs stop matching
+      ORIGIN: http://localhost:3001
+{{/if}}
 {{#if (eq auth "better-auth")}}
       BETTER_AUTH_URL: http://localhost:3001
       CORS_ORIGIN: http://localhost:3001
@@ -16313,7 +16317,7 @@ WORKDIR /app
 ENV SKIP_ENV_VALIDATION=1
 {{#if (eq orm "prisma")}}
 # prisma generate resolves DATABASE_URL at install time; the real value comes from compose at runtime
-ENV DATABASE_URL={{#if (eq database "mysql")}}mysql://build:build@localhost:3306/build{{else if (eq database "mongodb")}}mongodb://localhost:27017/build{{else if (eq database "sqlite")}}file:./build.db{{else}}postgresql://build:build@localhost:5432/build{{/if}}
+ENV DATABASE_URL={{> buildDatabaseUrl}}
 {{/if}}
 
 COPY . .
@@ -16356,7 +16360,7 @@ ENV BETTER_AUTH_SECRET=build-time-placeholder-secret-not-used-at-runtime
 {{/if}}
 {{#if (eq orm "prisma")}}
 # prisma generate resolves DATABASE_URL at install time; the real value comes from compose at runtime
-ENV DATABASE_URL={{#if (eq database "mysql")}}mysql://build:build@localhost:3306/build{{else if (eq database "mongodb")}}mongodb://localhost:27017/build{{else if (eq database "sqlite")}}file:./build.db{{else}}postgresql://build:build@localhost:5432/build{{/if}}
+ENV DATABASE_URL={{> buildDatabaseUrl}}
 {{/if}}
 
 COPY . .
@@ -16408,7 +16412,7 @@ ENV BETTER_AUTH_SECRET=build-time-placeholder-secret-not-used-at-runtime
 {{/if}}
 {{#if (eq orm "prisma")}}
 # prisma generate resolves DATABASE_URL at install time; the real value comes from compose at runtime
-ENV DATABASE_URL={{#if (eq database "mysql")}}mysql://build:build@localhost:3306/build{{else if (eq database "mongodb")}}mongodb://localhost:27017/build{{else if (eq database "sqlite")}}file:./build.db{{else}}postgresql://build:build@localhost:5432/build{{/if}}
+ENV DATABASE_URL={{> buildDatabaseUrl}}
 {{/if}}
 
 COPY . .
@@ -16448,9 +16452,13 @@ ENV SKIP_ENV_VALIDATION=1
 # the build evaluates the auth config; the real secret comes from compose at runtime
 ENV BETTER_AUTH_SECRET=build-time-placeholder-secret-not-used-at-runtime
 {{/if}}
-{{#if (eq orm "prisma")}}
-# prisma generate resolves DATABASE_URL at install time; the real value comes from compose at runtime
-ENV DATABASE_URL={{#if (eq database "mysql")}}mysql://build:build@localhost:3306/build{{else if (eq database "mongodb")}}mongodb://localhost:27017/build{{else if (eq database "sqlite")}}file:./build.db{{else}}postgresql://build:build@localhost:5432/build{{/if}}
+{{#if (or (eq orm "prisma") (and (eq backend "self") (ne database "none") (ne dbSetup "planetscale")))}}
+# prisma generate and next build need a DATABASE_URL to load; the real value comes from compose at runtime
+ENV DATABASE_URL={{> buildDatabaseUrl}}
+{{/if}}
+{{#if (and (eq backend "self") (includes payments "stripe"))}}
+# next build loads the Stripe client; the real key comes from compose at runtime
+ENV STRIPE_SECRET_KEY=build-time-placeholder
 {{/if}}
 
 COPY . .
@@ -16508,7 +16516,7 @@ ENV BETTER_AUTH_SECRET=build-time-placeholder-secret-not-used-at-runtime
 {{/if}}
 {{#if (eq orm "prisma")}}
 # prisma generate resolves DATABASE_URL at install time; the real value comes from compose at runtime
-ENV DATABASE_URL={{#if (eq database "mysql")}}mysql://build:build@localhost:3306/build{{else if (eq database "mongodb")}}mongodb://localhost:27017/build{{else if (eq database "sqlite")}}file:./build.db{{else}}postgresql://build:build@localhost:5432/build{{/if}}
+ENV DATABASE_URL={{> buildDatabaseUrl}}
 {{/if}}
 
 COPY . .
@@ -16559,7 +16567,7 @@ ENV BETTER_AUTH_SECRET=build-time-placeholder-secret-not-used-at-runtime
 {{/if}}
 {{#if (eq orm "prisma")}}
 # prisma generate resolves DATABASE_URL at install time; the real value comes from compose at runtime
-ENV DATABASE_URL={{#if (eq database "mysql")}}mysql://build:build@localhost:3306/build{{else if (eq database "mongodb")}}mongodb://localhost:27017/build{{else if (eq database "sqlite")}}file:./build.db{{else}}postgresql://build:build@localhost:5432/build{{/if}}
+ENV DATABASE_URL={{> buildDatabaseUrl}}
 {{/if}}
 
 COPY . .
@@ -16626,7 +16634,7 @@ ENV BETTER_AUTH_SECRET=build-time-placeholder-secret-not-used-at-runtime
 {{/if}}
 {{#if (eq orm "prisma")}}
 # prisma generate resolves DATABASE_URL at install time; the real value comes from compose at runtime
-ENV DATABASE_URL={{#if (eq database "mysql")}}mysql://build:build@localhost:3306/build{{else if (eq database "mongodb")}}mongodb://localhost:27017/build{{else if (eq database "sqlite")}}file:./build.db{{else}}postgresql://build:build@localhost:5432/build{{/if}}
+ENV DATABASE_URL={{> buildDatabaseUrl}}
 {{/if}}
 
 COPY . .
@@ -16683,7 +16691,7 @@ ENV BETTER_AUTH_SECRET=build-time-placeholder-secret-not-used-at-runtime
 {{/if}}
 {{#if (eq orm "prisma")}}
 # prisma generate resolves DATABASE_URL at install time; the real value comes from compose at runtime
-ENV DATABASE_URL={{#if (eq database "mysql")}}mysql://build:build@localhost:3306/build{{else if (eq database "mongodb")}}mongodb://localhost:27017/build{{else if (eq database "sqlite")}}file:./build.db{{else}}postgresql://build:build@localhost:5432/build{{/if}}
+ENV DATABASE_URL={{> buildDatabaseUrl}}
 {{/if}}
 
 COPY . .
@@ -16746,7 +16754,7 @@ ENV BETTER_AUTH_SECRET=build-time-placeholder-secret-not-used-at-runtime
 {{/if}}
 {{#if (eq orm "prisma")}}
 # prisma generate resolves DATABASE_URL at install time; the real value comes from compose at runtime
-ENV DATABASE_URL={{#if (eq database "mysql")}}mysql://build:build@localhost:3306/build{{else if (eq database "mongodb")}}mongodb://localhost:27017/build{{else if (eq database "sqlite")}}file:./build.db{{else}}postgresql://build:build@localhost:5432/build{{/if}}
+ENV DATABASE_URL={{> buildDatabaseUrl}}
 {{/if}}
 
 COPY . .

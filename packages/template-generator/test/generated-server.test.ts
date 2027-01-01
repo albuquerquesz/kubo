@@ -120,6 +120,32 @@ describe("private data service", () => {
   );
 });
 
+describe("Next.js fullstack image", () => {
+  const next: Partial<ProjectConfig> = {
+    frontend: ["next"],
+    backend: "self",
+    runtime: "none",
+    webDeploy: "docker",
+  };
+  const dockerfile = (config: Partial<ProjectConfig>) =>
+    generateFile({ ...next, ...config }, "apps/web/Dockerfile");
+
+  it("has build placeholders only in the builder stage", async () => {
+    const [builder = "", runner = ""] = (await dockerfile({ payments: ["stripe"] })).split(
+      " AS runner",
+    );
+
+    expect(builder).toContain("ENV DATABASE_URL=file:./build.db");
+    expect(builder).toContain("ENV STRIPE_SECRET_KEY=build-time-placeholder");
+    expect(runner).not.toMatch(/DATABASE_URL|STRIPE_SECRET_KEY/);
+  });
+
+  it("has no placeholder for what the project does not use", async () => {
+    const content = await dockerfile({ database: "none", orm: "none", auth: "none" });
+    expect(content).not.toMatch(/DATABASE_URL|STRIPE_SECRET_KEY/);
+  });
+});
+
 describe("generated code under noUnusedLocals and vue-tsc", () => {
   it("names the Elysia app only when something uses it", async () => {
     const entry = "apps/server/src/index.ts";
