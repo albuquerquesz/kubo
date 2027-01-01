@@ -12,6 +12,7 @@ import pc from "picocolors";
 
 import type { ProjectConfig } from "../../types";
 import { DatabaseSetupError, UserCancelledError } from "../../utils/errors";
+import { appDir, pkgDir } from "../../utils/layout-paths";
 import { cliConsola } from "../../utils/terminal-output";
 import { setupCloudflareD1 } from "../database-providers/d1-setup";
 import { setupDockerCompose } from "../database-providers/docker-compose-setup";
@@ -22,7 +23,6 @@ import { setupPrismaPostgres } from "../database-providers/prisma-postgres-setup
 import { setupSupabase } from "../database-providers/supabase-setup";
 import { setupTurso } from "../database-providers/turso-setup";
 import { type DatabaseSetupCliOptions, mergeResolvedDbSetupOptions } from "./db-setup-options";
-import { appDir, pkgDir } from "../../utils/layout-paths";
 
 export async function setupDatabase(
   config: ProjectConfig,

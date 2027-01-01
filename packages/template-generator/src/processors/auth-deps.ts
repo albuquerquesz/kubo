@@ -6,8 +6,8 @@ import {
 } from "@kubojs/types";
 
 import type { VirtualFileSystem } from "../core/virtual-fs";
-import { addPackageDependency, type AvailableDependencies } from "../utils/add-deps";
 import { appFile, pkgFile } from "../layout-paths";
+import { addPackageDependency, type AvailableDependencies } from "../utils/add-deps";
 
 // Intentional: @convex-dev/better-auth is tested against Better Auth 1.6.15.
 const CONVEX_BETTER_AUTH_VERSION = "1.6.15";

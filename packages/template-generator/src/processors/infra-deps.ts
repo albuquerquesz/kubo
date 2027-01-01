@@ -1,8 +1,8 @@
 import type { ProjectConfig } from "@kubojs/types";
 
 import type { VirtualFileSystem } from "../core/virtual-fs";
-import { addPackageDependency } from "../utils/add-deps";
 import { pkgFile } from "../layout-paths";
+import { addPackageDependency } from "../utils/add-deps";
 
 export function processInfraDeps(vfs: VirtualFileSystem, config: ProjectConfig): void {
   const infraPath = pkgFile(config, "infra", "package.json");

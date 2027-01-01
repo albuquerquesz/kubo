@@ -16,13 +16,13 @@ import {
   UserCancelledError,
   userCancelled,
 } from "../../utils/errors";
+import { getDbEnvTargetApp, pkgDir } from "../../utils/layout-paths";
 import { cliLog } from "../../utils/terminal-output";
 import {
   type DatabaseSetupCliOptions,
   type DbSetupMode,
   resolveDbSetupMode,
 } from "../core/db-setup-options";
-import { getDbEnvTargetApp, pkgDir } from "../../utils/layout-paths";
 
 type MongoDBConfig = {
   connectionString: string;

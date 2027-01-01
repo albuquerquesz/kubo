@@ -6,8 +6,8 @@ import {
 } from "@kubojs/types";
 
 import type { VirtualFileSystem } from "../core/virtual-fs";
-import { type TemplateData, processTemplatesFromPrefix, processSingleTemplate } from "./utils";
 import { pkgDir, pkgFile } from "../layout-paths";
+import { type TemplateData, processTemplatesFromPrefix, processSingleTemplate } from "./utils";
 
 export async function processConfigPackage(
   vfs: VirtualFileSystem,

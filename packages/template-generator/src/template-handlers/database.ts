@@ -1,8 +1,8 @@
 import type { ProjectConfig } from "@kubojs/types";
 
 import type { VirtualFileSystem } from "../core/virtual-fs";
-import { type TemplateData, processTemplatesFromPrefix } from "./utils";
 import { pkgDir } from "../layout-paths";
+import { type TemplateData, processTemplatesFromPrefix } from "./utils";
 
 export async function processDbTemplates(
   vfs: VirtualFileSystem,

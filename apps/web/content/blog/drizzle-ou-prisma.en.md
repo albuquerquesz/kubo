@@ -15,11 +15,11 @@ Before installing Prisma, pick the version. Prisma 8 was released on December 22
 
 ## Side by side
 
-| Point | Drizzle 0.45 | Prisma 7 | Prisma 8 |
-| --- | --- | --- | --- |
-| Where models live | TypeScript files | `schema.prisma` | `contract.prisma` or `contract.ts` |
-| After changing a model | Apply it to the database | Generate the client and apply it to the database | `contract emit`, plan and apply the migration |
-| Status on January 1, 2027 | Current stable version; 1.0 is a release candidate | Fixes until June 22, 2028 | Current version; PostgreSQL is ready, other databases are Early Access |
+| Point                     | Drizzle 0.45                                       | Prisma 7                                         | Prisma 8                                                               |
+| ------------------------- | -------------------------------------------------- | ------------------------------------------------ | ---------------------------------------------------------------------- |
+| Where models live         | TypeScript files                                   | `schema.prisma`                                  | `contract.prisma` or `contract.ts`                                     |
+| After changing a model    | Apply it to the database                           | Generate the client and apply it to the database | `contract emit`, plan and apply the migration                          |
+| Status on January 1, 2027 | Current stable version; 1.0 is a release candidate | Fixes until June 22, 2028                        | Current version; PostgreSQL is ready, other databases are Early Access |
 
 ## The same query in both
 

@@ -1,8 +1,8 @@
 import { hasAnyFrontend, type ProjectConfig } from "@kubojs/types";
 
 import type { VirtualFileSystem } from "../core/virtual-fs";
-import { addPackageDependency } from "../utils/add-deps";
 import { appFile, pkgFile } from "../layout-paths";
+import { addPackageDependency } from "../utils/add-deps";
 
 type PackageJson = {
   name?: string;

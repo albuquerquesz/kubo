@@ -8,8 +8,8 @@ import {
 } from "@kubojs/types";
 
 import type { VirtualFileSystem } from "../core/virtual-fs";
-import { addPackageDependency, type AvailableDependencies } from "../utils/add-deps";
 import { appFile } from "../layout-paths";
+import { addPackageDependency, type AvailableDependencies } from "../utils/add-deps";
 
 type FrontendType = {
   hasReactWeb: boolean;
@@ -103,7 +103,12 @@ function addApiPackageDeps(
   }
 }
 
-function addServerDeps(vfs: VirtualFileSystem, api: API, backend: Backend, config: ProjectConfig): void {
+function addServerDeps(
+  vfs: VirtualFileSystem,
+  api: API,
+  backend: Backend,
+  config: ProjectConfig,
+): void {
   const serverPath = appFile(config, "server", "package.json");
   if (!vfs.exists(serverPath)) return;
 
@@ -245,7 +250,12 @@ function addWebClientDeps(
   }
 }
 
-function addNativeDeps(vfs: VirtualFileSystem, api: API, backend: Backend, config: ProjectConfig): void {
+function addNativeDeps(
+  vfs: VirtualFileSystem,
+  api: API,
+  backend: Backend,
+  config: ProjectConfig,
+): void {
   const nativePath = appFile(config, "native", "package.json");
   if (!vfs.exists(nativePath)) return;
 
@@ -266,7 +276,12 @@ function addNativeDeps(vfs: VirtualFileSystem, api: API, backend: Backend, confi
   }
 }
 
-function addQueryDeps(vfs: VirtualFileSystem, frontend: Frontend[], backend: Backend, config: ProjectConfig): void {
+function addQueryDeps(
+  vfs: VirtualFileSystem,
+  frontend: Frontend[],
+  backend: Backend,
+  config: ProjectConfig,
+): void {
   const webPath = appFile(config, "web", "package.json");
   const nativePath = appFile(config, "native", "package.json");
   const frontendType = getFrontendType(frontend);

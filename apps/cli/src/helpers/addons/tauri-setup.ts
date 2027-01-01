@@ -7,9 +7,9 @@ import fs from "fs-extra";
 import { desktopWebFrontends, type ProjectConfig } from "../../types";
 import { AddonSetupError } from "../../utils/errors";
 import { shouldSkipExternalCommands } from "../../utils/external-commands";
+import { appDir } from "../../utils/layout-paths";
 import { getPackageRunnerPrefix } from "../../utils/package-runner";
 import { createSpinner } from "../../utils/terminal-output";
-import { appDir } from "../../utils/layout-paths";
 
 function getWebFrontend(frontend: Pick<ProjectConfig, "frontend">["frontend"]) {
   return frontend.find((value) => (desktopWebFrontends as readonly string[]).includes(value));
