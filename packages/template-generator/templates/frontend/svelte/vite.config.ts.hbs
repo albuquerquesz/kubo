@@ -24,6 +24,26 @@ const alchemyConfigPath = fileURLToPath(new URL("./.alchemy/local/wrangler.jsonc
 {{/if}}
 export default defineConfig({
   plugins: [
+{{#if (and (eq backend "self") (ne webDeploy "cloudflare"))}}
+    {
+      // SvelteKit loads the server code during `vite build`. These values only let it load: they
+      // stay out of the output, and the server validates the real ones when it starts.
+      name: "build-env",
+      apply: "build",
+      config() {
+        process.env.SKIP_ENV_VALIDATION ??= "1";
+{{#if (eq auth "better-auth")}}
+        process.env.BETTER_AUTH_SECRET ??= "build-time-placeholder-secret-not-used-at-runtime";
+{{/if}}
+{{#if (and (ne database "none") (ne dbSetup "planetscale"))}}
+        process.env.DATABASE_URL ??= "{{> buildDatabaseUrl}}";
+{{/if}}
+{{#if (includes payments "stripe")}}
+        process.env.STRIPE_SECRET_KEY ??= "build-time-placeholder";
+{{/if}}
+      },
+    },
+{{/if}}
     tailwindcss(),
     sveltekit({
 {{#if (or (includes addons "electrobun") (includes addons "tauri"))}}

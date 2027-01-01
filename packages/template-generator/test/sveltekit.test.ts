@@ -166,6 +166,27 @@ describe("SvelteKit 3", () => {
     },
   );
 
+  it("builds the fullstack app without the server variables", async () => {
+    const config = (await generateFiles({})).get("apps/web/vite.config.ts");
+
+    expect(config).toContain('apply: "build"');
+    expect(config).toContain('process.env.SKIP_ENV_VALIDATION ??= "1"');
+    expect(config).toContain('process.env.DATABASE_URL ??= "file:./build.db"');
+    expect(config).toContain("process.env.STRIPE_SECRET_KEY ??=");
+  });
+
+  it.each([
+    { name: "a separate server", config: hono },
+    { name: "Cloudflare", config: { webDeploy: "cloudflare", dbSetup: "d1" } },
+  ] satisfies Array<{ name: string; config: Partial<ProjectConfig> }>)(
+    "sets no build variables with $name",
+    async ({ config }) => {
+      expect((await generateFiles(config)).get("apps/web/vite.config.ts")).not.toContain(
+        "build-env",
+      );
+    },
+  );
+
   it("keeps the previous Better Auth version outside SvelteKit", async () => {
     const files = await generateFiles({ frontend: ["next"] });
 

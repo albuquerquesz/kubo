@@ -71,6 +71,12 @@ const getServerUrlSource = `function getServerUrl(url: string) {
 Handlebars.registerPartial("getServerUrl", getServerUrlSource);
 Handlebars.registerPartial("getServerUrlSpaces", getServerUrlSource.replaceAll("\t", "  "));
 
+// Lets the database client load while a fullstack app is being built. It is never connected to.
+Handlebars.registerPartial(
+  "buildDatabaseUrl",
+  `{{#if (eq database "mysql")}}mysql://build:build@localhost:3306/build{{else if (eq database "mongodb")}}mongodb://localhost:27017/build{{else if (eq database "sqlite")}}file:./build.db{{else}}postgresql://build:build@localhost:5432/build{{/if}}`,
+);
+
 /** `{{packageScope}}` in templates: `layout.scope`, or `@<projectName>` by default. */
 export function processTemplateString(content: string, context: ProjectConfig): string {
   const packageScope = getLayoutPackageScope(context.layout, context.projectName);
