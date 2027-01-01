@@ -136,4 +136,15 @@ describe("native templates on Expo SDK 58", () => {
       );
     },
   );
+
+  it.each(nativeFrontends)(
+    "sets the router anchor of %s with the SDK 58 name",
+    async (frontend) => {
+      const read = await generateNative(frontend);
+      const layout = read("apps/native/app/_layout.tsx");
+
+      expect(layout).toContain('anchor: "(drawer)"');
+      expect(layout).not.toContain("initialRouteName");
+    },
+  );
 });
