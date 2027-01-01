@@ -62,7 +62,7 @@ export function BlogArticle({ post }: { post: BlogPost }) {
           />
         </section>
       </article>
-      <Footer />
+      <Footer locale={post.lang === "en" ? "en-US" : "pt-BR"} />
     </main>
   );
 }

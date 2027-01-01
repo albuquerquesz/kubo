@@ -1,0 +1,103 @@
+import { describe, expect, it } from "bun:test";
+
+import type { ProjectConfig } from "@kubojs/types";
+
+import { generate } from "../src/generator";
+import { EMBEDDED_TEMPLATES } from "../src/templates.generated";
+import type { VirtualNode } from "../src/types";
+
+const baseConfig: ProjectConfig = {
+  projectName: "generated",
+  projectDir: "/virtual/generated",
+  relativePath: "generated",
+  frontend: ["tanstack-router"],
+  backend: "hono",
+  runtime: "bun",
+  database: "sqlite",
+  orm: "drizzle",
+  auth: "better-auth",
+  payments: [],
+  observability: [],
+  communication: [],
+  addons: ["turborepo"],
+  examples: [],
+  testing: [],
+  dbSetup: "none",
+  api: "orpc",
+  packageManager: "bun",
+  install: false,
+  git: false,
+  webDeploy: "none",
+  serverDeploy: "none",
+};
+
+function findFile(nodes: readonly VirtualNode[], segments: readonly string[]): string | undefined {
+  const [name, ...rest] = segments;
+  const node = nodes.find((candidate) => candidate.name === name);
+  if (!node) return undefined;
+  return node.type === "file" ? node.content : findFile(node.children, rest);
+}
+
+async function generateFile(config: Partial<ProjectConfig>, path: string): Promise<string> {
+  const result = await generate({
+    config: { ...baseConfig, ...config },
+    templates: EMBEDDED_TEMPLATES,
+  });
+  if (result.isErr()) throw result.error;
+
+  const content = findFile(result.value.root.children, path.split("/"));
+  if (content === undefined) throw new Error(`${path} was not generated`);
+  return content;
+}
+
+async function serverDependencies(config: Partial<ProjectConfig>): Promise<object> {
+  return JSON.parse(await generateFile(config, "apps/server/package.json")).dependencies;
+}
+
+describe("SQLite server bundle", () => {
+  const servers: Array<Partial<ProjectConfig>> = [
+    { backend: "hono", runtime: "bun" },
+    { backend: "hono", runtime: "node" },
+    { backend: "elysia", runtime: "bun" },
+    { backend: "express", runtime: "node" },
+    { backend: "fastify", runtime: "node" },
+  ];
+
+  // tsdown keeps only the server's own dependencies out of dist. A bundled libsql cannot
+  // find @libsql/<platform>, so the built server would not start.
+  for (const server of servers) {
+    for (const orm of ["drizzle", "prisma"] as const) {
+      it(`keeps libsql external with ${server.backend} on ${server.runtime} and ${orm}`, async () => {
+        expect(await serverDependencies({ ...server, orm })).toHaveProperty("libsql");
+      });
+    }
+  }
+
+  it("does not add libsql to Workers or to other databases", async () => {
+    const workers = { runtime: "workers", dbSetup: "d1", serverDeploy: "cloudflare" } as const;
+    expect(await serverDependencies(workers)).not.toHaveProperty("libsql");
+    expect(await serverDependencies({ database: "postgres" })).not.toHaveProperty("libsql");
+  });
+});
+
+describe("generated code under noUnusedLocals and vue-tsc", () => {
+  it("names the Elysia app only when something uses it", async () => {
+    const entry = "apps/server/src/index.ts";
+    const standalone = await generateFile({ backend: "elysia" }, entry);
+    const vercel = await generateFile({ backend: "elysia", serverDeploy: "vercel" }, entry);
+
+    expect(standalone).toContain("new Elysia()");
+    expect(standalone).not.toContain("const app =");
+    expect(vercel).toContain("const app = new Elysia()");
+    expect(vercel).toContain("export default app;");
+  });
+
+  // Passing `regenerate` itself would hand it the MouseEvent as chat options.
+  it("calls regenerate without the click event in the Nuxt AI page", async () => {
+    const page = await generateFile(
+      { frontend: ["nuxt"], examples: ["ai"] },
+      "apps/web/app/pages/ai.vue",
+    );
+    expect(page).toContain('@reload="regenerate()"');
+  });
+});

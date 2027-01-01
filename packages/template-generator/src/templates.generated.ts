@@ -13845,7 +13845,7 @@ export const httpAction = httpActionGeneric;
 
 import { v } from "convex/values";
 import { action } from "./_generated/server";
-import { arara } from "{{packageScope}}/arara";
+import { getArara } from "{{packageScope}}/arara";
 
 const messageInput = v.object({
   receiver: v.string(),
@@ -13870,13 +13870,15 @@ export const execute = action({
   },
   handler: async (ctx, args) => {
     void ctx;
+    const arara = getArara();
     switch (args.operation) {
       case "send":
         if (!args.message) throw new Error("message is required for send");
         return arara.messages.send(args.message);
       case "status":
         if (!args.messageId) throw new Error("messageId is required for status");
-        return arara.messages.get(args.messageId);
+        // SDK 1.x has no messages.get: https://docs.ararahq.com/api-reference/messages
+        return arara.api.get(\`/v1/messages/\${encodeURIComponent(args.messageId)}\`);
       case "listTemplates":
         return arara.templates.list();
       case "createTemplate":
@@ -14050,7 +14052,8 @@ export default defineSchema({
   "version": "1.0.0",
   "scripts": {
     "dev": "convex dev",
-    "dev:setup": "convex dev --configure --until-success"
+    "dev:setup": "convex dev --configure --until-success",
+    "check-types": "tsc --noEmit -p convex"
   },
   "author": "",
   "license": "ISC",
@@ -14171,8 +14174,7 @@ import { Elysia } from "elysia";
 import { cors } from "@elysiajs/cors";
 {{#if (includes examples "ai")}}
 import { google } from "@ai-sdk/google";
-import { convertToModelMessages, createUIMessageStreamResponse, streamText, toUIMessageStream, type UIMessage, wrapLanguageModel } from "ai";
-import { devToolsMiddleware } from "@ai-sdk/devtools";
+import { convertToModelMessages, createUIMessageStreamResponse, streamText, toUIMessageStream, type UIMessage } from "ai";
 {{/if}}
 {{#if (eq api "trpc")}}
 import { createContext } from "{{packageScope}}/api/context";
@@ -14224,7 +14226,7 @@ const apiHandler = new OpenAPIHandler(appRouter, {
 });
 {{/if}}
 
-const app = {{#if (eq runtime "node")}}new Elysia({ adapter: node() }){{else}}new Elysia(){{/if}}
+{{#if (eq serverDeploy "vercel")}}const app = {{/if}}{{#if (eq runtime "node")}}new Elysia({ adapter: node() }){{else}}new Elysia(){{/if}}
 	.use(
 		cors({
 			origin: env.CORS_ORIGIN,
@@ -14329,12 +14331,8 @@ const app = {{#if (eq runtime "node")}}new Elysia({ adapter: node() }){{else}}ne
 	.post("/ai", async (context) => {
 		const body = (await context.request.json()) as { messages?: UIMessage[] };
 		const uiMessages = body.messages || [];
-		const model = wrapLanguageModel({
-			model: google("gemini-2.5-flash"),
-			middleware: devToolsMiddleware(),
-		});
 		const result = streamText({
-			model,
+			model: google("{{aiExampleModel}}"),
 			messages: await convertToModelMessages(uiMessages),
 		});
 
@@ -14392,9 +14390,8 @@ import { createContext } from "{{packageScope}}/api/context";
 import cors from "cors";
 import express from "express";
 {{#if (includes examples "ai")}}
-import { pipeUIMessageStreamToResponse, streamText, toUIMessageStream, type UIMessage, convertToModelMessages, wrapLanguageModel } from "ai";
+import { pipeUIMessageStreamToResponse, streamText, toUIMessageStream, type UIMessage, convertToModelMessages } from "ai";
 import { google } from "@ai-sdk/google";
-import { devToolsMiddleware } from "@ai-sdk/devtools";
 {{/if}}
 {{#if (eq auth "better-auth")}}
 import { auth } from "{{packageScope}}/auth";
@@ -14568,12 +14565,8 @@ app.get("/api/payments/stripe/checkout/:sessionId", async (req, res) => {
 {{#if (includes examples "ai")}}
 app.post("/ai", async (req, res) => {
 	const { messages = [] } = (req.body || {}) as { messages: UIMessage[] };
-	const model = wrapLanguageModel({
-		model: google("gemini-2.5-flash"),
-		middleware: devToolsMiddleware(),
-	});
 	const result = streamText({
-		model,
+		model: google("{{aiExampleModel}}"),
 		messages: await convertToModelMessages(messages),
 	});
 	pipeUIMessageStreamToResponse({
@@ -14615,9 +14608,8 @@ import { appRouter } from "{{packageScope}}/api/routers/index";
 {{/if}}
 
 {{#if (includes examples "ai")}}
-import { createUIMessageStreamResponse, streamText, toUIMessageStream, type UIMessage, convertToModelMessages, wrapLanguageModel } from "ai";
+import { createUIMessageStreamResponse, streamText, toUIMessageStream, type UIMessage, convertToModelMessages } from "ai";
 import { google } from "@ai-sdk/google";
-import { devToolsMiddleware } from "@ai-sdk/devtools";
 {{/if}}
 
 {{#if (eq auth "better-auth")}}
@@ -14834,12 +14826,8 @@ interface AiRequestBody {
 
 fastify.post('/ai', async function (request) {
 	const { messages } = request.body as AiRequestBody;
-	const model = wrapLanguageModel({
-		model: google('gemini-2.5-flash'),
-		middleware: devToolsMiddleware(),
-	});
 	const result = streamText({
-		model,
+		model: google("{{aiExampleModel}}"),
 		messages: await convertToModelMessages(messages),
 	});
 
@@ -14922,14 +14910,12 @@ import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { logger } from "hono/logger";
 {{#if (and (includes examples "ai") (or (eq runtime "bun") (eq runtime "node")))}}
-import { createUIMessageStreamResponse, streamText, toUIMessageStream, convertToModelMessages, wrapLanguageModel } from "ai";
+import { createUIMessageStreamResponse, streamText, toUIMessageStream, convertToModelMessages } from "ai";
 import { google } from "@ai-sdk/google";
-import { devToolsMiddleware } from "@ai-sdk/devtools";
 {{/if}}
 {{#if (and (includes examples "ai") (eq runtime "workers"))}}
-import { createUIMessageStreamResponse, streamText, toUIMessageStream, convertToModelMessages, wrapLanguageModel } from "ai";
+import { createUIMessageStreamResponse, streamText, toUIMessageStream, convertToModelMessages } from "ai";
 import { createGoogleGenerativeAI } from "@ai-sdk/google";
-import { devToolsMiddleware } from "@ai-sdk/devtools";
 {{/if}}
 
 const app = new Hono();
@@ -15093,12 +15079,8 @@ app.route("/api", orvalRoutes);
 app.post("/ai", async (c) => {
 	const body = await c.req.json();
 	const uiMessages = body.messages || [];
-	const model = wrapLanguageModel({
-		model: google("gemini-2.5-flash"),
-		middleware: devToolsMiddleware(),
-	});
 	const result = streamText({
-		model,
+		model: google("{{aiExampleModel}}"),
 		messages: await convertToModelMessages(uiMessages),
 	});
 
@@ -15115,12 +15097,8 @@ app.post("/ai", async (c) => {
 	const google = createGoogleGenerativeAI({
 		apiKey: env.GOOGLE_GENERATIVE_AI_API_KEY,
 	});
-	const model = wrapLanguageModel({
-		model: google("gemini-2.5-flash"),
-		middleware: devToolsMiddleware(),
-	});
 	const result = streamText({
-		model,
+		model: google("{{aiExampleModel}}"),
 		messages: await convertToModelMessages(uiMessages),
 	});
 
@@ -16952,7 +16930,7 @@ import { components } from "./_generated/api";
 
 export const chatAgent = new Agent(components.agent, {
   name: "Chat Agent",
-  languageModel: google("gemini-2.5-flash"),
+  languageModel: google("{{aiExampleModel}}"),
   instructions: "You are a helpful AI assistant. Be concise and friendly in your responses.",
 });
 `],
@@ -17025,20 +17003,15 @@ export const generateResponseAsync = internalAction({
 });
 `],
   ["examples/ai/fullstack/next/src/app/api/ai/route.ts.hbs", `import { google } from "@ai-sdk/google";
-import { createUIMessageStreamResponse, streamText, toUIMessageStream, type UIMessage, convertToModelMessages, wrapLanguageModel } from "ai";
-import { devToolsMiddleware } from "@ai-sdk/devtools";
+import { createUIMessageStreamResponse, streamText, toUIMessageStream, type UIMessage, convertToModelMessages } from "ai";
 
 export const maxDuration = 30;
 
 export async function POST(req: Request) {
 	const { messages }: { messages: UIMessage[] } = await req.json();
 
-	const model = wrapLanguageModel({
-		model: google("gemini-2.5-flash"),
-		middleware: devToolsMiddleware(),
-	});
 	const result = streamText({
-		model,
+		model: google("{{aiExampleModel}}"),
 		messages: await convertToModelMessages(messages),
 	});
 
@@ -17047,21 +17020,15 @@ export async function POST(req: Request) {
 	});
 }
 `],
-  ["examples/ai/fullstack/nuxt/server/api/ai.post.ts.hbs", `import { devToolsMiddleware } from "@ai-sdk/devtools";
-import { google } from "@ai-sdk/google";
-import { createUIMessageStreamResponse, streamText, toUIMessageStream, convertToModelMessages, wrapLanguageModel } from "ai";
+  ["examples/ai/fullstack/nuxt/server/api/ai.post.ts.hbs", `import { google } from "@ai-sdk/google";
+import { createUIMessageStreamResponse, streamText, toUIMessageStream, convertToModelMessages } from "ai";
 
 export default defineEventHandler(async (event) => {
   const body = await readBody(event);
   const uiMessages = body.messages || [];
 
-  const model = wrapLanguageModel({
-    model: google("gemini-2.5-flash"),
-    middleware: devToolsMiddleware(),
-  });
-
   const result = streamText({
-    model,
+    model: google("{{aiExampleModel}}"),
     messages: await convertToModelMessages(uiMessages),
   });
 
@@ -17070,20 +17037,15 @@ export default defineEventHandler(async (event) => {
   });
 });
 `],
-  ["examples/ai/fullstack/svelte/src/routes/api/ai/+server.ts.hbs", `import { devToolsMiddleware } from "@ai-sdk/devtools";
-import { google } from "@ai-sdk/google";
-import { convertToModelMessages, createUIMessageStreamResponse, streamText, toUIMessageStream, type UIMessage, wrapLanguageModel } from "ai";
+  ["examples/ai/fullstack/svelte/src/routes/api/ai/+server.ts.hbs", `import { google } from "@ai-sdk/google";
+import { convertToModelMessages, createUIMessageStreamResponse, streamText, toUIMessageStream, type UIMessage } from "ai";
 import type { RequestHandler } from "@sveltejs/kit";
 
 export const POST: RequestHandler = async ({ request }) => {
 	const { messages }: { messages: UIMessage[] } = await request.json();
 
-	const model = wrapLanguageModel({
-		model: google("gemini-2.5-flash"),
-		middleware: devToolsMiddleware(),
-	});
 	const result = streamText({
-		model,
+		model: google("{{aiExampleModel}}"),
 		messages: await convertToModelMessages(messages),
 	});
 
@@ -17094,8 +17056,7 @@ export const POST: RequestHandler = async ({ request }) => {
 `],
   ["examples/ai/fullstack/tanstack-start/src/routes/api/ai/$.ts.hbs", `import { createFileRoute } from "@tanstack/react-router";
 import { google } from "@ai-sdk/google";
-import { createUIMessageStreamResponse, streamText, toUIMessageStream, type UIMessage, convertToModelMessages, wrapLanguageModel } from "ai";
-import { devToolsMiddleware } from "@ai-sdk/devtools";
+import { createUIMessageStreamResponse, streamText, toUIMessageStream, type UIMessage, convertToModelMessages } from "ai";
 
 export const Route = createFileRoute("/api/ai/$")({
   server: {
@@ -17104,12 +17065,8 @@ export const Route = createFileRoute("/api/ai/$")({
         try {
           const { messages }: { messages: UIMessage[] } = await request.json();
 
-          const model = wrapLanguageModel({
-            model: google("gemini-2.5-flash"),
-            middleware: devToolsMiddleware(),
-          });
           const result = streamText({
-            model,
+            model: google("{{aiExampleModel}}"),
             messages: await convertToModelMessages(messages),
           });
 
@@ -20015,7 +19972,7 @@ async function handleSubmit(e: Event) {
             class="ms-auto"
             :status="status"
             @stop="stop"
-            @reload="regenerate"
+            @reload="regenerate()"
           />
         </UChatPrompt>
 
@@ -32976,9 +32933,20 @@ export default defineNuxtPlugin(() => {
 
 export type AraraClient = NodeSDK;
 
-export const arara = new NodeSDK({
-  apiKey: process.env.ARARA_API_KEY,
-});
+/** Call it where you use it: the SDK throws without a key, which would break every import. */
+export function getArara(): AraraClient {
+  const apiKey = process.env.ARARA_API_KEY;
+  if (!apiKey) {
+    throw new Error(
+{{#if (eq backend "convex")}}
+      "ARARA_API_KEY is not set. Run: npx convex env set ARARA_API_KEY your_arara_api_key",
+{{else}}
+      "ARARA_API_KEY is not set. Add it to the server .env file.",
+{{/if}}
+    );
+  }
+  return new NodeSDK({ apiKey });
+}
 `],
   ["packages/arara/tsconfig.json.hbs", `{
   "extends": "{{packageScope}}/config/tsconfig.base.json",

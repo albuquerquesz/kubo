@@ -2,11 +2,11 @@
 
 ## Status
 
-Pronta para implementação
+Supersedida parcialmente: a home é bilíngue (`pt-BR` / `en-US`), escolhida por `Accept-Language` e lembrada no cookie `kubo-locale`. Sem idioma informado, vale `pt-BR`. Ver `apps/web/src/i18n/` e `apps/web/src/proxy.ts`. As demais páginas do site seguem em português.
 
 ## Data
 
-23 de julho de 2026
+23 de julho de 2026 (home bilíngue: jan/2027)
 
 ## Objetivo
 
