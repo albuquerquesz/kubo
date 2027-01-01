@@ -136,13 +136,9 @@ npm create kubojs@latest app-ia -- \
 
 Não junte `--yes` com `--examples`: o Kubo recusa a combinação. As outras opções estão na [documentação da CLI](/docs/cli/options). Se o terminal perguntar mais alguma coisa, responda. Nós rodamos sem terminal interativo, e o Kubo usou os padrões no que faltava.
 
-Geramos esse projeto com o Kubo 0.7.2. Ele instalou o AI SDK 7.1.23, o `check-types` passou e a rota de chat respondeu em partes com um modelo simulado. Não chamamos o Gemini de verdade. O exemplo é um ponto de partida: ele não salva conversas nem traz ferramentas.
+Geramos esse projeto com o Kubo 0.7.3. Ele instalou o AI SDK 7.1.23, o `check-types` passou e a rota de chat respondeu em partes com um modelo simulado, também com `NODE_ENV=production`. Não chamamos o Gemini de verdade. O exemplo é um ponto de partida: ele não salva conversas nem traz ferramentas.
 
-Antes de usar, ajuste três coisas em `apps/server`:
-
-1. Coloque a sua chave em `GOOGLE_GENERATIVE_AI_API_KEY`, no arquivo `.env`.
-2. Troque o modelo `gemini-2.5-flash`. O Google o [descontinuou](https://ai.google.dev/gemini-api/docs/deprecations) e, desde 1º de dezembro de 2026, envia esses pedidos ao `gemini-3.5-flash-lite`, com o preço dele.
-3. Retire o `devToolsMiddleware` antes de publicar. Ele serve só para desenvolvimento e dá erro quando `NODE_ENV` é `production`. No nosso teste em Debian, ele também falhou no desenvolvimento, porque a pasta do projeto permitia escrita pelo grupo.
+Antes de usar, coloque a sua chave em `GOOGLE_GENERATIVE_AI_API_KEY`, no arquivo `apps/server/.env`. O exemplo usa o `gemini-3.5-flash-lite`. Confira o [preço](https://ai.google.dev/gemini-api/docs/pricing#gemini-3.5-flash-lite) e a [situação do modelo](https://ai.google.dev/gemini-api/docs/deprecations) antes de publicar.
 
 Se você prefere que um agente de código crie o projeto, veja como funciona a [criação por MCP](/blog/mcp-config-explicita-antes-de-criar).
 
