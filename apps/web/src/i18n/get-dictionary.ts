@@ -1,6 +1,5 @@
 import type { Locale } from "./config";
-import type { Dictionary } from "./dictionaries/en-US";
-import { enUS } from "./dictionaries/en-US";
+import { enUS, type Dictionary } from "./dictionaries/en-US";
 import { ptBR } from "./dictionaries/pt-BR";
 
 const dictionaries: Record<Locale, Dictionary> = {

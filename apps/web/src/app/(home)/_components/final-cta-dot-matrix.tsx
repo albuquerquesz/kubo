@@ -2,7 +2,8 @@ import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 
 import { buttonVariants } from "@/components/ui/button";
-import { getDictionary, getLocale } from "@/i18n/server";
+import type { Locale } from "@/i18n/config";
+import { getDictionary } from "@/i18n/get-dictionary";
 import { cn } from "@/lib/utils";
 
 import CopyInstallCommandButton from "./copy-install-command-button";
@@ -15,35 +16,35 @@ const finalCtaPrimaryClassName =
 
 const finalCtaSecondaryClassName = cn(
   buttonVariants({ variant: "cta", size: "xl" }),
-  "no-underline bg-white/10 text-white hover:bg-white/15 hover:ring-white/20 focus-visible:outline-white",
+  "no-underline bg-white/20 text-white hover:bg-white/30 hover:ring-white/20 focus-visible:outline-white",
 );
 
 /** Final conversion CTA; yellow field, black dots, white copy. */
-export default async function FinalCtaDotMatrix() {
-  const t = getDictionary(await getLocale());
+export default function FinalCtaDotMatrix({ locale }: { locale: Locale }) {
+  const { finalCta } = getDictionary(locale);
 
   return (
     <section
       id="cta"
       aria-labelledby="final-cta-title"
-      className="final-cta ui-scroll-target relative isolate min-h-[20.375rem] overflow-hidden border-b border-white/20 bg-[#c49314] text-white shadow-none"
+      className="final-cta ui-scroll-target relative isolate min-h-[24rem] overflow-hidden border-b border-white/20 bg-[#c49314] text-white shadow-none"
     >
       <DotMatrixBackdrop />
 
-      <div className="relative z-10 mx-auto flex min-h-[20.375rem] w-full max-w-[1200px] flex-col justify-center gap-6 py-20">
+      <div className="relative z-10 mx-auto flex min-h-[24rem] w-full max-w-[1200px] flex-col justify-center gap-6 py-20">
         <h2
           id="final-cta-title"
           className="ui-display max-w-[47.5rem] text-balance text-[clamp(2rem,3vw,3.5rem)] leading-[0.93] text-white"
         >
-          {t.finalCta.titleLine1}
+          {finalCta.titleLine1}
           <br />
-          {t.finalCta.titleLine2}
+          {finalCta.titleLine2}
         </h2>
 
         <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
           <CopyInstallCommandButton confetti className={finalCtaPrimaryClassName} />
           <Link href="/new" className={finalCtaSecondaryClassName}>
-            {t.finalCta.buildStack}
+            {finalCta.buildStack}
             <ArrowUpRight
               aria-hidden
               data-icon="inline-end"

@@ -270,7 +270,10 @@ describe("hero dithering stage layout (shipped markup)", () => {
       join(import.meta.dir, "../src/components/site/site-header.tsx"),
       "utf8",
     );
-    const page = readFileSync(join(import.meta.dir, "../src/app/(home)/page.tsx"), "utf8");
+    const page = readFileSync(
+      join(import.meta.dir, "../src/app/(home)/_components/home-page.tsx"),
+      "utf8",
+    );
     const css = readFileSync(join(import.meta.dir, "../src/app/global.css"), "utf8");
 
     expect(header).not.toContain("ui-frame flex items-stretch border-b border-rule");

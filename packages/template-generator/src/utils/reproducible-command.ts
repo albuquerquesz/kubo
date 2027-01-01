@@ -1,4 +1,4 @@
-import type { ProjectConfig } from "@kubojs/types";
+import { formatLayoutFlag, type ProjectConfig } from "@kubojs/types";
 
 function normalizeMultiValues(values: string[] | string | undefined): string[] {
   if (!values || (Array.isArray(values) && values.length === 0)) return [];
@@ -23,7 +23,7 @@ function getBaseCommand(packageManager: ProjectConfig["packageManager"]): string
     return "pnpm create kubojs@latest";
   }
 
-  return "npx kubojs@latest";
+  return "npx create-kubojs@latest";
 }
 
 export function generateReproducibleCommand(config: ProjectConfig): string {
@@ -51,7 +51,8 @@ export function generateReproducibleCommand(config: ProjectConfig): string {
   } else {
     flags.push(`--observability ${observability.join(" ")}`);
   }
-  flags.push(`--communication ${config.communication}`);
+  const communication = normalizeMultiValues(config.communication);
+  flags.push(`--communication ${communication.join(" ") || "none"}`);
 
   flags.push(formatMultiFlag("--addons", addons));
   flags.push(formatMultiFlag("--examples", examples));
@@ -66,6 +67,9 @@ export function generateReproducibleCommand(config: ProjectConfig): string {
   flags.push(config.git ? "--git" : "--no-git");
   flags.push(`--package-manager ${config.packageManager}`);
   flags.push(config.install ? "--install" : "--no-install");
+  const layoutFlag = formatLayoutFlag(config.layout);
+  if (layoutFlag) flags.push(layoutFlag);
+  if (config.architecture) flags.push(`--architecture ${config.architecture}`);
 
   const projectPathArg = config.relativePath ? ` ${config.relativePath}` : "";
 

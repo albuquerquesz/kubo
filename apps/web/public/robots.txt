@@ -2,3 +2,5 @@ User-agent: *
 Allow: /
 
 Sitemap: https://kubojs.dev/sitemap.xml
+
+# https://kubojs.dev/llms.txt

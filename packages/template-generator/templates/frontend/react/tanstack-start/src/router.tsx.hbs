@@ -5,21 +5,27 @@ import { setupRouterSsrQueryIntegration } from "@tanstack/react-router-ssr-query
 import { ConvexQueryClient } from "@convex-dev/react-query";
 import { routeTree } from "./routeTree.gen";
 import Loader from "./components/loader";
-import { env } from "@{{projectName}}/env/web";
+{{#if (includes observability "himetrica")}}
+import "./lib/himetrica";
+{{/if}}
+import { env } from "{{packageScope}}/env/web";
 {{else}}
 import { createRouter as createTanStackRouter } from "@tanstack/react-router";
 import Loader from "./components/loader";
 import { routeTree } from "./routeTree.gen";
+{{#if (includes observability "himetrica")}}
+import "./lib/himetrica";
+{{/if}}
 {{#if (eq api "trpc")}}
 import { QueryCache, QueryClient } from "@tanstack/react-query";
 import { setupRouterSsrQueryIntegration } from "@tanstack/react-router-ssr-query";
 import { createTRPCClient, httpBatchLink } from "@trpc/client";
 import { createTRPCOptionsProxy } from "@trpc/tanstack-react-query";
 import { toast } from "sonner";
-import type { AppRouter } from "@{{projectName}}/api/routers/index";
+import type { AppRouter } from "{{packageScope}}/api/routers/index";
 import { TRPCProvider } from "./utils/trpc";
 {{#unless (eq backend "self")}}
-import { env } from "@{{projectName}}/env/web";
+import { env } from "{{packageScope}}/env/web";
 {{/unless}}
 {{#if (eq auth "clerk")}}
 import { getClerkAuthToken } from "@/utils/clerk-auth";
@@ -27,6 +33,8 @@ import { getClerkAuthToken } from "@/utils/clerk-auth";
 {{else if (eq api "orpc")}}
 import { setupRouterSsrQueryIntegration } from "@tanstack/react-router-ssr-query";
 import { createQueryClient, orpc } from "./utils/orpc";
+{{else if (eq api "orval")}}
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 {{/if}}
 {{/if}}
 
@@ -121,6 +129,8 @@ export const getRouter = () => {
 	});
 {{else if (eq api "orpc")}}
 	const queryClient = createQueryClient();
+{{else if (eq api "orval")}}
+	const queryClient = new QueryClient();
 {{/if}}
 
 	const router = createTanStackRouter({
@@ -150,6 +160,11 @@ export const getRouter = () => {
 		router,
 		queryClient,
 	});
+{{/if}}
+{{#if (eq api "orval")}}
+		Wrap: ({ children }) => (
+			<QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+		),
 {{/if}}
 
 	return router;

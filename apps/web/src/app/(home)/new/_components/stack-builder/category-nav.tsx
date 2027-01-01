@@ -20,7 +20,7 @@ function getScrollViewport(el: HTMLElement) {
 export function scrollToCategorySection(idPrefix: string, category: string, retryFrames = 60) {
   const section = document.getElementById(`${idPrefix}-${category}`);
   if (!section) {
-    // The section may still be mounting (e.g. right after switching back from preview mode)
+    // The section may still be mounting (e.g. right after navigating back from the layout step)
     if (retryFrames > 0) {
       requestAnimationFrame(() => scrollToCategorySection(idPrefix, category, retryFrames - 1));
     }

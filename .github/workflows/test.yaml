@@ -39,11 +39,23 @@ jobs:
         env:
           BTS_TELEMETRY: 0
 
+      - name: Test Environment Package
+        working-directory: packages/env
+        run: bun run test
+
       - name: Build Types
         run: cd packages/types && bun run build
 
+      - name: Test Types
+        working-directory: packages/types
+        run: bun test
+
       - name: Build Template Generator
         run: cd packages/template-generator && bun run build
+
+      - name: Test Template Generator
+        working-directory: packages/template-generator
+        run: bun test
 
       - name: Test CLI
         working-directory: apps/cli
@@ -51,3 +63,16 @@ jobs:
         env:
           AGENT: 1
           BTS_TELEMETRY: 0
+
+      # Generated projects with custom layouts must install, build and type-check.
+      # Skipped on release PRs: generated projects depend on @kubojs/config@<new version>,
+      # which is only on npm after publishing (release.yaml runs its own publish smoke).
+      - name: Layout build smoke
+        if: ${{ !startsWith(github.head_ref, 'release/') }}
+        working-directory: apps/cli
+        run: bun test test/generated-builds.test.ts
+        env:
+          AGENT: 1
+          BTS_TELEMETRY: 0
+          BTS_BUILD_SAMPLES: 1
+          BTS_BUILD_SAMPLE_FILTER: layout

@@ -7,6 +7,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { FaLinkedin, FaXTwitter } from "react-icons/fa6";
 import { toast } from "sonner";
 
+import { validateProjectName } from "@/app/(home)/new/_components/utils";
 import { Button } from "@/components/ui/button";
 import { CopyCommandButton } from "@/components/ui/copy-command-button";
 import {
@@ -48,22 +49,23 @@ export function ShareDialog({
   open,
   onOpenChange,
 }: ShareDialogProps) {
-  const normalizedStack = { ...stackState, projectName: formatProjectName(stackState.projectName) };
-  const projectName = normalizedStack.projectName;
-  const command = generateStackCommand(normalizedStack);
-  const ogImageUrl = generateStackOgImageUrl(normalizedStack);
-  const selectedTechs = getSelectedTechs(stackState);
   const [copiedTarget, setCopiedTarget] = useState<CopyTarget | null>(null);
   const [qrCodeDataUrl, setQrCodeDataUrl] = useState("");
   const [qrFailed, setQrFailed] = useState(false);
-  const [previewState, setPreviewState] = useState<{
-    url: string;
-    status: PreviewStatus;
-  }>({ url: ogImageUrl, status: "loading" });
+  const [previewStatus, setPreviewStatus] = useState<PreviewStatus>("loading");
   const [canNativeShare, setCanNativeShare] = useState(false);
   const copyResetTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const previewStatus =
-    previewState.url === ogImageUrl ? previewState.status : ("loading" satisfies PreviewStatus);
+  const normalizedStack = { ...stackState, projectName: formatProjectName(stackState.projectName) };
+  const projectName = normalizedStack.projectName;
+  const command = generateStackCommand(normalizedStack);
+  // Mesma regra do builder: nome inválido mostra o comando, mas não o deixa copiar.
+  const commandBlocked = validateProjectName(stackState.projectName) !== undefined;
+  const ogImageUrl = generateStackOgImageUrl(normalizedStack);
+  const selectedTechs = getSelectedTechs(stackState);
+
+  useEffect(() => {
+    setPreviewStatus("loading");
+  }, [ogImageUrl]);
 
   useEffect(() => {
     setCanNativeShare(typeof navigator !== "undefined" && !!navigator.share);
@@ -155,6 +157,7 @@ export function ShareDialog({
             <CopyCommandButton
               value={command}
               copied={copiedTarget === "command"}
+              disabled={commandBlocked}
               onCopy={() => copyValue("command", command)}
             />
             <CopyCommandButton
@@ -248,8 +251,9 @@ export function ShareDialog({
                   </div>
                 )}
                 {previewStatus === "error" && (
-                  <div className="absolute inset-0 flex items-center justify-center font-mono text-destructive text-xs">
-                    falha ao renderizar prévia
+                  <div className="absolute inset-0 flex items-center justify-center gap-2 font-mono text-muted-foreground text-xs">
+                    <span className="text-destructive">!</span>
+                    <span>falha ao renderizar prévia</span>
                   </div>
                 )}
                 <Image
@@ -258,8 +262,8 @@ export function ShareDialog({
                   width={1200}
                   height={630}
                   unoptimized
-                  onLoad={() => setPreviewState({ url: ogImageUrl, status: "loaded" })}
-                  onError={() => setPreviewState({ url: ogImageUrl, status: "error" })}
+                  onLoad={() => setPreviewStatus("loaded")}
+                  onError={() => setPreviewStatus("error")}
                   className={cn(
                     "h-full w-full object-cover transition-opacity duration-300",
                     previewStatus === "loaded" ? "opacity-100" : "opacity-0",

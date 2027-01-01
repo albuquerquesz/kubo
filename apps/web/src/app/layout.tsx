@@ -1,121 +1,87 @@
 import type { Metadata, Viewport } from "next";
-import { Archivo, IBM_Plex_Mono, Inter, JetBrains_Mono, Space_Grotesk } from "next/font/google";
+import localFont from "next/font/local";
 import type { ReactNode } from "react";
 
 import Providers from "@/components/providers";
-import UmamiScript from "@/components/umami-script";
-import { LocaleProvider } from "@/i18n";
-import { getDictionary, getLocale } from "@/i18n/server";
-import { cn } from "@/lib/utils";
+import { defaultLocale } from "@/i18n/config";
+import { LocaleDocument } from "@/i18n/locale-document";
+import { siteMetadata } from "@/i18n/site-metadata";
 
 import "./global.css";
+import { cn } from "@/lib/utils";
 
-const archivo = Archivo({
-  subsets: ["latin"],
+// Self-hosted (Fontsource, latin subset) so the build never fetches from Google Fonts.
+const archivo = localFont({
+  src: "./fonts/archivo-latin-wght-normal.woff2",
+  weight: "100 900",
   variable: "--font-archivo",
 });
 
-const ibmPlexMono = IBM_Plex_Mono({
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
+const ibmPlexMono = localFont({
+  src: [
+    { path: "./fonts/ibm-plex-mono-latin-400-normal.woff2", weight: "400" },
+    { path: "./fonts/ibm-plex-mono-latin-500-normal.woff2", weight: "500" },
+    { path: "./fonts/ibm-plex-mono-latin-600-normal.woff2", weight: "600" },
+  ],
   variable: "--font-ibm-plex-mono",
 });
 
-const jetbrainsMono = JetBrains_Mono({
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
+const jetbrainsMono = localFont({
+  src: "./fonts/jetbrains-mono-latin-wght-normal.woff2",
+  weight: "100 800",
   variable: "--font-jetbrains-mono",
 });
 
-const inter = Inter({
-  subsets: ["latin"],
+const inter = localFont({
+  src: "./fonts/inter-latin-wght-normal.woff2",
+  weight: "100 900",
   variable: "--font-inter",
 });
 
-const spaceGrotesk = Space_Grotesk({
-  subsets: ["latin"],
+const spaceGrotesk = localFont({
+  src: "./fonts/space-grotesk-latin-wght-normal.woff2",
+  weight: "300 700",
   variable: "--font-space-grotesk",
 });
 
-const ogImage = "https://kubojs.dev/assets/kubo-social.jpg";
-
-export async function generateMetadata(): Promise<Metadata> {
-  const locale = await getLocale();
-  const { meta } = getDictionary(locale);
-
-  return {
-    title: meta.title,
-    description: meta.description,
-    keywords: [...meta.keywords],
-    authors: [{ name: meta.authors }],
-    creator: "kubojs",
-    publisher: "kubojs",
-    formatDetection: {
-      email: false,
-      telephone: false,
-    },
-    metadataBase: new URL("https://kubojs.dev"),
-    alternates: {
-      canonical: "/",
-    },
-    openGraph: {
-      title: meta.title,
-      description: meta.description,
-      url: "https://kubojs.dev",
-      siteName: "kubojs",
-      images: [
-        {
-          url: ogImage,
-          width: 1670,
-          height: 942,
-          type: "image/jpeg",
-          alt: meta.ogAlt,
-        },
-      ],
-      locale: meta.openGraphLocale,
-      type: "website",
-    },
-    twitter: {
-      card: "summary_large_image",
-      title: meta.title,
-      description: meta.description,
-      images: [ogImage],
-    },
-    robots: {
+export const metadata: Metadata = {
+  ...siteMetadata(defaultLocale),
+  creator: "kubojs",
+  publisher: "kubojs",
+  formatDetection: {
+    email: false,
+    telephone: false,
+  },
+  metadataBase: new URL("https://kubojs.dev"),
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
       index: true,
       follow: true,
-      googleBot: {
-        index: true,
-        follow: true,
-        "max-image-preview": "large",
-        "max-video-preview": -1,
-        "max-snippet": -1,
-      },
+      "max-image-preview": "large",
+      "max-video-preview": -1,
+      "max-snippet": -1,
     },
-    category: meta.category,
-    icons: {
-      icon: [
-        { url: "/favicon/favicon-96x96.png", sizes: "96x96", type: "image/png" },
-        { url: "/favicon.ico", sizes: "any" },
-      ],
-      shortcut: "/favicon.ico",
-      apple: [{ url: "/favicon/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
-    },
-  };
-}
+  },
+  icons: {
+    icon: [
+      { url: "/favicon/favicon-96x96.png", sizes: "96x96", type: "image/png" },
+      { url: "/favicon.ico", sizes: "any" },
+    ],
+    shortcut: "/favicon.ico",
+    apple: [{ url: "/favicon/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+  },
+};
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1.0,
 };
 
-export default async function Layout({ children }: { children: ReactNode }) {
-  const locale = await getLocale();
-  const dictionary = getDictionary(locale);
-
+export default function Layout({ children }: { children: ReactNode }) {
   return (
-    <html
-      lang={locale}
+    <LocaleDocument
       className={cn(
         archivo.variable,
         ibmPlexMono.variable,
@@ -124,15 +90,8 @@ export default async function Layout({ children }: { children: ReactNode }) {
         spaceGrotesk.variable,
         "dark font-sans",
       )}
-      data-scroll-behavior="smooth"
-      suppressHydrationWarning
     >
-      <body>
-        <UmamiScript />
-        <LocaleProvider locale={locale} dictionary={dictionary}>
-          <Providers>{children}</Providers>
-        </LocaleProvider>
-      </body>
-    </html>
+      <Providers>{children}</Providers>
+    </LocaleDocument>
   );
 }

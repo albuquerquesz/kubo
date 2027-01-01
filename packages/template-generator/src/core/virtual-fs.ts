@@ -9,6 +9,7 @@ export class VirtualFileSystem {
   private _fs: ReturnType<typeof memfs>["fs"];
   private _vol: ReturnType<typeof memfs>["vol"];
   private _sourcePathMap: Map<string, string> = new Map();
+  private _originalContents: Map<string, string> = new Map();
 
   constructor() {
     const { fs, vol } = memfs();
@@ -25,7 +26,24 @@ export class VirtualFileSystem {
     this._fs.writeFileSync(path, content, { encoding: "utf-8" });
     if (sourcePath) {
       this._sourcePathMap.set(path, sourcePath);
+    } else {
+      this._sourcePathMap.delete(path);
     }
+  }
+
+  /**
+   * Loads an existing text file without marking it as generated.
+   * Consumers can later use getChangedFiles() to apply only the overlay delta.
+   */
+  loadFile(filePath: string, content: string): void {
+    const path = this.normalizePath(filePath);
+    const dir = dirname(path);
+    if (dir && dir !== "/" && dir !== ".") {
+      this._fs.mkdirSync(dir, { recursive: true });
+    }
+    this._fs.writeFileSync(path, content, { encoding: "utf-8" });
+    this._originalContents.set(path, content);
+    this._sourcePathMap.delete(path);
   }
 
   readFile(filePath: string): string | undefined {
@@ -74,6 +92,36 @@ export class VirtualFileSystem {
     }
   }
 
+  /**
+   * Moves a file (optionally transforming its content) and removes the directories it leaves
+   * empty, so the output tree has no dangling folders.
+   */
+  moveFile(from: string, to: string, transform?: (content: string) => string): boolean {
+    const source = this.normalizePath(from);
+    const target = this.normalizePath(to);
+    const content = this.readFile(source);
+    if (content === undefined) return false;
+    const sourcePath = this._sourcePathMap.get(source);
+    this.writeFile(target, transform ? transform(content) : content, sourcePath);
+    if (source === target) return true;
+    this.deleteFile(source);
+    this.pruneEmptyDirs(dirname(source));
+    return true;
+  }
+
+  private pruneEmptyDirs(dirPath: string): void {
+    let dir = dirPath;
+    while (dir && dir !== "/" && dir !== ".") {
+      try {
+        if ((this._fs.readdirSync(dir) as string[]).length > 0) return;
+        this._fs.rmdirSync(dir);
+      } catch {
+        return;
+      }
+      dir = dirname(dir);
+    }
+  }
+
   listDir(dirPath: string): string[] {
     try {
       return (this._fs.readdirSync(this.normalizePath(dirPath) || "/") as string[]).sort();
@@ -112,6 +160,14 @@ export class VirtualFileSystem {
     return this.getAllFiles().length;
   }
 
+  getChangedFiles(): string[] {
+    return this.getAllFiles().filter((filePath) => {
+      const normalizedPath = this.normalizePath(filePath);
+      const originalContent = this._originalContents.get(normalizedPath);
+      return originalContent === undefined || this.readFile(filePath) !== originalContent;
+    });
+  }
+
   getDirectoryCount(): number {
     return this.getAllDirectories().length;
   }
@@ -128,6 +184,7 @@ export class VirtualFileSystem {
     this._fs = fs;
     this._vol = vol;
     this._sourcePathMap.clear();
+    this._originalContents.clear();
   }
 
   getVolume() {

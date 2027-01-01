@@ -1,106 +1,89 @@
 import { describe, expect, test } from "bun:test";
 
-import { localeCookieMaxAge } from "../src/i18n/config";
 import { formatMessage } from "../src/i18n/format-message";
-import { getDictionary } from "../src/i18n/get-dictionary";
 import {
-  localeForPathname,
   localeFromAcceptLanguage,
+  localeFromSegments,
   resolveLocale,
 } from "../src/i18n/resolve-locale";
+import { siteMetadata } from "../src/i18n/site-metadata";
 
 describe("localeFromAcceptLanguage", () => {
-  test("maps Portuguese primary tags to pt-BR", () => {
-    expect(localeFromAcceptLanguage("pt")).toBe("pt-BR");
-    expect(localeFromAcceptLanguage("pt-BR")).toBe("pt-BR");
-    expect(localeFromAcceptLanguage("pt-PT")).toBe("pt-BR");
-    expect(localeFromAcceptLanguage("pt-br;q=0.9")).toBe("pt-BR");
-    expect(localeFromAcceptLanguage("pt-PT;q=0.8,en;q=0.9")).toBe("pt-BR");
-  });
+  test.each(["pt", "pt-BR", "pt-PT", "pt-br;q=0.9", "pt-PT;q=0.8,en;q=0.9"])(
+    "maps %p to pt-BR",
+    (header) => {
+      expect(localeFromAcceptLanguage(header)).toBe("pt-BR");
+    },
+  );
 
-  test("maps non-Portuguese (and missing) headers to en-US", () => {
-    expect(localeFromAcceptLanguage(null)).toBe("en-US");
-    expect(localeFromAcceptLanguage(undefined)).toBe("en-US");
-    expect(localeFromAcceptLanguage("")).toBe("en-US");
-    expect(localeFromAcceptLanguage("en-US")).toBe("en-US");
-    expect(localeFromAcceptLanguage("fr")).toBe("en-US");
-    expect(localeFromAcceptLanguage("en-US,en;q=0.9")).toBe("en-US");
-  });
+  test.each(["en-US", "fr", "en-US,en;q=0.9", "fr-CH, fr;q=0.9, *;q=0.5", "ptx"])(
+    "maps %p to en-US",
+    (header) => {
+      expect(localeFromAcceptLanguage(header)).toBe("en-US");
+    },
+  );
+
+  test.each([null, undefined, "", " , ", "*", "*;q=0.5", "123"])(
+    "finds no usable language in %p",
+    (header) => {
+      expect(localeFromAcceptLanguage(header)).toBeNull();
+    },
+  );
 });
 
 describe("resolveLocale", () => {
-  test("trusted request locale wins over cookie and Accept-Language", () => {
-    expect(
-      resolveLocale({
-        requestLocale: "en-US",
-        cookie: "pt-BR",
-        acceptLanguage: "pt-BR,pt;q=0.9",
-      }),
-    ).toBe("en-US");
+  test("a valid cookie wins over Accept-Language", () => {
+    expect(resolveLocale({ cookie: "en-US", acceptLanguage: "pt-BR,pt;q=0.9" })).toBe("en-US");
+    expect(resolveLocale({ cookie: "pt-BR", acceptLanguage: "en-US" })).toBe("pt-BR");
   });
 
-  test("valid cookie wins over Accept-Language", () => {
-    expect(
-      resolveLocale({
-        cookie: "en-US",
-        acceptLanguage: "pt-BR,pt;q=0.9",
-      }),
-    ).toBe("en-US");
-
-    expect(
-      resolveLocale({
-        cookie: "pt-BR",
-        acceptLanguage: "en-US",
-      }),
-    ).toBe("pt-BR");
+  test("an invalid cookie falls back to Accept-Language", () => {
+    expect(resolveLocale({ cookie: "fr-FR", acceptLanguage: "en" })).toBe("en-US");
   });
 
-  test("invalid cookie falls back to Accept-Language", () => {
-    expect(
-      resolveLocale({
-        cookie: "fr-FR",
-        acceptLanguage: "pt",
-      }),
-    ).toBe("pt-BR");
+  test("without cookie and usable Accept-Language it stays in Portuguese", () => {
+    expect(resolveLocale({})).toBe("pt-BR");
+    expect(resolveLocale({ acceptLanguage: "*" })).toBe("pt-BR");
   });
 });
 
-describe("localeForPathname", () => {
-  test("uses the current browser language on the localized homepage", () => {
-    expect(localeForPathname("/", "pt-BR,pt;q=0.9")).toBe("pt-BR");
-    expect(localeForPathname("/", "en-US,en;q=0.9")).toBe("en-US");
+describe("localeFromSegments", () => {
+  test.each([
+    ["(home)", "en"],
+    ["(home)", "blog", "drizzle-ou-prisma", "en"],
+  ])("English routes: %p", (...segments) => {
+    expect(localeFromSegments(segments)).toBe("en-US");
   });
 
-  test("keeps untranslated routes in Portuguese", () => {
-    expect(localeForPathname("/new", "en-US,en;q=0.9")).toBe("pt-BR");
-    expect(localeForPathname("/stack", "en-US,en;q=0.9")).toBe("pt-BR");
-    expect(localeForPathname("/analytics", "en-US,en;q=0.9")).toBe("pt-BR");
-    expect(localeForPathname("/docs", "en-US,en;q=0.9")).toBe("pt-BR");
-  });
-
-  test("stores the detected homepage locale for 24 hours", () => {
-    expect(localeCookieMaxAge).toBe(60 * 60 * 24);
+  test.each([
+    ["(home)"],
+    ["(home)", "new"],
+    ["(home)", "blog"],
+    ["(home)", "blog", "en"],
+    ["(home)", "blog", "drizzle-ou-prisma"],
+    ["docs"],
+    ["docs", "cli/en"],
+    ["/_not-found"],
+  ])("everything else is Portuguese: %p", (...segments) => {
+    expect(localeFromSegments(segments)).toBe("pt-BR");
   });
 });
 
-describe("dictionaries", () => {
-  test("pt-BR and en-US share the same top-level and nested keys", () => {
-    const en = getDictionary("en-US");
-    const pt = getDictionary("pt-BR");
-
-    expect(Object.keys(pt).sort()).toEqual(Object.keys(en).sort());
-    expect(Object.keys(pt.hero).sort()).toEqual(Object.keys(en.hero).sort());
-    expect(Object.keys(pt.footer).sort()).toEqual(Object.keys(en.footer).sort());
-    expect(Object.keys(pt.panels.stackBuilder).sort()).toEqual(
-      Object.keys(en.panels.stackBuilder).sort(),
-    );
-    expect(pt.panels.features).toHaveLength(en.panels.features.length);
+describe("site metadata", () => {
+  test("describes each language with its own title and Open Graph locale", () => {
+    expect(siteMetadata("pt-BR")).toMatchObject({
+      title: "kubojs — crie projetos TypeScript type-safe",
+      openGraph: { locale: "pt_BR" },
+    });
+    expect(siteMetadata("en-US")).toMatchObject({
+      title: "kubojs — create type-safe TypeScript projects",
+      openGraph: { locale: "en_US" },
+    });
   });
+});
 
-  test("formatMessage interpolates placeholders", () => {
-    expect(formatMessage("Copy command: {command}", { command: "bun create kubojs@latest" })).toBe(
-      "Copy command: bun create kubojs@latest",
-    );
-    expect(formatMessage("Community dispatch {n}.", { n: "01" })).toBe("Community dispatch 01.");
-  });
+test("formatMessage interpolates placeholders", () => {
+  expect(formatMessage("Copy command: {command}", { command: "bun create kubojs@latest" })).toBe(
+    "Copy command: bun create kubojs@latest",
+  );
 });

@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { describeLayoutPathIssue, getLayoutPathIssue } from "./layout-path";
+
 export const DatabaseSchema = z
   .enum(["none", "sqlite", "postgres", "mysql", "mongodb"])
   .describe("Database type");
@@ -7,7 +9,7 @@ export const DatabaseSchema = z
 export const ORMSchema = z.enum(["drizzle", "prisma", "mongoose", "none"]).describe("ORM type");
 
 export const BackendSchema = z
-  .enum(["hono", "express", "fastify", "elysia", "convex", "self", "none"])
+  .enum(["hono", "express", "fastify", "elysia", "nestjs", "convex", "self", "none"])
   .describe("Backend framework");
 
 export const RuntimeSchema = z
@@ -84,62 +86,69 @@ export const DatabaseSetupSchema = z
 
 export const APISchema = z.enum(["trpc", "orpc", "orval", "none"]).describe("API type");
 
+export const ArchitectureSchema = z
+  .enum(["feature", "layered", "clean"])
+  .describe(
+    "Code architecture of the generated API and web app: by feature, layered by type, or clean (domain/application/infrastructure/presentation)",
+  );
+
 export const AuthSchema = z
   .enum(["better-auth", "clerk", "none"])
   .describe("Authentication provider");
 
 export const PaymentProviderSchema = z.enum(["abacatepay", "stripe"]);
 
-export const PaymentsSchema = z
-  .preprocess(
+function selectedProvidersSchema<T extends z.ZodTypeAny>(
+  providerSchema: T,
+  uniqueMessage: string,
+  options?: { treatUndefinedAsEmpty?: boolean },
+) {
+  const treatUndefinedAsEmpty = options?.treatUndefinedAsEmpty ?? false;
+  return z.preprocess(
     (value) => {
-      if (value === "none" || value === undefined) return [];
+      if (value === "none" || (treatUndefinedAsEmpty && value === undefined)) return [];
       if (typeof value === "string") return [value];
       if (Array.isArray(value)) return value.filter((item) => item !== "none");
       return value;
     },
-    z.array(PaymentProviderSchema).superRefine((providers, ctx) => {
+    z.array(providerSchema).superRefine((providers, ctx) => {
       if (new Set(providers).size !== providers.length) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
-          message: "Payment providers must be unique",
+          message: uniqueMessage,
         });
       }
     }),
-  )
-  .describe("Selected payment providers");
+  );
+}
 
-export const ObservabilityProviderSchema = z.enum(["getmonitor", "himetrica"]);
+export const PaymentsSchema = selectedProvidersSchema(
+  PaymentProviderSchema,
+  "Payment providers must be unique",
+  { treatUndefinedAsEmpty: true },
+).describe("Selected payment providers");
 
-export const ObservabilitySchema = z
-  .preprocess(
-    (value) => {
-      if (value === "none") return [];
-      if (typeof value === "string") return [value];
-      if (Array.isArray(value)) return value.filter((item) => item !== "none");
-      return value;
-    },
-    z.array(ObservabilityProviderSchema).superRefine((providers, ctx) => {
-      if (new Set(providers).size !== providers.length) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          message: "Observability providers must be unique",
-        });
-      }
-    }),
-  )
-  .describe("Selected observability providers");
+export const ObservabilityProviderSchema = z.enum(["himetrica"]);
 
-export const CommunicationSchema = z
-  .enum(["none", "resend", "notifique", "arara"])
-  .describe("Communication provider (email / messaging)");
+export const ObservabilitySchema = selectedProvidersSchema(
+  ObservabilityProviderSchema,
+  "Observability providers must be unique",
+).describe("Selected observability providers");
+
+export const CommunicationProviderSchema = z.enum(["arara", "resend", "notifique", "millionsend"]);
+
+export const CommunicationSchema = selectedProvidersSchema(
+  CommunicationProviderSchema,
+  "Communication providers must be unique",
+  { treatUndefinedAsEmpty: true },
+).describe("Selected communication providers");
 
 export const WebDeploySchema = z
-  .enum(["cloudflare", "docker", "vercel", "guaracloud", "none"])
+  .enum(["cloudflare", "docker", "vercel", "railway", "guaracloud", "none"])
   .describe("Web deployment");
 
 export const ServerDeploySchema = z
-  .enum(["cloudflare", "docker", "vercel", "guaracloud", "none"])
+  .enum(["cloudflare", "docker", "vercel", "railway", "guaracloud", "none"])
   .describe("Server deployment");
 
 export const DirectoryConflictSchema = z
@@ -320,6 +329,102 @@ export const DbSetupOptionsSchema = z
   })
   .describe("Database setup configuration");
 
+export const LAYOUT_PRESET_IDS = ["standard", "libs"] as const;
+
+export const LayoutPresetSchema = z
+  .enum(LAYOUT_PRESET_IDS)
+  .describe("Official layout preset: the default convention directories");
+
+/** Presets accepted for backward compatibility; expanded to an official preset + overrides. */
+export const LegacyLayoutPresetSchema = z
+  .literal("server-separated")
+  .describe("Deprecated: equivalent to standard with apps.web = apps/client");
+
+export const LayoutAppIdSchema = z.enum(["web", "server", "native", "desktop", "docs", "api"]);
+
+/** Core package ids. Integration packages (catalog providers) use any slug id. */
+export const LayoutPackageIdSchema = z.enum([
+  "db",
+  "auth",
+  "backend",
+  "config",
+  "env",
+  "infra",
+  "ui",
+  "storage",
+  "api",
+  "payments",
+  "email",
+]);
+
+export const LayoutPackageKeySchema = z
+  .string()
+  .regex(/^[a-z][a-z0-9-]*$/, "Package id must be a lowercase slug")
+  .describe("Logical package id (core id or catalog integration id)");
+
+function layoutPathSchema(allowRoot: boolean) {
+  return z.string().superRefine((value, ctx) => {
+    const issue = getLayoutPathIssue(value, { allowRoot });
+    if (issue) ctx.addIssue({ code: "custom", message: describeLayoutPathIssue(issue) });
+  });
+}
+
+export const LayoutRelativePathSchema = layoutPathSchema(false).describe(
+  "Project-relative directory path (POSIX, no .. segments)",
+);
+
+export const LayoutDirSchema = layoutPathSchema(true).describe(
+  "Project-relative convention directory; '.' means the project root",
+);
+
+const LayoutDirsSchema = z
+  .object({
+    apps: LayoutDirSchema,
+    packages: LayoutDirSchema,
+  })
+  .partial()
+  .strict()
+  .describe("Convention directories that hold apps and packages");
+
+const LayoutAppsSchema = z
+  .object({
+    web: LayoutRelativePathSchema,
+    server: LayoutRelativePathSchema,
+    native: LayoutRelativePathSchema,
+    desktop: LayoutRelativePathSchema,
+    docs: LayoutRelativePathSchema,
+    api: LayoutRelativePathSchema,
+  })
+  .partial()
+  .strict()
+  .describe("Per-app path overrides");
+
+const LayoutPackagesSchema = z
+  .record(LayoutPackageKeySchema, LayoutRelativePathSchema)
+  .describe("Per-package path overrides");
+
+/** npm scope for the generated workspace packages, e.g. `@acme` → `@acme/ui`. */
+export const LayoutScopeSchema = z
+  .string()
+  .max(64, "Package scope must be at most 64 characters")
+  .regex(
+    /^@[a-z0-9][a-z0-9._-]*$/,
+    "Package scope must look like @acme (lowercase letters, digits, '.', '_' or '-')",
+  )
+  .describe("npm scope of the workspace packages; defaults to @<projectName>");
+
+export const LayoutConfigSchema = z
+  .object({
+    version: z.literal(1).optional().describe("Layout contract version"),
+    preset: z.union([LayoutPresetSchema, LegacyLayoutPresetSchema]).default("standard"),
+    dirs: LayoutDirsSchema.optional(),
+    apps: LayoutAppsSchema.optional(),
+    packages: LayoutPackagesSchema.optional(),
+    scope: LayoutScopeSchema.optional(),
+  })
+  .strict()
+  .describe("Declarative project folder layout: convention directories plus overrides");
+
 export const ProjectNameSchema = z
   .string()
   .min(1, "Project name cannot be empty")
@@ -370,6 +475,15 @@ export const CreateInputSchema = z
     renderTitle: z.boolean().optional(),
     disableAnalytics: z.boolean().optional(),
     manualDb: z.boolean().optional(),
+    layout: LayoutConfigSchema.optional().describe(
+      "Project folder layout (preset, convention dirs and per-app/package overrides)",
+    ),
+    architecture: ArchitectureSchema.optional(),
+    layoutCode: z
+      .string()
+      .max(64)
+      .optional()
+      .describe("Single-use code from kubojs.dev that applies the layout saved in the account"),
   })
   .strict()
   .refine((input) => !(input.manualDb !== undefined && input.dbSetupOptions?.mode !== undefined), {
@@ -399,6 +513,8 @@ export const ProjectConfigSchema = z.object({
   projectName: z.string(),
   projectDir: z.string(),
   relativePath: z.string(),
+  layout: LayoutConfigSchema.optional(),
+  architecture: ArchitectureSchema.optional(),
   addonOptions: AddonOptionsSchema.optional(),
   dbSetupOptions: DbSetupOptionsSchema.optional(),
   database: DatabaseSchema,
@@ -422,7 +538,12 @@ export const ProjectConfigSchema = z.object({
   serverDeploy: ServerDeploySchema,
 });
 
-export const KubojsConfigSchema = z.object({
+export const ProjectConfigDraftSchema = ProjectConfigSchema.omit({
+  projectDir: true,
+  relativePath: true,
+});
+
+const KuboStackConfigSchema = z.object({
   version: z.string().describe("CLI version used to create this project"),
   createdAt: z.string().describe("Timestamp when the project was created"),
   reproducibleCommand: z.string().optional().describe("Command to reproduce this project setup"),
@@ -447,6 +568,14 @@ export const KubojsConfigSchema = z.object({
   serverDeploy: ServerDeploySchema,
 });
 
+/** @deprecated Prefer {@link KuboConfigSchema} and `kubo.config.ts`. */
+export const KubojsConfigSchema = KuboStackConfigSchema;
+
+export const KuboConfigSchema = KuboStackConfigSchema.extend({
+  layout: LayoutConfigSchema.optional(),
+  architecture: ArchitectureSchema.optional(),
+});
+
 export const KubojsConfigFileSchema = z
   .object({
     $schema: z.string().optional().describe("JSON Schema reference for validation"),
@@ -456,8 +585,14 @@ export const KubojsConfigFileSchema = z
   .meta({
     id: "https://r2.kubojs.dev/schema.json",
     title: "kubojs Configuration",
-    description: "Configuration file for kubojs projects",
+    description: "Legacy kubojs.jsonrc configuration (prefer kubo.config.ts)",
   });
+
+export const KuboConfigFileSchema = KuboConfigSchema.strict().meta({
+  id: "https://r2.kubojs.dev/kubo-config.schema.json",
+  title: "Kubo project configuration",
+  description: "Configuration exported from kubo.config.ts",
+});
 
 export const InitResultSchema = z.object({
   success: z.boolean(),
@@ -481,10 +616,11 @@ export const TESTING_VALUES = TestingSchema.options;
 export const PACKAGE_MANAGER_VALUES = PackageManagerSchema.options;
 export const DATABASE_SETUP_VALUES = DatabaseSetupSchema.options;
 export const API_VALUES = APISchema.options;
+export const ARCHITECTURE_VALUES = ArchitectureSchema.options;
 export const AUTH_VALUES = AuthSchema.options;
 export const PAYMENTS_VALUES = PaymentProviderSchema.options;
 export const OBSERVABILITY_VALUES = ObservabilityProviderSchema.options;
-export const COMMUNICATION_VALUES = CommunicationSchema.options;
+export const COMMUNICATION_VALUES = CommunicationProviderSchema.options;
 export const WEB_DEPLOY_VALUES = WebDeploySchema.options;
 export const SERVER_DEPLOY_VALUES = ServerDeploySchema.options;
 export const DIRECTORY_CONFLICT_VALUES = DirectoryConflictSchema.options;

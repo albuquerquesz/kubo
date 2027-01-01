@@ -1,6 +1,6 @@
 {
   "name": "@kubojs/types",
-  "version": "0.1.1",
+  "version": "0.7.2",
   "description": "TypeScript types and schemas for kubojs CLI",
   "keywords": [
     "cli",
@@ -40,10 +40,11 @@
   },
   "scripts": {
     "build": "tsdown",
-    "prepublishOnly": "bun run build"
+    "prepublishOnly": "bun run build",
+    "test": "bun test"
   },
   "dependencies": {
-    "zod": "^4.4.3"
+    "zod": "~4.4.3"
   },
   "devDependencies": {
     "tsdown": "^0.22.0",

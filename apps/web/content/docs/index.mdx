@@ -29,7 +29,7 @@ Siga os prompts interativos para escolher frontend, backend, banco de dados, ORM
 Pule os prompts e use a stack padrão:
 
 ```npm
-npm create kubojs@latest --yes
+npm create kubojs@latest -- --yes
 ```
 
 ### Stack Builder (UI)
@@ -41,17 +41,15 @@ npm create kubojs@latest --yes
 npm create kubojs@latest builder
 ```
 
-### Agente de IA (plugin)
+### Agente de IA (MCP)
 
-Deixe seu assistente de IA montar a stack por você. Instale o plugin kubojs e descreva o que quer em português (ou inglês) — ele planeja uma stack válida e gera o scaffold.
+Deixe seu assistente de IA montar a stack por você. Conecte o servidor MCP do kubojs e descreva o que quer em português (ou inglês) — ele planeja uma stack válida e gera o scaffold.
 
 ```bash
-# Claude Code
-/plugin marketplace add albuquerquesz/kubo
-/plugin install kubojs@kubojs
+npx -y add-mcp@latest "npx -y create-kubojs@latest mcp"
 ```
 
-Depois peça: _"create a fullstack app with Next, Hono, Postgres and Better Auth"_. Também funciona no Codex, opencode e em qualquer agente com MCP — veja [Usar dentro do seu agente de IA](/docs/cli/agent-workflows#use-it-inside-your-ai-agent).
+Depois peça: _"create a fullstack app with Next, Hono, Postgres and Better Auth"_. Veja [Usar dentro do seu agente de IA](/docs/cli/agent-workflows#usar-dentro-do-seu-agente-de-ia).
 
 ## Configurações comuns
 
@@ -106,7 +104,7 @@ Veja a lista completa na [Referência da CLI](/docs/cli). Flags principais:
 - `--orm`: drizzle, prisma, mongoose, none
 - `--api`: trpc, orpc, none
 - `--auth`: better-auth, clerk, none
-- `--payments`: none
+- `--payments`: none, abacatepay, stripe
 - `--addons`: turborepo, vite-plus, pwa, tauri, electrobun, biome, lefthook, husky, mcp, opentui, skills, s3-storage, oxlint, none
 - `--examples`: todo, ai, none
 
@@ -116,7 +114,10 @@ Veja a lista completa na [Referência da CLI](/docs/cli). Flags principais:
   <Card href="/docs/cli" title="CLI (por comando)">
     Flags, uso e exemplos de cada comando
   </Card>
-  <Card href="/docs/cli/agent-workflows#use-it-inside-your-ai-agent" title="Plugin de agente de IA">
+  <Card
+    href="/docs/cli/agent-workflows#usar-dentro-do-seu-agente-de-ia"
+    title="Plugin de agente de IA"
+  >
     Scaffold a partir do Claude Code, Codex, opencode e outros agentes MCP
   </Card>
   <Card href="/docs/project-structure" title="Estrutura do projeto">

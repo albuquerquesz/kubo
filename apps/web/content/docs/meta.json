@@ -4,8 +4,11 @@
     "cli",
     "guides",
     "project-structure",
+    "architecture",
+    "layout",
     "kubojs-config",
     "analytics",
+    "privacy",
     "contributing",
     "faq"
   ]

@@ -1,43 +1,35 @@
 import type { ProjectConfig } from "@kubojs/types";
 
 import type { VirtualFileSystem } from "../core/virtual-fs";
+import { appFile, pkgFile, scopedName } from "../layout-paths";
 import { addPackageDependency, type AvailableDependencies } from "../utils/add-deps";
 
 export function processWorkspaceDeps(vfs: VirtualFileSystem, config: ProjectConfig): void {
-  const {
-    projectName,
-    packageManager,
-    runtime,
-    backend,
-    database,
-    auth,
-    api,
-    serverDeploy,
-    webDeploy,
-  } = config;
+  const { packageManager, runtime, backend, database, auth, api, serverDeploy, webDeploy } = config;
 
   const workspaceVersion = packageManager === "npm" ? "*" : "workspace:*";
   const packages = {
-    config: vfs.exists("packages/config/package.json"),
-    env: vfs.exists("packages/env/package.json"),
-    infra: vfs.exists("packages/infra/package.json"),
-    db: vfs.exists("packages/db/package.json"),
-    auth: vfs.exists("packages/auth/package.json"),
-    payments: vfs.exists("packages/payments/package.json"),
-    email: vfs.exists("packages/email/package.json"),
-    notifique: vfs.exists("packages/notifique/package.json"),
-    arara: vfs.exists("packages/arara/package.json"),
-    api: vfs.exists("apps/api/package.json"),
-    ui: vfs.exists("packages/ui/package.json"),
-    backend: vfs.exists("packages/backend/package.json"),
-    server: vfs.exists("apps/server/package.json"),
-    web: vfs.exists("apps/web/package.json"),
-    native: vfs.exists("apps/native/package.json"),
+    config: vfs.exists(pkgFile(config, "config", "package.json")),
+    env: vfs.exists(pkgFile(config, "env", "package.json")),
+    infra: vfs.exists(pkgFile(config, "infra", "package.json")),
+    db: vfs.exists(pkgFile(config, "db", "package.json")),
+    auth: vfs.exists(pkgFile(config, "auth", "package.json")),
+    payments: vfs.exists(pkgFile(config, "payments", "package.json")),
+    email: vfs.exists(pkgFile(config, "email", "package.json")),
+    notifique: vfs.exists(pkgFile(config, "notifique", "package.json")),
+    millionsend: vfs.exists(pkgFile(config, "millionsend", "package.json")),
+    arara: vfs.exists(pkgFile(config, "arara", "package.json")),
+    api: vfs.exists(appFile(config, "api", "package.json")),
+    ui: vfs.exists(pkgFile(config, "ui", "package.json")),
+    backend: vfs.exists(pkgFile(config, "backend", "package.json")),
+    server: vfs.exists(appFile(config, "server", "package.json")),
+    web: vfs.exists(appFile(config, "web", "package.json")),
+    native: vfs.exists(appFile(config, "native", "package.json")),
   };
 
-  const configDep = packages.config ? { [`@${projectName}/config`]: workspaceVersion } : {};
-  const envDep = packages.env ? { [`@${projectName}/env`]: workspaceVersion } : {};
-  const uiDep = packages.ui ? { [`@${projectName}/ui`]: workspaceVersion } : {};
+  const configDep = packages.config ? { [scopedName(config, "config")]: workspaceVersion } : {};
+  const envDep = packages.env ? { [scopedName(config, "env")]: workspaceVersion } : {};
+  const uiDep = packages.ui ? { [scopedName(config, "ui")]: workspaceVersion } : {};
   const isCloudflare = serverDeploy === "cloudflare" || webDeploy === "cloudflare";
   const runtimeDevDeps = getRuntimeDevDeps(runtime);
   const commonDeps: AvailableDependencies[] = ["dotenv", "zod"];
@@ -55,11 +47,11 @@ export function processWorkspaceDeps(vfs: VirtualFileSystem, config: ProjectConf
   if (packages.env) {
     const envDevDeps: Record<string, string> = { ...configDep };
     if (isCloudflare && packages.infra) {
-      envDevDeps[`@${projectName}/infra`] = workspaceVersion;
+      envDevDeps[scopedName(config, "infra")] = workspaceVersion;
     }
     addPackageDependency({
       vfs,
-      packagePath: "packages/env/package.json",
+      packagePath: pkgFile(config, "env", "package.json"),
       dependencies: commonDeps,
       devDependencies: commonDevDeps,
       customDevDependencies: envDevDeps,
@@ -69,7 +61,7 @@ export function processWorkspaceDeps(vfs: VirtualFileSystem, config: ProjectConf
   if (packages.infra) {
     addPackageDependency({
       vfs,
-      packagePath: "packages/infra/package.json",
+      packagePath: pkgFile(config, "infra", "package.json"),
       dependencies: commonDeps,
       devDependencies: ["typescript"],
       customDevDependencies: configDep,
@@ -79,7 +71,7 @@ export function processWorkspaceDeps(vfs: VirtualFileSystem, config: ProjectConf
   if (packages.db) {
     addPackageDependency({
       vfs,
-      packagePath: "packages/db/package.json",
+      packagePath: pkgFile(config, "db", "package.json"),
       dependencies: commonDeps,
       devDependencies: ["typescript"],
       customDependencies: envDep,
@@ -90,11 +82,11 @@ export function processWorkspaceDeps(vfs: VirtualFileSystem, config: ProjectConf
   if (packages.auth) {
     const authDeps: Record<string, string> = { ...envDep };
     if (database !== "none" && packages.db) {
-      authDeps[`@${projectName}/db`] = workspaceVersion;
+      authDeps[scopedName(config, "db")] = workspaceVersion;
     }
     addPackageDependency({
       vfs,
-      packagePath: "packages/auth/package.json",
+      packagePath: pkgFile(config, "auth", "package.json"),
       dependencies: commonDeps,
       devDependencies: ["typescript"],
       customDependencies: authDeps,
@@ -105,11 +97,11 @@ export function processWorkspaceDeps(vfs: VirtualFileSystem, config: ProjectConf
   if (packages.payments) {
     const paymentsDeps: Record<string, string> = { ...envDep };
     if (database !== "none" && packages.db) {
-      paymentsDeps[`@${projectName}/db`] = workspaceVersion;
+      paymentsDeps[scopedName(config, "db")] = workspaceVersion;
     }
     addPackageDependency({
       vfs,
-      packagePath: "packages/payments/package.json",
+      packagePath: pkgFile(config, "payments", "package.json"),
       dependencies: commonDeps,
       devDependencies: ["typescript"],
       customDependencies: paymentsDeps,
@@ -119,12 +111,12 @@ export function processWorkspaceDeps(vfs: VirtualFileSystem, config: ProjectConf
 
   if (packages.email) {
     const emailDeps: AvailableDependencies[] = [...commonDeps];
-    if (config.communication === "resend") {
+    if (config.communication.includes("resend")) {
       emailDeps.push("resend");
     }
     addPackageDependency({
       vfs,
-      packagePath: "packages/email/package.json",
+      packagePath: pkgFile(config, "email", "package.json"),
       dependencies: emailDeps,
       devDependencies: ["typescript"],
       customDependencies: envDep,
@@ -132,10 +124,21 @@ export function processWorkspaceDeps(vfs: VirtualFileSystem, config: ProjectConf
     });
   }
 
+  if (packages.millionsend) {
+    addPackageDependency({
+      vfs,
+      packagePath: pkgFile(config, "millionsend", "package.json"),
+      dependencies: ["millionsend"],
+      devDependencies: ["typescript"],
+      customDependencies: backend === "convex" ? {} : envDep,
+      customDevDependencies: configDep,
+    });
+  }
+
   if (packages.notifique) {
     addPackageDependency({
       vfs,
-      packagePath: "packages/notifique/package.json",
+      packagePath: pkgFile(config, "notifique", "package.json"),
       dependencies: commonDeps,
       devDependencies: ["typescript"],
       customDependencies: envDep,
@@ -146,7 +149,7 @@ export function processWorkspaceDeps(vfs: VirtualFileSystem, config: ProjectConf
   if (packages.arara) {
     addPackageDependency({
       vfs,
-      packagePath: "packages/arara/package.json",
+      packagePath: pkgFile(config, "arara", "package.json"),
       dependencies: ["@ararahq/sdk"],
       devDependencies: ["typescript"],
       customDevDependencies: configDep,
@@ -156,14 +159,14 @@ export function processWorkspaceDeps(vfs: VirtualFileSystem, config: ProjectConf
   if (packages.api) {
     const apiPackageDeps: Record<string, string> = { ...envDep };
     if (auth !== "none" && packages.auth) {
-      apiPackageDeps[`@${projectName}/auth`] = workspaceVersion;
+      apiPackageDeps[scopedName(config, "auth")] = workspaceVersion;
     }
     if (database !== "none" && packages.db) {
-      apiPackageDeps[`@${projectName}/db`] = workspaceVersion;
+      apiPackageDeps[scopedName(config, "db")] = workspaceVersion;
     }
     addPackageDependency({
       vfs,
-      packagePath: "apps/api/package.json",
+      packagePath: appFile(config, "api", "package.json"),
       dependencies: commonDeps,
       devDependencies: ["typescript"],
       customDependencies: apiPackageDeps,
@@ -173,12 +176,15 @@ export function processWorkspaceDeps(vfs: VirtualFileSystem, config: ProjectConf
 
   if (packages.backend) {
     const backendDeps: Record<string, string> = {};
-    if (config.communication === "arara" && packages.arara) {
-      backendDeps[`@${projectName}/arara`] = workspaceVersion;
+    if (packages.millionsend) {
+      backendDeps[scopedName(config, "millionsend")] = workspaceVersion;
+    }
+    if (config.communication.includes("arara") && packages.arara) {
+      backendDeps[scopedName(config, "arara")] = workspaceVersion;
     }
     addPackageDependency({
       vfs,
-      packagePath: "packages/backend/package.json",
+      packagePath: pkgFile(config, "backend", "package.json"),
       dependencies: commonDeps,
       devDependencies: ["typescript"],
       customDependencies: backendDeps,
@@ -188,16 +194,17 @@ export function processWorkspaceDeps(vfs: VirtualFileSystem, config: ProjectConf
 
   if (packages.server) {
     const serverDeps: Record<string, string> = { ...envDep };
-    if (api !== "none" && packages.api) serverDeps[`@${projectName}/api`] = workspaceVersion;
-    if (auth !== "none" && packages.auth) serverDeps[`@${projectName}/auth`] = workspaceVersion;
-    if (database !== "none" && packages.db) serverDeps[`@${projectName}/db`] = workspaceVersion;
-    if (packages.payments) serverDeps[`@${projectName}/payments`] = workspaceVersion;
-    if (packages.email) serverDeps[`@${projectName}/email`] = workspaceVersion;
-    if (packages.notifique) serverDeps[`@${projectName}/notifique`] = workspaceVersion;
-    if (packages.arara) serverDeps[`@${projectName}/arara`] = workspaceVersion;
+    if (api !== "none" && packages.api) serverDeps[scopedName(config, "api")] = workspaceVersion;
+    if (auth !== "none" && packages.auth) serverDeps[scopedName(config, "auth")] = workspaceVersion;
+    if (database !== "none" && packages.db) serverDeps[scopedName(config, "db")] = workspaceVersion;
+    if (packages.payments) serverDeps[scopedName(config, "payments")] = workspaceVersion;
+    if (packages.millionsend) serverDeps[scopedName(config, "millionsend")] = workspaceVersion;
+    if (packages.email) serverDeps[scopedName(config, "email")] = workspaceVersion;
+    if (packages.notifique) serverDeps[scopedName(config, "notifique")] = workspaceVersion;
+    if (packages.arara) serverDeps[scopedName(config, "arara")] = workspaceVersion;
     addPackageDependency({
       vfs,
-      packagePath: "apps/server/package.json",
+      packagePath: appFile(config, "server", "package.json"),
       dependencies: commonDeps,
       devDependencies: ["typescript", "tsdown", "unrun"],
       customDependencies: serverDeps,
@@ -208,28 +215,32 @@ export function processWorkspaceDeps(vfs: VirtualFileSystem, config: ProjectConf
   if (packages.web) {
     const webPackageDeps: Record<string, string> = { ...envDep, ...uiDep };
 
-    if (api !== "none" && packages.api) webPackageDeps[`@${projectName}/api`] = workspaceVersion;
+    if (api !== "none" && packages.api)
+      webPackageDeps[scopedName(config, "api")] = workspaceVersion;
     if (backend === "self" && auth !== "none" && packages.auth) {
-      webPackageDeps[`@${projectName}/auth`] = workspaceVersion;
+      webPackageDeps[scopedName(config, "auth")] = workspaceVersion;
     }
     if (backend === "self" && packages.payments) {
-      webPackageDeps[`@${projectName}/payments`] = workspaceVersion;
+      webPackageDeps[scopedName(config, "payments")] = workspaceVersion;
+    }
+    if (backend === "self" && packages.millionsend) {
+      webPackageDeps[scopedName(config, "millionsend")] = workspaceVersion;
     }
     if (backend === "self" && packages.email) {
-      webPackageDeps[`@${projectName}/email`] = workspaceVersion;
+      webPackageDeps[scopedName(config, "email")] = workspaceVersion;
     }
     if (backend === "self" && packages.notifique) {
-      webPackageDeps[`@${projectName}/notifique`] = workspaceVersion;
+      webPackageDeps[scopedName(config, "notifique")] = workspaceVersion;
     }
     if (backend === "self" && packages.arara) {
-      webPackageDeps[`@${projectName}/arara`] = workspaceVersion;
+      webPackageDeps[scopedName(config, "arara")] = workspaceVersion;
     }
     if (backend === "convex" && packages.backend)
-      webPackageDeps[`@${projectName}/backend`] = workspaceVersion;
+      webPackageDeps[scopedName(config, "backend")] = workspaceVersion;
 
     addPackageDependency({
       vfs,
-      packagePath: "apps/web/package.json",
+      packagePath: appFile(config, "web", "package.json"),
       dependencies: commonDeps,
       devDependencies: ["typescript"],
       customDependencies: webPackageDeps,
@@ -240,7 +251,7 @@ export function processWorkspaceDeps(vfs: VirtualFileSystem, config: ProjectConf
   if (packages.ui) {
     addPackageDependency({
       vfs,
-      packagePath: "packages/ui/package.json",
+      packagePath: pkgFile(config, "ui", "package.json"),
       devDependencies: ["typescript"],
       customDevDependencies: configDep,
     });
@@ -248,12 +259,12 @@ export function processWorkspaceDeps(vfs: VirtualFileSystem, config: ProjectConf
 
   if (packages.native) {
     const nativeDeps: Record<string, string> = { ...envDep };
-    if (api !== "none" && packages.api) nativeDeps[`@${projectName}/api`] = workspaceVersion;
+    if (api !== "none" && packages.api) nativeDeps[scopedName(config, "api")] = workspaceVersion;
     if (backend === "convex" && packages.backend)
-      nativeDeps[`@${projectName}/backend`] = workspaceVersion;
+      nativeDeps[scopedName(config, "backend")] = workspaceVersion;
     addPackageDependency({
       vfs,
-      packagePath: "apps/native/package.json",
+      packagePath: appFile(config, "native", "package.json"),
       dependencies: commonDeps,
       customDependencies: nativeDeps,
       customDevDependencies: configDep,
@@ -262,8 +273,5 @@ export function processWorkspaceDeps(vfs: VirtualFileSystem, config: ProjectConf
 }
 
 function getRuntimeDevDeps(runtime: ProjectConfig["runtime"]): AvailableDependencies[] {
-  if (runtime === "none") return ["@types/node"];
-  if (runtime === "node" || runtime === "workers") return ["@types/node"];
-  if (runtime === "bun") return ["@types/bun"];
-  return [];
+  return runtime === "bun" ? ["@types/bun"] : ["@types/node"];
 }

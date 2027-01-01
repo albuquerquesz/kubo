@@ -1,5 +1,7 @@
 import { Resend } from "resend";
-import { env } from "@{{projectName}}/env/server";
+import { env } from "{{packageScope}}/env/server";
+
+export const resend = new Resend(env.RESEND_API_KEY);
 
 export type SendEmailInput = {
 	to: string | string[];
@@ -11,31 +13,16 @@ export type SendEmailInput = {
 	idempotencyKey?: string;
 };
 
-function getResendClient() {
-	const apiKey = env.RESEND_API_KEY;
-	if (!apiKey) {
-		throw new Error(
-			"RESEND_API_KEY is not set. Add it to your server .env before sending email.",
-		);
-	}
-	return new Resend(apiKey);
-}
-
 /**
  * Send a transactional email via Resend.
- * Keys are optional at scaffold time — this throws only when you call it without a key.
  */
 export async function sendEmail(input: SendEmailInput) {
-	const resend = getResendClient();
-	const from = input.from ?? env.RESEND_FROM_EMAIL ?? "Acme <onboarding@resend.dev>";
+	const from = input.from ?? env.RESEND_FROM_EMAIL;
 
 	const { data, error } = await resend.emails.send(
 		{
 			from,
-			to: input.to,
-			subject: input.subject,
-			html: input.html,
-			replyTo: input.replyTo,
+			...input
 		},
 		input.idempotencyKey ? { idempotencyKey: input.idempotencyKey } : undefined,
 	);

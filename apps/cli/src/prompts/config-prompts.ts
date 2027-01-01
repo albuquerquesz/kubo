@@ -1,3 +1,6 @@
+import { log } from "@clack/prompts";
+import pc from "picocolors";
+
 import { DEFAULT_CONFIG } from "../constants";
 import type {
   Addons,
@@ -19,6 +22,7 @@ import type {
   Testing,
   WebDeploy,
 } from "../types";
+import { normalizeCommunication } from "../utils/config-processing";
 import { isSilent } from "../utils/context";
 import { UserCancelledError } from "../utils/errors";
 import { getAddonsChoice } from "./addons";
@@ -64,13 +68,26 @@ type PromptGroupResults = {
   serverDeploy: ServerDeploy;
 };
 
+/** Prompts need a TTY on stdin; without one (CI, pipes, agents) they never resolve. */
+export function canPromptForInput(stdin: { isTTY?: boolean } = process.stdin): boolean {
+  return stdin.isTTY === true;
+}
+
 export async function gatherConfig(
   flags: Partial<ProjectConfig>,
   projectName: string,
   projectDir: string,
   relativePath: string,
+  stdin: { isTTY?: boolean } = process.stdin,
 ) {
-  if (isSilent()) {
+  if (isSilent() || !canPromptForInput(stdin)) {
+    if (!isSilent()) {
+      log.info(
+        pc.yellow(
+          "No interactive terminal detected; using defaults for options not passed as flags.",
+        ),
+      );
+    }
     return {
       projectName,
       projectDir,
@@ -85,7 +102,7 @@ export async function gatherConfig(
       auth: flags.auth ?? DEFAULT_CONFIG.auth,
       payments: flags.payments ?? DEFAULT_CONFIG.payments,
       observability: flags.observability ?? DEFAULT_CONFIG.observability,
-      communication: flags.communication ?? DEFAULT_CONFIG.communication,
+      communication: normalizeCommunication(flags.communication ?? DEFAULT_CONFIG.communication),
       addons: flags.addons ?? [...DEFAULT_CONFIG.addons],
       examples: flags.examples ?? [...DEFAULT_CONFIG.examples],
       testing: flags.testing ?? [...DEFAULT_CONFIG.testing],

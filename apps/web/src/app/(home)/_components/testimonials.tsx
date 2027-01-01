@@ -4,7 +4,8 @@ import { type LucideIcon, Play, Quote } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 
-import { formatMessage, useDictionary } from "@/i18n";
+import { formatMessage } from "@/i18n/format-message";
+import { useDictionary } from "@/i18n/locale-document";
 
 type CommunityEntry = {
   title: string;
@@ -60,21 +61,18 @@ export default function Testimonials({
   videos: Array<{ embedId: string; title: string }>;
   tweets: Array<{ tweetId: string }>;
 }) {
-  const t = useDictionary();
-
+  const { community } = useDictionary();
   const liveEntries: CommunityEntry[] = [
     ...videos.map((video) => ({
       title: video.title,
-      description: t.community.videoDescription,
+      description: community.videoDescription,
       href: `https://www.youtube.com/watch?v=${video.embedId}`,
       kind: "video" as const,
       icon: Play,
     })),
     ...tweets.map((tweet, index) => ({
-      title: formatMessage(t.community.noteTitle, {
-        n: String(index + 1).padStart(2, "0"),
-      }),
-      description: t.community.noteDescription,
+      title: formatMessage(community.noteTitle, { n: String(index + 1).padStart(2, "0") }),
+      description: community.noteDescription,
       href: `https://x.com/i/status/${tweet.tweetId}`,
       kind: "note" as const,
       icon: Quote,
@@ -88,14 +86,14 @@ export default function Testimonials({
   return (
     <section
       id="community"
-      aria-label={t.community.sectionAria}
+      aria-label={community.sectionAria}
       className="ui-scroll-target border-rule border-b"
     >
       <div className="p-5 sm:p-8 lg:p-10">
         <div
           className="no-scrollbar flex snap-x snap-mandatory gap-px overflow-x-auto border border-rule bg-rule"
           tabIndex={0}
-          aria-label={t.community.storiesAria}
+          aria-label={community.storiesAria}
         >
           {liveEntries.map((entry, index) => (
             <CommunityCard key={`${entry.href}-${index}`} entry={entry} />

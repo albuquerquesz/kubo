@@ -1,51 +1,34 @@
-import {
-  defaultLocale,
-  isLocale,
-  type Locale,
-  untranslatedContentLocale,
-  usesBrowserLocale,
-} from "./config";
+import { defaultLocale, isLocale, type Locale } from "./config";
+
+const LANGUAGE_TAG = /^[a-z]{2,8}(-[a-z0-9]{1,8})*$/i;
+
+const ENGLISH_ROUTE = /^(en|blog\/[^/]+\/en)$/;
 
 /**
- * Prefer the locale resolved by the request proxy, then an explicit cookie.
- * Otherwise map Accept-Language:
- * any tag whose primary subtag is `pt` → pt-BR; everything else → en-US.
+ * Any `pt` tag → pt-BR; any other language → en-US.
+ * Without a usable language (missing, empty or `*`, as crawlers send) → null.
  */
+export function localeFromAcceptLanguage(header: string | null | undefined): Locale | null {
+  const tags = (header ?? "")
+    .split(",")
+    .map((part) => part.split(";")[0]?.trim() ?? "")
+    .filter((tag) => LANGUAGE_TAG.test(tag));
+
+  if (tags.length === 0) return null;
+  return tags.some((tag) => /^pt(-|$)/i.test(tag)) ? "pt-BR" : "en-US";
+}
+
+/** The remembered cookie wins, then the browser language, then the default. */
 export function resolveLocale(options: {
-  requestLocale?: string | null;
   cookie?: string | null;
   acceptLanguage?: string | null;
 }): Locale {
-  if (isLocale(options.requestLocale)) {
-    return options.requestLocale;
-  }
-
-  if (isLocale(options.cookie)) {
-    return options.cookie;
-  }
-
-  return localeFromAcceptLanguage(options.acceptLanguage);
+  if (isLocale(options.cookie)) return options.cookie;
+  return localeFromAcceptLanguage(options.acceptLanguage) ?? defaultLocale;
 }
 
-export function localeFromAcceptLanguage(header: string | null | undefined): Locale {
-  if (!header) return defaultLocale;
-
-  for (const part of header.split(",")) {
-    const tag = part.trim().split(";")[0]?.trim();
-    if (!tag) continue;
-
-    const primary = tag.split("-")[0]?.toLowerCase();
-    if (primary === "pt") return "pt-BR";
-  }
-
-  return defaultLocale;
-}
-
-export function localeForPathname(
-  pathname: string,
-  acceptLanguage: string | null | undefined,
-): Locale {
-  return usesBrowserLocale(pathname)
-    ? localeFromAcceptLanguage(acceptLanguage)
-    : untranslatedContentLocale;
+/** Language of a rendered route, from the layout segments below the root layout. */
+export function localeFromSegments(segments: readonly string[]): Locale {
+  const route = segments.filter((segment) => !segment.startsWith("(")).join("/");
+  return ENGLISH_ROUTE.test(route) ? "en-US" : defaultLocale;
 }

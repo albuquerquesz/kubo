@@ -1,5 +1,5 @@
 {
-  "extends": "@{{projectName}}/config/tsconfig.base.json",
+  "extends": "{{packageScope}}/config/tsconfig.base.json",
   "compilerOptions": {
     "composite": true,
 		"outDir": "dist",
@@ -7,6 +7,9 @@
       "@/*": ["./src/*"]
     },
     "jsx": "react-jsx"{{#if (eq backend "hono")}},
-    "jsxImportSource": "hono/jsx"{{/if}}
+    "jsxImportSource": "hono/jsx"{{/if}}{{#if (eq backend "nestjs")}},
+    "experimentalDecorators": true,
+    "emitDecoratorMetadata": true,
+    "useDefineForClassFields": false{{/if}}
   }
 }

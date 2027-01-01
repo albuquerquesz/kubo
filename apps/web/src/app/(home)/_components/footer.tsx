@@ -1,70 +1,57 @@
+import { formatDate } from "@kubojs/datetime";
 import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 
-import { Button } from "@/components/ui/button";
-import { getDictionary, getLocale } from "@/i18n/server";
+import { CookiePreferencesButton } from "@/components/consent/cookie-consent-card";
+import { NewsletterForm } from "@/components/newsletter-form";
+import { defaultLocale, type Locale } from "@/i18n/config";
+import { getDictionary } from "@/i18n/get-dictionary";
 import { cn } from "@/lib/utils";
 
 import FinalCtaDotMatrix from "./final-cta-dot-matrix";
 
-export default async function Footer() {
-  const t = getDictionary(await getLocale());
-
+export default function Footer({ locale = defaultLocale }: { locale?: Locale }) {
+  const { footer } = getDictionary(locale);
   const footerGroups = [
     {
-      label: t.footer.groups.create,
+      label: footer.create,
       links: [
-        { label: t.footer.links.builder, href: "/new" },
-        { label: t.footer.links.docs, href: "/docs" },
+        { label: footer.builder, href: "/new" },
+        { label: footer.docs, href: "/docs" },
       ],
     },
     {
-      label: t.footer.groups.explore,
-      links: [{ label: t.footer.links.npm, href: "https://www.npmjs.com/package/create-kubojs" }],
-    },
-    {
-      label: t.footer.groups.community,
+      label: footer.explore,
       links: [
-        { label: t.footer.links.discord, href: "https://discord.gg/ZYsbjpDaM5" },
-        {
-          label: t.footer.links.github,
-          href: "https://github.com/albuquerquesz/kubo",
-        },
+        { label: footer.blog, href: "/blog" },
+        { label: footer.npm, href: "https://www.npmjs.com/package/create-kubojs" },
       ],
     },
-  ] as const;
+    {
+      label: footer.community,
+      links: [
+        { label: footer.discord, href: "https://discord.gg/ZYsbjpDaM5" },
+        { label: footer.github, href: "https://github.com/albuquerquesz/kubo" },
+      ],
+    },
+  ];
 
   return (
     <footer>
-      <FinalCtaDotMatrix />
+      <FinalCtaDotMatrix locale={locale} />
 
-      <nav aria-label={t.footer.navAria} className="grid border-rule sm:grid-cols-2 lg:grid-cols-4">
+      <nav aria-label={footer.navAria} className="grid border-rule sm:grid-cols-2 lg:grid-cols-4">
         <div className="border-rule p-6 sm:p-8 lg:px-4 lg:py-20">
           <p id="newsletter-title" className="ui-kicker text-primary">
-            {t.footer.newsletter}
+            {footer.newsletter}
           </p>
-          <form
-            className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center"
-            action="/api/newsletter"
-            method="post"
-          >
-            <label className="sr-only" htmlFor="footer-newsletter-email">
-              {t.footer.emailLabel}
-            </label>
-            <input
-              id="footer-newsletter-email"
-              name="email"
-              type="email"
-              required
-              autoComplete="email"
-              placeholder={t.footer.emailPlaceholder}
-              className="min-h-12 min-w-0 flex-1 rounded-full border border-rule bg-background px-4 text-sm text-foreground outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40 sm:max-w-[280px]"
-            />
-            <Button type="submit" variant="cta" size="lg" className="shrink-0">
-              {t.footer.subscribe}
-              <ArrowUpRight className="size-4" />
-            </Button>
-          </form>
+          <NewsletterForm
+            id="footer-newsletter-email"
+            className="mt-8"
+            label={footer.emailLabel}
+            placeholder={footer.emailPlaceholder}
+            submitLabel={footer.subscribe}
+          />
         </div>
 
         {footerGroups.map((group, index) => (
@@ -101,8 +88,14 @@ export default async function Footer() {
 
       <div className="grid border-rule border-t sm:grid-cols-2">
         <p className="ui-kicker flex min-h-16 items-center px-5 text-muted-foreground sm:px-8">
-          © {new Date().getFullYear()} Kubo
+          © {formatDate(Date.now(), "year")} Kubo
         </p>
+        <div className="ui-kicker flex min-h-16 items-center gap-6 border-rule px-5 text-muted-foreground sm:justify-end sm:border-l sm:px-8">
+          <Link href="/docs/privacy" className="transition-colors hover:text-foreground">
+            {footer.privacy}
+          </Link>
+          <CookiePreferencesButton className="ui-kicker cursor-pointer transition-colors hover:text-foreground" />
+        </div>
       </div>
     </footer>
   );

@@ -10,7 +10,7 @@ import { getDefaultConfig } from "../../constants";
 import { gatherConfig } from "../../prompts/config-prompts";
 import { getProjectName } from "../../prompts/project-name";
 import type { CreateInput, DirectoryConflict, ProjectConfig } from "../../types";
-import { trackProjectCreation } from "../../utils/analytics";
+import { type TelemetryMode, trackCreateEvent } from "../../utils/analytics";
 import { cliColors } from "../../utils/cli-colors";
 import {
   validateAddonsAgainstFrontends,
@@ -27,6 +27,7 @@ import {
   displayError,
 } from "../../utils/errors";
 import { validateAgentSafePathInput } from "../../utils/input-hardening";
+import { redeemLayoutCode, validateCreateLayout } from "../../utils/layout-input";
 import { handleDirectoryConflict, setupProjectDirectory } from "../../utils/project-directory";
 import { addToHistory } from "../../utils/project-history";
 import { validateProjectName } from "../../utils/project-name-validation";
@@ -85,7 +86,7 @@ function createEmptyResult(
       auth: "none",
       payments: [],
       observability: [],
-      communication: "none",
+      communication: [],
       git: false,
       packageManager: "npm",
       install: false,
@@ -121,15 +122,40 @@ export async function createProjectHandler(
     const timeScaffolded = new Date().toISOString();
 
     const result = await createProjectHandlerInternal(input, startTime, timeScaffolded);
+    const mode = getTelemetryMode(input);
 
     if (result.isOk()) {
+      if (!input.dryRun) {
+        await trackCreateEvent(
+          {
+            outcome: "success",
+            mode,
+            durationMs: result.value.elapsedTimeMs,
+            config: result.value.projectConfig,
+          },
+          input.disableAnalytics,
+        );
+      }
       return result.value;
     }
 
     const error = result.error;
     const elapsedTimeMs = Date.now() - startTime;
+    const cancelled = UserCancelledError.is(error);
 
-    if (UserCancelledError.is(error)) {
+    if (!input.dryRun) {
+      await trackCreateEvent(
+        {
+          outcome: cancelled ? "cancelled" : "failure",
+          mode,
+          durationMs: elapsedTimeMs,
+          errorCategory: cancelled ? undefined : getErrorCategory(error),
+        },
+        input.disableAnalytics,
+      );
+    }
+
+    if (cancelled) {
       if (isSilent()) {
         return createEmptyResult(timeScaffolded, elapsedTimeMs, error.message);
       }
@@ -148,6 +174,60 @@ export async function createProjectHandler(
   });
 }
 
+/** `--layout` and `--layout-code` are exclusive; a code is redeemed (and consumed) here. */
+async function resolveInputLayout(
+  input: CreateInput,
+): Promise<Result<CreateInput["layout"], CLIError>> {
+  if (input.layoutCode === undefined) return Result.ok(input.layout);
+  if (input.layout !== undefined) {
+    return Result.err(new CLIError({ message: "Use either --layout or --layout-code, not both." }));
+  }
+  if (input.dryRun) {
+    return Result.err(
+      new CLIError({
+        message: "--layout-code is single-use and cannot be combined with --dry-run.",
+      }),
+    );
+  }
+  return redeemLayoutCode(input.layoutCode);
+}
+
+/** Stack-selecting flags; their presence means the user chose the stack via flags, not prompts. */
+const STACK_FLAG_KEYS = [
+  "database",
+  "orm",
+  "backend",
+  "runtime",
+  "frontend",
+  "api",
+  "auth",
+  "payments",
+  "addons",
+  "examples",
+  "dbSetup",
+  "webDeploy",
+  "serverDeploy",
+] as const satisfies ReadonlyArray<keyof CreateInput>;
+
+function getTelemetryMode(input: CreateInput): TelemetryMode {
+  if (input.template && input.template !== "none") return "template";
+  if (input.yes) return "yes";
+  if (isSilent() || STACK_FLAG_KEYS.some((key) => input[key] !== undefined)) return "flags";
+  return "interactive";
+}
+
+function getTag(value: unknown): string | undefined {
+  if (typeof value !== "object" || value === null || !("_tag" in value)) return undefined;
+  return typeof value._tag === "string" ? value._tag : undefined;
+}
+
+/** Error class names only (e.g. `CLIError:ValidationError`), never messages or paths. */
+function getErrorCategory(error: CreateHandlerError): string {
+  const tag = getTag(error) ?? "UnknownError";
+  const causeTag = "cause" in error ? getTag(error.cause) : undefined;
+  return causeTag ? `${tag}:${causeTag}` : tag;
+}
+
 async function createProjectHandlerInternal(
   input: CreateInput & { projectName?: string },
   startTime: number,
@@ -162,6 +242,9 @@ async function createProjectHandlerInternal(
     if (!isSilent() && input.yolo) {
       cliConsola.fatal("YOLO mode enabled - skipping checks. Things may break!");
     }
+
+    // Resolve and validate the layout before any directory is created or file is written.
+    const layout = yield* validateCreateLayout(yield* Result.await(resolveInputLayout(input)));
 
     let currentPathInput: string;
     if (isSilent()) {
@@ -351,6 +434,14 @@ async function createProjectHandlerInternal(
       };
     }
 
+    if (layout) {
+      config = { ...config, layout };
+    }
+
+    if (input.architecture) {
+      config = { ...config, architecture: input.architecture };
+    }
+
     if (!input.yolo) {
       const addonsValidationResult = validateAddonsAgainstFrontends(
         config.addons,
@@ -417,8 +508,6 @@ async function createProjectHandlerInternal(
         ),
       );
     }
-
-    await trackProjectCreation(config, input.disableAnalytics);
 
     // Track locally in history.json (non-fatal)
     const historyResult = await addToHistory(config, reproducibleCommand);

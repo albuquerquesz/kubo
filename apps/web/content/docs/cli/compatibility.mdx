@@ -194,13 +194,13 @@ kubojs --addons turborepo
 
 ### Deploy web
 
-- `--web-deploy cloudflare`, `--web-deploy docker` e `--web-deploy vercel` exigem um frontend web
+- `--web-deploy cloudflare`, `--web-deploy docker`, `--web-deploy vercel`, `--web-deploy railway` e `--web-deploy guaracloud` exigem um frontend web
 - Não podem ser usados com projetos só native
 
 ### Deploy de server
 
 - `--server-deploy cloudflare` exige `--runtime workers` com `--backend hono`
-- `--server-deploy docker` e `--server-deploy vercel` exigem `--runtime bun` ou `--runtime node`
+- `--server-deploy docker`, `--server-deploy vercel`, `--server-deploy railway` e `--server-deploy guaracloud` exigem `--runtime bun` ou `--runtime node`
 - `--server-deploy` não é usado com `--backend self`, porque backends fullstack fazem deploy junto com o app web
 
 ## Requisitos de autenticação

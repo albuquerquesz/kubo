@@ -37,16 +37,34 @@ export async function initializeGit(
     );
   }
 
-  return Result.tryPromise({
+  const added = await Result.tryPromise({
     try: async () => {
       await $({ cwd: projectDir })`git add -A`;
-      await $({ cwd: projectDir })`git commit -m ${"initial commit"}`;
     },
     catch: (e) =>
       new ProjectCreationError({
         phase: "git-initialization",
-        message: `Git commit failed: ${e instanceof Error ? e.message : String(e)}`,
+        message: `Git add failed: ${e instanceof Error ? e.message : String(e)}`,
         cause: e,
       }),
   });
+  if (added.isErr()) return added;
+
+  const commit = await $({
+    cwd: projectDir,
+    reject: false,
+    stderr: "pipe",
+  })`git commit -m ${"initial commit"}`;
+
+  // The project is already created at this point: a missing git identity (or a
+  // failing hook or signing setup) must not turn that into a failed run.
+  if (commit.exitCode !== 0) {
+    cliLog.warn(
+      pc.yellow(
+        `The initial commit was not made. Fix the problem below, then run: git commit -m "initial commit"\n${commit.stderr || commit.stdout}`,
+      ),
+    );
+  }
+
+  return Result.ok(undefined);
 }

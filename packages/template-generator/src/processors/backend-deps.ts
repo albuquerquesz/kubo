@@ -2,19 +2,20 @@ import type { ProjectConfig } from "@kubojs/types";
 
 import type { VirtualFileSystem } from "../core/virtual-fs";
 import { addPackageDependency, type AvailableDependencies } from "../utils/add-deps";
+import { appFile, pkgFile } from "../layout-paths";
 
 export function processBackendDeps(vfs: VirtualFileSystem, config: ProjectConfig): void {
   const { backend, runtime, api, auth } = config;
 
   if (backend === "convex") {
-    const convexPath = "packages/backend/package.json";
+    const convexPath = pkgFile(config, "backend", "package.json");
     if (vfs.exists(convexPath)) {
       addPackageDependency({ vfs, packagePath: convexPath, dependencies: ["convex"] });
     }
     return;
   }
 
-  const serverPath = "apps/server/package.json";
+  const serverPath = appFile(config, "server", "package.json");
   if (!vfs.exists(serverPath) || backend === "self" || backend === "none") return;
 
   const deps: AvailableDependencies[] = [];
@@ -31,6 +32,17 @@ export function processBackendDeps(vfs: VirtualFileSystem, config: ProjectConfig
     devDeps.push("@types/express", "@types/cors");
   } else if (backend === "fastify") {
     deps.push("fastify", "@fastify/cors");
+  } else if (backend === "nestjs") {
+    deps.push(
+      "@nestjs/common",
+      "@nestjs/core",
+      "@nestjs/platform-express",
+      "class-transformer",
+      "class-validator",
+      "reflect-metadata",
+      "rxjs",
+    );
+    devDeps.push("@types/express");
   }
 
   if (api === "trpc") {
@@ -39,7 +51,7 @@ export function processBackendDeps(vfs: VirtualFileSystem, config: ProjectConfig
     else if (backend === "elysia") deps.push("@elysiajs/trpc");
   } else if (api === "orpc") {
     deps.push("@orpc/server", "@orpc/openapi", "@orpc/zod");
-  } else if (api === "orval") {
+  } else if (api === "orval" && backend === "hono") {
     deps.push("@hono/zod-validator");
   }
 

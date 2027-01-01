@@ -3,16 +3,15 @@ import path from "node:path";
 import { intro, log, outro } from "@clack/prompts";
 import {
   EMBEDDED_TEMPLATES,
-  processAddonTemplates,
-  processAddonsDeps,
+  applyAddonCatalog,
+  getWebAppPath,
   processPackageConfigs,
   processEnvVariables,
-  processTurboConfig,
-  processVitePlusConfig,
   processTemplateString,
+  resolveLayout,
   VirtualFileSystem,
 } from "@kubojs/template-generator";
-import { writeTree } from "@kubojs/template-generator/fs-writer";
+import { writeSelected } from "@kubojs/template-generator/fs-writer";
 import { Result } from "better-result";
 import fs from "fs-extra";
 import pc from "picocolors";
@@ -25,15 +24,17 @@ import {
   mergeAddonsExclusive,
   validateAddonsAgainstConfig,
 } from "../../utils/compatibility-rules";
+import { normalizeCommunication } from "../../utils/config-processing";
 import { isSilent, runWithContextAsync } from "../../utils/context";
 import { CLIError, UserCancelledError, displayError } from "../../utils/errors";
 import { validateAgentSafePathInput } from "../../utils/input-hardening";
-import { updateKubojsConfig } from "../../utils/kubojs-config";
+import { updateProjectKuboConfig } from "../../utils/kubo-config";
 import { renderTitle } from "../../utils/render-title";
 import { setupAddons } from "../addons/addons-setup";
 import { setupTesting } from "../testing/testing-setup";
 import { detectProjectConfig } from "./detect-project-config";
 import { installDependencies } from "./install-dependencies";
+import { loadProjectTextFiles } from "./project-vfs";
 
 export interface AddHandlerOptions {
   silent?: boolean;
@@ -47,33 +48,6 @@ export interface AddResult {
   plannedFileCount?: number;
   error?: string;
 }
-
-const ADD_PACKAGE_JSON_PATHS = [
-  "package.json",
-  "apps/server/package.json",
-  "apps/web/package.json",
-  "apps/native/package.json",
-  "apps/desktop/package.json",
-  "apps/docs/package.json",
-  "apps/api/package.json",
-  "packages/db/package.json",
-  "packages/auth/package.json",
-  "packages/backend/package.json",
-  "packages/config/package.json",
-  "packages/env/package.json",
-  "packages/infra/package.json",
-  "packages/ui/package.json",
-];
-
-const ADD_TEXT_FILE_PATHS = ["apps/web/vite.config.ts", "lefthook.yml"];
-const ADD_ENV_FILE_PATHS = [
-  ".env",
-  "apps/web/.env",
-  "apps/server/.env",
-  "apps/native/.env",
-  "packages/backend/.env.local",
-  "packages/infra/.env",
-];
 
 const HOOK_ADDONS = ["husky", "lefthook"] as const satisfies readonly Addons[];
 const HOOK_LINTER_ADDONS = ["biome", "oxlint", "vite-plus"] as const satisfies readonly Addons[];
@@ -195,8 +169,8 @@ async function cleanupRemovedLinters(projectDir: string, removedAddons: Addons[]
   }
 }
 
-function updateViteConfigImportsForVitePlus(vfs: VirtualFileSystem): void {
-  const viteConfigPaths = ["apps/web/vite.config.ts"];
+function updateViteConfigImportsForVitePlus(vfs: VirtualFileSystem, webPath: string): void {
+  const viteConfigPaths = [`${webPath}/vite.config.ts`];
 
   for (const viteConfigPath of viteConfigPaths) {
     const content = vfs.readFile(viteConfigPath);
@@ -272,13 +246,23 @@ async function addHandlerInternal(
     intro(cliColors.signal("Add addons to your kubojs project"));
   }
 
-  // Detect existing project configuration
-  const existingConfig = await detectProjectConfig(projectDir);
+  const detectResult = await detectProjectConfig(projectDir);
+
+  if (detectResult.isErr()) {
+    return Result.err(
+      new CLIError({
+        message: detectResult.error.message,
+        cause: detectResult.error,
+      }),
+    );
+  }
+
+  const existingConfig = detectResult.value;
 
   if (!existingConfig) {
     return Result.err(
       new CLIError({
-        message: `No kubojs project found in ${projectDir}. Make sure kubojs.jsonrc exists.`,
+        message: `No kubojs project found in ${projectDir}. Make sure kubo.config.ts exists.`,
       }),
     );
   }
@@ -362,10 +346,28 @@ async function addHandlerInternal(
   }
 
   const mergedAddonOptions = mergeAddonOptions(existingConfig.addonOptions, input.addonOptions);
+  const layout = existingConfig.layout ?? { preset: "standard" as const };
+
+  const layoutResult = resolveLayout(layout, projectDir, {
+    backend: existingConfig.backend,
+    addonsToAdd,
+  });
+
+  if (layoutResult.isErr()) {
+    return Result.err(
+      new CLIError({
+        message: layoutResult.error.message,
+        cause: layoutResult.error,
+      }),
+    );
+  }
+
   const config: ProjectConfig = {
     projectName: existingConfig.projectName,
     projectDir,
     relativePath: ".",
+    layout,
+    architecture: existingConfig.architecture,
     addonOptions: mergedAddonOptions,
     database: existingConfig.database,
     orm: existingConfig.orm,
@@ -377,7 +379,7 @@ async function addHandlerInternal(
     auth: existingConfig.auth,
     payments: existingConfig.payments,
     observability: existingConfig.observability,
-    communication: existingConfig.communication ?? "none",
+    communication: normalizeCommunication(existingConfig.communication ?? []),
     testing: updatedTesting,
     git: false,
     packageManager: input.packageManager || existingConfig.packageManager,
@@ -398,41 +400,14 @@ async function addHandlerInternal(
 
   const vfs = new VirtualFileSystem();
 
-  // Pre-load existing files into VFS so addon processors can modify them.
-  for (const pkgPath of ADD_PACKAGE_JSON_PATHS) {
-    const fullPath = path.join(projectDir, pkgPath);
-    if (await fs.pathExists(fullPath)) {
-      const content = await fs.readFile(fullPath, "utf-8");
-      vfs.writeFile(pkgPath, content);
-    }
-  }
-  for (const filePath of ADD_TEXT_FILE_PATHS) {
-    const fullPath = path.join(projectDir, filePath);
-    if (await fs.pathExists(fullPath)) {
-      const content = await fs.readFile(fullPath, "utf-8");
-      vfs.writeFile(filePath, content);
-    }
-  }
-  for (const filePath of ADD_ENV_FILE_PATHS) {
-    const fullPath = path.join(projectDir, filePath);
-    if (await fs.pathExists(fullPath)) {
-      const content = await fs.readFile(fullPath, "utf-8");
-      vfs.writeFile(filePath, content);
-    }
-  }
+  await loadProjectTextFiles(vfs, projectDir);
 
-  await processAddonTemplates(vfs, EMBEDDED_TEMPLATES, config);
-
-  processAddonsDeps(vfs, config);
+  await applyAddonCatalog(vfs, EMBEDDED_TEMPLATES, updatedConfig, {
+    templateConfig: config,
+    refreshTaskRunner: addonsToAdd.includes("turborepo"),
+    refreshVitePlus: addonsToAdd.includes("vite-plus"),
+  });
   processEnvVariables(vfs, updatedConfig);
-
-  if (addonsToAdd.includes("turborepo")) {
-    processTurboConfig(vfs, updatedConfig);
-  }
-
-  if (addonsToAdd.includes("vite-plus")) {
-    processVitePlusConfig(vfs, updatedConfig);
-  }
 
   const hasTaskRunner = updatedAddons.some((addon) =>
     (TASK_RUNNER_ADDONS as readonly Addons[]).includes(addon),
@@ -443,7 +418,7 @@ async function addHandlerInternal(
   }
 
   if (updatedAddons.includes("vite-plus")) {
-    updateViteConfigImportsForVitePlus(vfs);
+    updateViteConfigImportsForVitePlus(vfs, getWebAppPath(updatedConfig));
   }
 
   if (shouldRefreshLefthook(addonsToAdd, updatedAddons)) {
@@ -451,9 +426,10 @@ async function addHandlerInternal(
   }
 
   // Write VFS to disk
+  const changedFiles = new Set(vfs.getChangedFiles());
   const tree = {
     root: vfs.toTree(""),
-    fileCount: vfs.getFileCount(),
+    fileCount: changedFiles.size,
     directoryCount: vfs.getDirectoryCount(),
     config: updatedConfig,
   };
@@ -461,7 +437,7 @@ async function addHandlerInternal(
   if (input.dryRun) {
     if (!isSilent()) {
       log.success(pc.green("Dry run validation passed. No addon files were written."));
-      log.info(pc.dim(`Planned addon files: ${vfs.getFileCount()}`));
+      log.info(pc.dim(`Planned addon files: ${changedFiles.size}`));
       outro(cliColors.signal("Dry run complete."));
     }
 
@@ -474,7 +450,9 @@ async function addHandlerInternal(
     });
   }
 
-  const writeResult = await writeTree(tree, projectDir);
+  const writeResult = await writeSelected(tree, projectDir, (filePath) =>
+    changedFiles.has(filePath),
+  );
 
   if (writeResult.isErr()) {
     return Result.err(
@@ -484,8 +462,8 @@ async function addHandlerInternal(
     );
   }
 
-  if (vfs.getFileCount() > 0 && !isSilent()) {
-    log.info(pc.dim(`Wrote ${vfs.getFileCount()} addon files`));
+  if (changedFiles.size > 0 && !isSilent()) {
+    log.info(pc.dim(`Wrote ${changedFiles.size} addon files`));
   }
 
   // Drop previous exclusive linter files/deps before installing the replacement.
@@ -519,12 +497,21 @@ async function addHandlerInternal(
   });
   if (testingSetupResult.isErr()) return Result.err(testingSetupResult.error);
 
-  // Update kubojs.jsonrc with final exclusive addon list (preserves JSONC comments)
-  await updateKubojsConfig(projectDir, {
+  const configUpdateResult = await updateProjectKuboConfig(projectDir, {
     addons: updatedAddons,
     addonOptions: updatedConfig.addonOptions,
     testing: updatedTesting,
+    layout,
   });
+
+  if (configUpdateResult.isErr()) {
+    return Result.err(
+      new CLIError({
+        message: configUpdateResult.error.message,
+        cause: configUpdateResult.error,
+      }),
+    );
+  }
 
   // Install dependencies if requested
   if (input.install) {

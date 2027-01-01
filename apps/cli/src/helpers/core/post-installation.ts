@@ -11,10 +11,12 @@ import type {
   ServerDeploy,
   WebDeploy,
 } from "../../types";
-import { desktopWebFrontends, getWebPort } from "../../types";
+import { isDesktopWebFrontend, getWebPort } from "../../types";
 import { cliColors } from "../../utils/cli-colors";
+import { normalizeCommunication } from "../../utils/config-processing";
 import { getDockerStatus } from "../../utils/docker-utils";
 import { cliConsola } from "../../utils/terminal-output";
+import { relocateLayoutPaths } from "@kubojs/template-generator";
 
 const pc = { ...basePc, cyan: cliColors.signal };
 
@@ -57,9 +59,9 @@ export async function displayPostInstallInstructions(
     dbSetup,
     webDeploy,
     serverDeploy,
-    observability,
-    communication,
+    communication: rawCommunication,
   } = config;
+  const communication = normalizeCommunication(rawCommunication ?? []);
 
   const isConvex = backend === "convex";
   const isBackendSelf = backend === "self";
@@ -121,14 +123,16 @@ export async function displayPostInstallInstructions(
     serverDeploy,
     backend,
   );
-  const getMonitorInstructions = observability.includes("getmonitor")
-    ? getGetMonitorInstructions()
+  const millionSendInstructions = communication.includes("millionsend")
+    ? getMillionSendInstructions(backend)
     : "";
-  const resendInstructions = communication === "resend" ? getResendInstructions() : "";
-  const notifiqueInstructions = communication === "notifique" ? getNotifiqueInstructions() : "";
-  const araraInstructions = communication === "arara" ? getAraraInstructions(backend) : "";
+  const resendInstructions = communication.includes("resend") ? getResendInstructions() : "";
+  const notifiqueInstructions = communication.includes("notifique")
+    ? getNotifiqueInstructions()
+    : "";
+  const araraInstructions = communication.includes("arara") ? getAraraInstructions(backend) : "";
 
-  const hasWeb = frontend?.some((f) => (desktopWebFrontends as readonly string[]).includes(f));
+  const hasWeb = frontend?.some(isDesktopWebFrontend);
   const hasNative =
     frontend?.includes("native-bare") ||
     frontend?.includes("native-uniwind") ||
@@ -229,7 +233,7 @@ export async function displayPostInstallInstructions(
   if (playwrightInstructions) output += `\n${playwrightInstructions.trim()}\n`;
   if (clerkInstructions) output += `\n${clerkInstructions.trim()}\n`;
   if (betterAuthConvexInstructions) output += `\n${betterAuthConvexInstructions.trim()}\n`;
-  if (getMonitorInstructions) output += `\n${getMonitorInstructions.trim()}\n`;
+  if (millionSendInstructions) output += `\n${millionSendInstructions.trim()}\n`;
   if (resendInstructions) output += `\n${resendInstructions.trim()}\n`;
   if (notifiqueInstructions) output += `\n${notifiqueInstructions.trim()}\n`;
   if (araraInstructions) output += `\n${araraInstructions.trim()}\n`;
@@ -242,7 +246,8 @@ export async function displayPostInstallInstructions(
   output += `\n${pc.bold("Like kubojs?")} Please consider giving us a star\n   on GitHub:\n`;
   output += pc.cyan("https://github.com/albuquerquesz/kubo");
 
-  cliConsola.box(output);
+  // Instructions are written for the standard layout; relocate paths to the project layout.
+  cliConsola.box(relocateLayoutPaths(output, config));
 }
 
 function getNativeInstructions(
@@ -462,22 +467,19 @@ function getNoOrmWarning() {
   )} Database selected without an ORM. Features requiring\n   database access (e.g., examples, auth) need manual setup.`;
 }
 
-function getGetMonitorInstructions() {
-  return `${pc.bold("GetMonitor observability:")}\n${pc.cyan(
-    "•",
-  )} Keys are optional on first run — the app starts without them; capture stays idle until configured\n${pc.cyan(
-    "•",
-  )} When ready, set GETMONITOR_API_KEY (public gm_xxx) in the web and/or server .env\n${pc.cyan(
-    "•",
-  )} Ingestion host is fixed (http://ingest.getmonitor.io) — no apiHost env var\n${pc.cyan(
-    "•",
-  )} Optional: set GETMONITOR_AUTH_TOKEN for Next/Nuxt source-map upload on production builds\n${pc.cyan(
-    "•",
-  )} Browser/Node capture is automatic; React trees include GetMonitorErrorBoundary\n${pc.cyan(
-    "•",
-  )} Opt out next time with --disable-observability\n${pc.dim(
-    "   https://github.com/get-monitor/getmonitor-js",
-  )}`;
+function getMillionSendInstructions(backend: Backend) {
+  const envPath =
+    backend === "convex"
+      ? "packages/backend/.env.local (and the Convex deployment environment)"
+      : backend === "self"
+        ? "apps/web/.env"
+        : "apps/server/.env";
+  return `${pc.bold("MillionSend communication:")}
+${pc.cyan("•")} Set MILLIONSEND_API_KEY in ${envPath} before importing the client
+${pc.cyan("•")} Import millionsend / sendEmail from @project/millionsend (server-side only)
+${pc.cyan("•")} Replace MILLIONSEND_FROM_EMAIL with a verified domain sender before sending
+${pc.cyan("•")} Cloud is the default; set MILLIONSEND_BASE_URL for self-hosting
+${pc.dim("   https://github.com/MillionSend/millionsend-node")}`;
 }
 
 function getResendInstructions() {

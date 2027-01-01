@@ -70,7 +70,7 @@ export const env = createEnvProxy(resolveEnvValue);
 import { config } from "dotenv";
 import { fileURLToPath } from "node:url";
 
-config({ path: fileURLToPath(new URL("../../../.env", import.meta.url)) });
+config({ path: fileURLToPath(new URL("{{layoutRelative "package:env/src" "root" ".env"}}", import.meta.url)) });
 config();
 
 const runtimeEnv = typeof process === "undefined" ? {} : process.env;
@@ -92,7 +92,7 @@ export const env = new Proxy({} as Env, {
 export { env } from "cloudflare:workers";
 {{else}}
 import { config } from "dotenv";
-import { resolve } from "node:path";
+import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createEnv } from "@t3-oss/env-core";
 import { z } from "zod";
@@ -100,11 +100,11 @@ import { z } from "zod";
 // Load monorepo package env relative to this file (not process.cwd()).
 // Turbo/`bun run` from the workspace root would otherwise miss apps/*/ .env.
 const envFilePath = resolve(
-	fileURLToPath(new URL(".", import.meta.url)),
+	dirname(fileURLToPath(import.meta.url)),
 {{#if (eq backend "self")}}
-	"../../../apps/web/.env",
+	"{{layoutRelative "package:env/src" "app:web" ".env"}}",
 {{else}}
-	"../../../apps/server/.env",
+	"{{layoutRelative "package:env/src" "app:server" ".env"}}",
 {{/if}}
 );
 config({ path: envFilePath });
@@ -176,15 +176,18 @@ export const env = createEnv({
 {{/if}}
 		CORS_ORIGIN: z.url(),
 		NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
-{{#if (includes observability "getmonitor")}}
-		GETMONITOR_API_KEY: z.string().min(1).optional(),
-	{{/if}}
-	{{#if (eq communication "resend")}}
+	{{#if (includes communication "millionsend")}}
+    MILLIONSEND_API_KEY: z.string().min(1),
+    MILLIONSEND_BASE_URL: z.url().default("https://api.millionsend.com"),
+    // Placeholder only; replace with a verified sender before sending.
+    MILLIONSEND_FROM_EMAIL: z.string().min(1).default("Acme <noreply@example.com>"),
+  {{/if}}
+	{{#if (includes communication "resend")}}
 		RESEND_API_KEY: z.string().min(1).optional(),
 		// Test-only default; replace with a verified domain sender for production.
 		RESEND_FROM_EMAIL: z.string().min(1).default("Acme <onboarding@resend.dev>"),
 	{{/if}}
-	{{#if (eq communication "notifique")}}
+	{{#if (includes communication "notifique")}}
 		NOTIFIQUE_API_KEY: z.string().min(1),
 		NOTIFIQUE_WHATSAPP_INSTANCE_ID: z.string().min(1).optional(),
 		NOTIFIQUE_FROM_EMAIL: z.string().min(1).default("Acme <noreply@example.com>"),

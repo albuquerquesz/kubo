@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 
 import { buttonVariants } from "@/components/ui/button";
-import { formatMessage, useDictionary } from "@/i18n";
+import { formatMessage } from "@/i18n/format-message";
+import { useDictionary } from "@/i18n/locale-document";
 import { fireCtaConfetti } from "@/lib/motion/cta-confetti";
 import { cn } from "@/lib/utils";
 
@@ -11,8 +12,12 @@ const DEFAULT_COMMAND = "bun create kubojs@latest";
 
 type CopyInstallCommandButtonProps = {
   command?: string;
+  /** `secondary` é a mesma geometria com menos peso, para um comando que não é a ação principal da página. */
+  variant?: "cta" | "secondary";
   className?: string;
   compact?: boolean;
+  /** Desliga o botão: o clique não copia nada. O comando continua visível. */
+  disabled?: boolean;
   /**
    * Fire the shared CTA confetti burst after a successful copy.
    * Default false so secondary / quiet placements stay calm.
@@ -24,12 +29,14 @@ type CopyInstallCommandButtonProps = {
 
 export default function CopyInstallCommandButton({
   command = DEFAULT_COMMAND,
+  variant = "cta",
   className,
   compact = false,
+  disabled = false,
   confetti = false,
   onCopied,
 }: CopyInstallCommandButtonProps) {
-  const t = useDictionary();
+  const t = useDictionary().copyCommand;
   const [copied, setCopied] = useState(false);
   const resetTimerRef = useRef<number | null>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -47,6 +54,7 @@ export default function CopyInstallCommandButton({
   }, []);
 
   const copyCommand = async () => {
+    if (disabled) return;
     try {
       await navigator.clipboard.writeText(command);
       setCopied(true);
@@ -75,17 +83,20 @@ export default function CopyInstallCommandButton({
       ref={buttonRef}
       type="button"
       onClick={copyCommand}
+      disabled={disabled}
       className={cn(
-        buttonVariants({ variant: "cta", size: "xl" }),
+        buttonVariants({ variant, size: "xl" }),
         compact && "h-12 gap-2 px-4 text-sm sm:px-4",
         "relative no-underline",
         className,
       )}
-      aria-label={copied ? t.hero.copiedAria : formatMessage(t.hero.copyAria, { command })}
-      title={copied ? t.hero.copiedTitle : t.hero.copyTitle}
+      aria-label={
+        disabled ? t.disabledAria : copied ? t.copied : formatMessage(t.aria, { command })
+      }
+      title={disabled ? t.disabledTitle : copied ? t.copiedTitle : t.title}
     >
       <span className="sr-only" aria-live="polite">
-        {copied ? t.hero.copiedSr : t.hero.copySr}
+        {copied ? t.copied : t.label}
       </span>
       <code
         className={cn(

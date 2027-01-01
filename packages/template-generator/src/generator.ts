@@ -1,9 +1,16 @@
-import { normalizePayments, type ProjectConfig } from "@kubojs/types";
+import { normalizeCommunication, normalizeObservability, normalizePayments } from "@kubojs/types";
 import { Result } from "better-result";
 
+import { applyAddonCatalog } from "./addon-application";
+import { processArchitecture } from "./architecture";
 import { VirtualFileSystem } from "./core/virtual-fs";
-import { writeKubojsConfigToVfs } from "./kubojs-config";
-import { processCatalogs, processPackageConfigs, processVercelConfig } from "./post-process";
+import { writeKuboConfigToVfs } from "./kubo-config";
+import {
+  processCatalogs,
+  processPackageConfigs,
+  processRailwayConfig,
+  processVercelConfig,
+} from "./post-process";
 import {
   processDependencies,
   processReadme,
@@ -26,7 +33,7 @@ import {
   processAuthTemplates,
   processPaymentsTemplates,
   processCommunicationTemplates,
-  processAddonTemplates,
+  processObservabilityTemplates,
   processExampleTemplates,
   processTestingTemplates,
   processExtrasTemplates,
@@ -34,7 +41,6 @@ import {
 } from "./template-handlers";
 import type { GeneratorOptions, VirtualFileTree } from "./types";
 import { GeneratorError } from "./types";
-import { generateReproducibleCommand } from "./utils/reproducible-command";
 
 export type { TemplateData };
 
@@ -60,6 +66,7 @@ export async function generate(
         ...options.config,
         payments: normalizePayments(options.config.payments),
         observability: normalizeObservability(options.config.observability),
+        communication: normalizeCommunication(options.config.communication ?? []),
       };
       const { templates } = options;
 
@@ -83,11 +90,13 @@ export async function generate(
       await processAuthTemplates(vfs, templates, config);
       await processPaymentsTemplates(vfs, templates, config);
       await processCommunicationTemplates(vfs, templates, config);
-      await processAddonTemplates(vfs, templates, config);
+      processObservabilityTemplates(vfs, templates, config);
+      await applyAddonCatalog(vfs, templates, config);
       await processExampleTemplates(vfs, templates, config);
       await processTestingTemplates(vfs, templates, config);
       await processExtrasTemplates(vfs, templates, config);
       await processDeployTemplates(vfs, templates, config);
+      processArchitecture(vfs, config);
 
       processPackageConfigs(vfs, config);
       processDependencies(vfs, config);
@@ -97,12 +106,12 @@ export async function generate(
       processAlchemyPlugins(vfs, config);
       processPwaPlugins(vfs, config);
       processCatalogs(vfs, config);
+      processRailwayConfig(vfs, config);
       processVercelConfig(vfs, config);
       processReadme(vfs, config);
 
       if (options.version) {
-        const reproducibleCommand = generateReproducibleCommand(config);
-        writeKubojsConfigToVfs(vfs, config, options.version, reproducibleCommand);
+        writeKuboConfigToVfs(vfs, config, options.version);
       }
 
       const tree: VirtualFileTree = {
@@ -125,17 +134,4 @@ export async function generate(
       });
     },
   });
-}
-
-function normalizeObservability(value: unknown): ProjectConfig["observability"] {
-  if (value === "none" || value === undefined) return [];
-  const values = Array.isArray(value) ? value : [value];
-  return [
-    ...new Set(
-      values.filter(
-        (item): item is ProjectConfig["observability"][number] =>
-          item === "getmonitor" || item === "himetrica",
-      ),
-    ),
-  ];
 }

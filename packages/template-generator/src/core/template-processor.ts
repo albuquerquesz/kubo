@@ -1,18 +1,38 @@
-import { getStripePublicEnvKey, getWebPort, type ProjectConfig } from "@kubojs/types";
+import {
+  getLayoutPackageScope,
+  getPublicEnvKey,
+  getStripePublicEnvKey,
+  getWebPort,
+  hasReactFrontend,
+  type ProjectConfig,
+} from "@kubojs/types";
 import Handlebars from "handlebars";
 import isBinaryPath from "is-binary-path";
 
+import { registerLayoutHelpers } from "./layout-helpers";
+
+registerLayoutHelpers(Handlebars);
 Handlebars.registerHelper("eq", (a, b) => a === b);
 Handlebars.registerHelper("ne", (a, b) => a !== b);
 Handlebars.registerHelper("and", (...args) => args.slice(0, -1).every(Boolean));
 Handlebars.registerHelper("or", (...args) => args.slice(0, -1).some(Boolean));
 Handlebars.registerHelper("not", (a) => !a);
-Handlebars.registerHelper("includes", (arr, val) => Array.isArray(arr) && arr.includes(val));
+Handlebars.registerHelper("includes", (arr, val) => {
+  if (Array.isArray(arr)) return arr.includes(val);
+  if (typeof arr === "string") return arr === val;
+  return false;
+});
 Handlebars.registerHelper("webPort", (frontend) => {
   return getWebPort(Array.isArray(frontend) ? frontend : []);
 });
 Handlebars.registerHelper("stripePublicEnvKey", (frontend) => {
   return getStripePublicEnvKey(Array.isArray(frontend) ? frontend : []);
+});
+Handlebars.registerHelper("publicEnvKey", (frontend, suffix) => {
+  return getPublicEnvKey(Array.isArray(frontend) ? frontend : [], String(suffix));
+});
+Handlebars.registerHelper("hasReactFrontend", (frontend) => {
+  return hasReactFrontend(Array.isArray(frontend) ? frontend : []);
 });
 
 // Shared across every web client template (oRPC/tRPC/better-auth) so the
@@ -46,8 +66,10 @@ const getServerUrlSource = `function getServerUrl(url: string) {
 Handlebars.registerPartial("getServerUrl", getServerUrlSource);
 Handlebars.registerPartial("getServerUrlSpaces", getServerUrlSource.replaceAll("\t", "  "));
 
+/** `{{packageScope}}` in templates: `layout.scope`, or `@<projectName>` by default. */
 export function processTemplateString(content: string, context: ProjectConfig): string {
-  return Handlebars.compile(content)(context);
+  const packageScope = getLayoutPackageScope(context.layout, context.projectName);
+  return Handlebars.compile(content)({ ...context, packageScope });
 }
 
 export function isBinaryFile(filePath: string): boolean {

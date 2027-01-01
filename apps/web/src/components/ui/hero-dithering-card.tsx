@@ -1,12 +1,15 @@
 "use client";
 
-import { Star } from "lucide-react";
+import { Sparkles, Star } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { KuboMarkMotion, type KuboMarkMotionHandle } from "@/components/brand/kubo-mark-motion";
+import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
-import { formatMessage, useDictionary } from "@/i18n";
+import { useWebGLTelemetry } from "@/components/webgl-telemetry";
+import { formatMessage } from "@/i18n/format-message";
+import { useDictionary } from "@/i18n/locale-document";
 import { DEFAULT_PACKAGE_MANAGER, getCreateCommand } from "@/lib/create-commands";
 import { fireCtaConfetti } from "@/lib/motion/cta-confetti";
 import { onReducedMotionChange, prefersReducedMotion } from "@/lib/motion/reduced-motion";
@@ -73,6 +76,7 @@ function HeroDitherShader({
   onReady: () => void;
 }) {
   const hostRef = useRef<HTMLDivElement>(null);
+  useWebGLTelemetry("hero_dithering", hostRef, true);
 
   useEffect(() => {
     const host = hostRef.current;
@@ -107,7 +111,7 @@ function HeroDitherShader({
   }, [onReady]);
 
   return (
-    <div ref={hostRef} className="hero-dither-shader size-full">
+    <div ref={hostRef} className="hero-dither-shader size-full" data-webgl-surface="hero_dithering">
       <Dithering
         colorBack="#00000000"
         colorFront={primary}
@@ -126,8 +130,7 @@ export type CTASectionProps = {
 };
 
 export function CTASection({ className }: CTASectionProps) {
-  const t = useDictionary();
-  const heroTitle = t.hero.titleFull;
+  const { hero, copyCommand: copyText } = useDictionary();
   const [isHovered, setIsHovered] = useState(false);
   const [copied, setCopied] = useState(false);
   const [shaderReady, setShaderReady] = useState(false);
@@ -181,7 +184,7 @@ export function CTASection({ className }: CTASectionProps) {
         killIntro?.();
       };
     },
-    { scope: contentRef, dependencies: [heroTitle] },
+    { scope: contentRef, dependencies: [hero.titleLine1] },
   );
 
   useEffect(() => {
@@ -227,7 +230,7 @@ export function CTASection({ className }: CTASectionProps) {
   return (
     <section
       id="top"
-      aria-label={t.hero.sectionAria}
+      aria-label={hero.sectionAria}
       className={cn(
         "relative -mt-[var(--site-header-height)] flex h-svh min-h-svh w-full flex-col items-center justify-center overflow-hidden bg-background",
         className,
@@ -256,8 +259,12 @@ export function CTASection({ className }: CTASectionProps) {
         className="hero-content relative z-10 mx-auto flex w-full max-w-4xl flex-col items-center px-6 text-center"
         data-hero-intro="pending"
       >
-        <div ref={badgeRef} className="mb-8 flex items-center justify-center" aria-hidden>
-          <KuboMarkMotion ref={markRef} className="h-16 w-auto" />
+        <KuboMarkMotion ref={markRef} className="mb-10 h-16 w-auto" />
+        <div ref={badgeRef} className="mb-2 flex items-center justify-center">
+          <Badge className="bg-yellow-400/15 text-accent">
+            <Sparkles aria-hidden className="text-accent" />
+            <span className="leading-none">{hero.badge}</span>
+          </Badge>
         </div>
 
         <h1
@@ -267,16 +274,16 @@ export function CTASection({ className }: CTASectionProps) {
             "md:text-7xl lg:text-8xl",
           )}
         >
-          {t.hero.titleLine1}
+          {hero.titleLine1}
           <br />
-          <span className="text-foreground/80">{t.hero.titleLine2}</span>
+          <span className="text-foreground/80">{hero.titleLine2}</span>
         </h1>
 
         <p
           ref={bodyRef}
-          className="mb-12 max-w-2xl text-lg leading-relaxed text-muted-foreground md:text-xl"
+          className="mb-10 max-w-2xl text-lg leading-relaxed text-foreground/80 md:text-xl"
         >
-          {t.hero.body}
+          {hero.body}
         </p>
 
         <div ref={ctaRef} className="flex max-w-full flex-wrap items-center justify-center gap-3">
@@ -285,11 +292,11 @@ export function CTASection({ className }: CTASectionProps) {
             type="button"
             onClick={copyCommand}
             className={cn(buttonVariants({ variant: "cta", size: "xl" }), "relative")}
-            aria-label={copied ? t.hero.copiedAria : formatMessage(t.hero.copyAria, { command })}
-            title={copied ? t.hero.copiedTitle : t.hero.copyTitle}
+            aria-label={copied ? copyText.copied : formatMessage(copyText.aria, { command })}
+            title={copied ? copyText.copiedTitle : copyText.title}
           >
             <span className="sr-only" aria-live="polite">
-              {copied ? t.hero.copiedSr : t.hero.copySr}
+              {copied ? copyText.copied : copyText.label}
             </span>
             <code className="max-w-[min(100%,28rem)] truncate font-mono text-sm tracking-[0.04em] sm:text-base">
               {command}
@@ -305,8 +312,8 @@ export function CTASection({ className }: CTASectionProps) {
               "hover:scale-105 hover:bg-background/70 hover:ring-4 hover:ring-foreground/10 active:scale-95",
               "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
             )}
-            aria-label={t.hero.starAria}
-            title={t.hero.starTitle}
+            aria-label={hero.starAria}
+            title={hero.starTitle}
           >
             <Star aria-hidden className="size-6" strokeWidth={1.8} />
           </a>

@@ -24,7 +24,7 @@ function createProjectConfig(overrides: Partial<ProjectConfig> = {}): ProjectCon
     auth: "none",
     payments: "none",
     observability: "none",
-    communication: "none",
+    communication: [],
     git: false,
     packageManager: "bun",
     install: false,
@@ -96,7 +96,7 @@ describe("Addon setup regressions", () => {
     const servers = getRecommendedMcpServers(createProjectConfig(), "project");
     const kubojsServer = servers.find((server) => server.key === "kubojs");
 
-    expect(kubojsServer?.target).toBe("bunx kubojs@latest mcp");
+    expect(kubojsServer?.target).toBe("bunx create-kubojs@latest mcp");
   });
 
   it("preserves explicit empty MCP selections in silent mode", async () => {
@@ -212,7 +212,6 @@ describe("Addon setup regressions", () => {
       JSON.stringify({
         version: "0.0.0-test",
         createdAt: new Date(0).toISOString(),
-        projectName: "test-app",
         database: "sqlite",
         orm: "drizzle",
         backend: "hono",
@@ -220,8 +219,11 @@ describe("Addon setup regressions", () => {
         frontend: ["tanstack-router"],
         addons: ["skills"],
         examples: ["none"],
+        testing: [],
         auth: "none",
-        payments: "none",
+        payments: [],
+        observability: [],
+        communication: [],
         packageManager: "bun",
         dbSetup: "none",
         api: "trpc",

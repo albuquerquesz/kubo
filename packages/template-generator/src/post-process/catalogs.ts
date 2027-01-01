@@ -3,10 +3,16 @@
  * Deduplicates dependencies across packages using pnpm/bun catalogs
  */
 
-import type { ProjectConfig } from "@kubojs/types";
+import {
+  expandLayoutConfig,
+  getLayoutDirGlob,
+  getLayoutPackageScope,
+  type ProjectConfig,
+} from "@kubojs/types";
 import yaml from "yaml";
 
 import type { VirtualFileSystem } from "../core/virtual-fs";
+import { getCatalogPackagePaths } from "../layout-paths";
 
 type PackageJson = {
   name?: string;
@@ -29,23 +35,6 @@ type PackageInfo = {
   devDependencies: Record<string, string>;
 };
 
-const PACKAGE_PATHS = [
-  ".",
-  "apps/server",
-  "apps/web",
-  "apps/native",
-  "apps/desktop",
-  "apps/docs",
-  "apps/api",
-  "packages/db",
-  "packages/auth",
-  "packages/backend",
-  "packages/config",
-  "packages/env",
-  "packages/infra",
-  "packages/ui",
-];
-
 /**
  * Process dependency catalogs for pnpm/bun
  */
@@ -54,7 +43,7 @@ export function processCatalogs(vfs: VirtualFileSystem, config: ProjectConfig): 
 
   const packagesInfo: PackageInfo[] = [];
 
-  for (const pkgPath of PACKAGE_PATHS) {
+  for (const pkgPath of getCatalogPackagePaths(config)) {
     const jsonPath = pkgPath === "." ? "package.json" : `${pkgPath}/package.json`;
     const pkgJson = vfs.readJson<PackageJson>(jsonPath);
 
@@ -67,14 +56,17 @@ export function processCatalogs(vfs: VirtualFileSystem, config: ProjectConfig): 
     }
   }
 
-  const catalog = findDuplicateDependencies(packagesInfo, config.projectName);
+  const catalog = findDuplicateDependencies(
+    packagesInfo,
+    `${getLayoutPackageScope(config.layout, config.projectName)}/`,
+  );
 
   if (Object.keys(catalog).length === 0) return;
 
   if (config.packageManager === "bun") {
     setupBunCatalogs(vfs, catalog);
   } else if (config.packageManager === "pnpm") {
-    setupPnpmCatalogs(vfs, catalog);
+    setupPnpmCatalogs(vfs, catalog, config);
   }
 
   updatePackageJsonsWithCatalogs(vfs, packagesInfo, catalog);
@@ -82,10 +74,9 @@ export function processCatalogs(vfs: VirtualFileSystem, config: ProjectConfig): 
 
 function findDuplicateDependencies(
   packagesInfo: PackageInfo[],
-  projectName: string,
+  projectScope: string,
 ): Record<string, string> {
   const depCount = new Map<string, CatalogEntry>();
-  const projectScope = `@${projectName}/`;
 
   for (const pkg of packagesInfo) {
     const allDeps = { ...pkg.dependencies, ...pkg.devDependencies };
@@ -146,13 +137,18 @@ function setupBunCatalogs(vfs: VirtualFileSystem, catalog: Record<string, string
   vfs.writeJson("package.json", pkgJson);
 }
 
-function setupPnpmCatalogs(vfs: VirtualFileSystem, catalog: Record<string, string>): void {
+function setupPnpmCatalogs(
+  vfs: VirtualFileSystem,
+  catalog: Record<string, string>,
+  config: ProjectConfig,
+): void {
   let content = vfs.readFile("pnpm-workspace.yaml");
 
   if (!content) {
+    const { dirs } = expandLayoutConfig(config.layout);
     content = `packages:
-  - "apps/*"
-  - "packages/*"
+  - "${getLayoutDirGlob(dirs.apps)}"
+  - "${getLayoutDirGlob(dirs.packages)}"
 `;
     vfs.writeFile("pnpm-workspace.yaml", content);
   }

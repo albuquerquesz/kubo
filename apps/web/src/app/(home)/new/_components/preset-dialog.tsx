@@ -43,7 +43,12 @@ export function PresetDialog({ onApplyPreset }: PresetDialogProps) {
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger
         render={
-          <Button type="button" variant="secondary" size="default" className="w-full font-mono" />
+          <Button
+            type="button"
+            variant="secondary"
+            size="default"
+            className="w-full bg-muted font-mono hover:bg-input hover:ring-muted/40"
+          />
         }
       >
         <Zap data-icon="inline-start" className="h-3 w-3" />
@@ -101,6 +106,13 @@ export function PresetDialog({ onApplyPreset }: PresetDialogProps) {
                   )}
                 >
                   <h3 className="font-medium text-foreground text-base">{preset.name}</h3>
+                  {preset.id === "mern" ? (
+                    <p className="text-amber-700 text-xs dark:text-amber-400">
+                      Este atalho ainda não passa no smoke. Com --yes a CLI para no setup do MongoDB
+                      Atlas, e o typecheck encontra dois pacotes mongodb. Dá para montar as mesmas
+                      peças sem este card.
+                    </p>
+                  ) : null}
                   <ul
                     className="flex flex-wrap gap-1.5"
                     aria-label={`Tecnologias de ${preset.name}`}

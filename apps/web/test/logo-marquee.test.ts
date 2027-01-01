@@ -47,8 +47,8 @@ describe("logo marquee metrics", () => {
     expect(logoMarqueeMetrics(LOGO_MARQUEE_BREAKPOINT_PX)).toEqual(LOGO_MARQUEE_DESKTOP);
   });
 
-  test("five BR integration cells", () => {
-    expect(LOGO_MARQUEE_CELL_COUNT).toBe(5);
+  test("eight BR integration cells", () => {
+    expect(LOGO_MARQUEE_CELL_COUNT).toBe(8);
   });
 
   test("click slop is 6px", () => {
@@ -113,8 +113,8 @@ describe("normalizeMarqueeOffset", () => {
 
 describe("shipped markup + assets", () => {
   test("home page mounts LogoMarquee after hero", () => {
-    const page = readFileSync(join(webRoot, "src/app/(home)/page.tsx"), "utf8");
-    expect(page).toContain('import LogoMarquee from "./_components/logo-marquee"');
+    const page = readFileSync(join(webRoot, "src/app/(home)/_components/home-page.tsx"), "utf8");
+    expect(page).toContain('import LogoMarquee from "./logo-marquee"');
     expect(page).toMatch(/<HeroSection \/>\s*<LogoMarquee \/>/);
   });
 
@@ -135,6 +135,14 @@ describe("shipped markup + assets", () => {
     expect(src).toContain("https://www.himetrica.com/himetrica.png");
     expect(src).toContain('href: "https://notifique.dev"');
     expect(src).toContain("https://notifique.dev/logo-notifique.png");
+    expect(src).toContain('href: "https://resend.com"');
+    expect(src).toContain("/integrations/resend.svg");
+    expect(src).toContain("MillionSend");
+    expect(src).toContain('href: "https://millionsend.com"');
+    expect(src).toContain("/integrations/millionsend.svg");
+    expect(src).toContain("AraraHQ");
+    expect(src).toContain('href: "https://ararahq.com"');
+    expect(src).toContain("/integrations/arara.svg");
     expect(src).toContain("LOGO_MARQUEE_AUTOPLAY_PX_PER_SEC");
     expect(src).toContain("requestAnimationFrame");
     expect(src).toContain("prefersReducedMotion");
@@ -144,6 +152,10 @@ describe("shipped markup + assets", () => {
     const dir = join(webRoot, "public/integrations");
     expect(readFileSync(join(dir, "abacatepay.svg"), "utf8").length).toBeGreaterThan(100);
     expect(readFileSync(join(dir, "getmonitor.svg"), "utf8").length).toBeGreaterThan(50);
+    expect(readFileSync(join(dir, "arara.svg"), "utf8").length).toBeGreaterThan(50);
+    expect(readFileSync(join(dir, "millionsend.svg"), "utf8").length).toBeGreaterThan(50);
+    expect(readFileSync(join(dir, "resend.svg"), "utf8").length).toBeGreaterThan(50);
+    expect(readFileSync(join(dir, "resend.svg"), "utf8")).not.toContain('fill="#000');
     // PNG is binary — just ensure readable non-empty
     expect(readFileSync(join(dir, "guaracloud.png")).byteLength).toBeGreaterThan(100);
   });

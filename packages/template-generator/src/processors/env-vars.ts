@@ -7,6 +7,7 @@ import {
 } from "@kubojs/types";
 
 import type { VirtualFileSystem } from "../core/virtual-fs";
+import { appDir, appFile, pkgDir } from "../layout-paths";
 
 export interface EnvVariable {
   key: string;
@@ -21,6 +22,31 @@ type AddEnvVariablesOptions = {
 
 const CONVEX_URL_PLACEHOLDER = "https://example.convex.cloud";
 const CONVEX_SITE_URL_PLACEHOLDER = "https://example.convex.site";
+
+function buildMillionSendVars(communication: ProjectConfig["communication"]): EnvVariable[] {
+  if (!communication.includes("millionsend")) return [];
+
+  return [
+    {
+      key: "MILLIONSEND_API_KEY",
+      value: "",
+      condition: true,
+      comment: "MillionSend API key (ms_...) — required before importing the client",
+    },
+    {
+      key: "MILLIONSEND_BASE_URL",
+      value: "https://api.millionsend.com",
+      condition: true,
+      comment: "Optional API origin — replace for self-hosting",
+    },
+    {
+      key: "MILLIONSEND_FROM_EMAIL",
+      value: "Acme <noreply@example.com>",
+      condition: true,
+      comment: "Replace this placeholder with a verified domain sender before sending",
+    },
+  ];
+}
 
 function buildS3StorageVars(addons: ProjectConfig["addons"]): EnvVariable[] {
   if (!addons.includes("s3-storage")) return [];
@@ -74,13 +100,13 @@ function generateRandomString(length: number, charset: string) {
       }
     }
     return result;
-  } else {
-    // Fallback for environments without crypto
-    for (let i = 0; i < length; i++) {
-      result += charset[Math.floor(Math.random() * charset.length)];
-    }
-    return result;
   }
+
+  // Fallback for environments without crypto
+  for (let i = 0; i < length; i++) {
+    result += charset[Math.floor(Math.random() * charset.length)];
+  }
+  return result;
 }
 
 function generateAuthSecret() {
@@ -241,24 +267,6 @@ function buildClientVars(
     }
   }
 
-  if (observability.includes("getmonitor")) {
-    const getMonitorKey = getPublicEnvKey(frontend, "GETMONITOR_API_KEY");
-    vars.push({
-      key: getMonitorKey,
-      value: "",
-      condition: true,
-      comment: "GetMonitor public project key (gm_xxx)",
-    });
-    if (hasNextJs || frontend.includes("nuxt")) {
-      vars.push({
-        key: "GETMONITOR_AUTH_TOKEN",
-        value: "",
-        condition: true,
-        comment: "GetMonitor source-map upload token (server/build only — never expose publicly)",
-      });
-    }
-  }
-
   if (observability.includes("himetrica")) {
     const himetricaKey = getPublicEnvKey(frontend, "HIMETRICA_API_KEY");
     vars.push({
@@ -340,9 +348,9 @@ function buildConvexBackendVars(
   const defaultSiteUrl =
     hasNative && !hasWeb ? "http://localhost:8081" : `http://localhost:${getWebPort(frontend)}`;
 
-  const vars: EnvVariable[] = [];
+  const vars: EnvVariable[] = buildMillionSendVars(communication);
 
-  if (communication === "arara") {
+  if (communication.includes("arara")) {
     vars.push({
       key: "ARARA_API_KEY",
       value: "",
@@ -453,7 +461,6 @@ function buildServerVars(
   serverDeploy: ProjectConfig["serverDeploy"],
   payments: ProjectConfig["payments"],
   examples: ProjectConfig["examples"],
-  observability: ProjectConfig["observability"],
   communication: ProjectConfig["communication"],
   addons: ProjectConfig["addons"],
 ): EnvVariable[] {
@@ -544,46 +551,41 @@ function buildServerVars(
       value: "",
       condition: examples?.includes("ai") || false,
     },
-    {
-      key: "GETMONITOR_API_KEY",
-      value: "",
-      condition: observability.includes("getmonitor"),
-      comment: "GetMonitor public project key (gm_xxx)",
-    },
+    ...buildMillionSendVars(communication),
     {
       key: "RESEND_API_KEY",
       value: "",
-      condition: communication === "resend",
+      condition: communication.includes("resend"),
       comment: "Resend API key (re_xxx) — optional until you send email",
     },
     {
       key: "RESEND_FROM_EMAIL",
       value: "Acme <onboarding@resend.dev>",
-      condition: communication === "resend",
+      condition: communication.includes("resend"),
       comment: "Default From address (test domain until you verify your own)",
     },
     {
       key: "NOTIFIQUE_API_KEY",
       value: "",
-      condition: communication === "notifique",
+      condition: communication.includes("notifique"),
       comment: "Notifique API key (sk_live_… or sk_test_…) — required by packages/env schema",
     },
     {
       key: "NOTIFIQUE_WHATSAPP_INSTANCE_ID",
       value: "",
-      condition: communication === "notifique",
+      condition: communication.includes("notifique"),
       comment: "Optional WhatsApp instance id — pass to sendWhatsAppText({ instanceId })",
     },
     {
       key: "NOTIFIQUE_FROM_EMAIL",
       value: "Acme <noreply@example.com>",
-      condition: communication === "notifique",
+      condition: communication.includes("notifique"),
       comment: "Default From (replace with a VERIFIED domain sender)",
     },
     {
       key: "ARARA_API_KEY",
       value: "",
-      condition: communication === "arara",
+      condition: communication.includes("arara"),
       comment: "AraraHQ API key — used only by server-side Node SDK code",
     },
     {
@@ -668,7 +670,7 @@ export function processEnvVariables(vfs: VirtualFileSystem, config: ProjectConfi
   const hasWebApp = hasWebFrontend(frontend);
 
   if (hasWebApp) {
-    const clientDir = "apps/web";
+    const clientDir = appDir(config, "web");
     if (vfs.directoryExists(clientDir)) {
       const envPath = `${clientDir}/.env`;
       const clientVars = buildClientVars(frontend, backend, auth, observability, payments);
@@ -707,7 +709,7 @@ export function processEnvVariables(vfs: VirtualFileSystem, config: ProjectConfi
   }
 
   if (hasNativeFrontend(frontend)) {
-    const nativeDir = "apps/native";
+    const nativeDir = appDir(config, "native");
     if (vfs.directoryExists(nativeDir)) {
       const envPath = `${nativeDir}/.env`;
       const nativeVars = buildNativeVars(frontend, backend, auth);
@@ -716,7 +718,7 @@ export function processEnvVariables(vfs: VirtualFileSystem, config: ProjectConfi
   }
 
   if (backend === "convex") {
-    const convexBackendDir = "packages/backend";
+    const convexBackendDir = pkgDir(config, "backend");
     if (vfs.directoryExists(convexBackendDir)) {
       const envLocalPath = `${convexBackendDir}/.env.local`;
 
@@ -764,19 +766,18 @@ export function processEnvVariables(vfs: VirtualFileSystem, config: ProjectConfi
     serverDeploy,
     payments,
     examples,
-    observability,
     communication,
     addons,
   );
 
   if (backend === "self") {
-    const webDir = "apps/web";
+    const webDir = appDir(config, "web");
     if (vfs.directoryExists(webDir)) {
       const envPath = `${webDir}/.env`;
       writeEnvFile(vfs, envPath, serverVars);
     }
-  } else if (vfs.directoryExists("apps/server")) {
-    const envPath = "apps/server/.env";
+  } else if (vfs.directoryExists(appDir(config, "server"))) {
+    const envPath = appFile(config, "server", ".env");
     writeEnvFile(vfs, envPath, serverVars);
   }
 
@@ -784,7 +785,7 @@ export function processEnvVariables(vfs: VirtualFileSystem, config: ProjectConfi
   const isIndividualAlchemy = webDeploy === "cloudflare" || serverDeploy === "cloudflare";
 
   if (isUnifiedAlchemy || isIndividualAlchemy) {
-    const infraDir = "packages/infra";
+    const infraDir = pkgDir(config, "infra");
     if (vfs.directoryExists(infraDir)) {
       const envPath = `${infraDir}/.env`;
       const infraAlchemyVars: EnvVariable[] = [

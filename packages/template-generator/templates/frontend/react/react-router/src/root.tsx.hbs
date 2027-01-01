@@ -8,9 +8,12 @@ import {
 } from "react-router";
 import type { Route } from "./+types/root";
 import "./index.css";
+{{#if (includes observability "himetrica")}}
+import "./lib/himetrica";
+{{/if}}
 import Header from "./components/header";
 import { ThemeProvider } from "./components/theme-provider";
-import { Toaster } from "@{{projectName}}/ui/components/sonner";
+import { Toaster } from "{{packageScope}}/ui/components/sonner";
 {{#if (eq auth "clerk")}}
 import { ClerkProvider{{#if (or (eq backend "convex") (ne api "none"))}}, useAuth{{/if}} } from "@clerk/react-router";
 import { clerkMiddleware, rootAuthLoader } from "@clerk/react-router/server";
@@ -22,7 +25,7 @@ import { setClerkAuthTokenGetter } from "@/utils/clerk-auth";
 
 {{#if (eq backend "convex")}}
 import { ConvexReactClient } from "convex/react";
-import { env } from "@{{projectName}}/env/web";
+import { env } from "{{packageScope}}/env/web";
   {{#if (eq auth "clerk")}}
 import { ConvexProviderWithClerk } from "convex/react-clerk";
   {{else if (eq auth "better-auth")}}
@@ -40,6 +43,10 @@ import { queryClient } from "./utils/orpc";
     {{/if}}
     {{#if (eq api "trpc")}}
 import { queryClient } from "./utils/trpc";
+    {{/if}}
+    {{#if (eq api "orval")}}
+import { QueryClient } from "@tanstack/react-query";
+const queryClient = new QueryClient();
     {{/if}}
   {{/unless}}
 {{/if}}
@@ -165,7 +172,7 @@ export default function App({ loaderData }: Route.ComponentProps) {
       {{#unless (eq api "none")}}
       <ClerkApiAuthBridge />
       {{/unless}}
-      {{#if (eq api "orpc")}}
+      {{#if (or (eq api "orpc") (eq api "orval"))}}
       <QueryClientProvider client={queryClient}>
         <ThemeProvider
           attribute="class"
@@ -214,7 +221,7 @@ export default function App({ loaderData }: Route.ComponentProps) {
     </ClerkProvider>
   );
 }
-{{else if (eq api "orpc")}}
+{{else if (or (eq api "orpc") (eq api "orval"))}}
 export default function App() {
   return (
     <QueryClientProvider client={queryClient}>

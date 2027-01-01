@@ -109,6 +109,50 @@ kubojs my-app --yes --directory-conflict overwrite
 kubojs my-app --yes --directory-conflict increment
 ```
 
+### `--architecture <feature|layered|clean>`
+
+Organiza o código da API (`apps/api`) e do app web (`apps/web`): `feature` agrupa por feature, `layered` separa por tipo (routers, services, models) e `clean` usa domain, application, infrastructure e presentation. Sem a flag, a estrutura padrão é mantida. Rotas e arquivos de entrada do framework não mudam de lugar, e os imports são reescritos. Combina com `--yes` e com `--layout`, e fica salva em `kubo.config.ts`. Detalhes em [Arquitetura](/docs/architecture).
+
+```bash
+kubojs my-app --yes --architecture layered
+```
+
+### `--layout <preset|json>`
+
+Define a estrutura de pastas do projeto. Aceita um preset ou um objeto JSON:
+
+- `standard` (padrão): apps em `apps/`, pacotes em `packages/`
+- `libs`: apps em `apps/`, pacotes em `libs/`
+- JSON: preset + pastas de convenção (`dirs`) + exceções por app (`apps`) ou pacote (`packages`)
+
+```bash
+# Packages in libs/
+kubojs my-app --yes --layout libs
+
+# Web app at the project root, everything else in the libs preset
+kubojs my-app --yes --layout '{"preset":"libs","apps":{"web":"web"}}'
+
+# Custom convention dirs
+kubojs my-app --yes --layout '{"dirs":{"apps":"src/apps","packages":"src/packages"}}'
+
+# Pacotes do workspace com escopo próprio: @acme/ui, @acme/env…
+kubojs my-app --yes --layout '{"scope":"@acme"}'
+```
+
+O layout é validado antes de qualquer arquivo ser gravado: caminhos absolutos, `..`, `node_modules`, pastas repetidas, pastas que diferem só por maiúsculas e pastas aninhadas (uma app dentro de outra) são rejeitados. O layout escolhido fica salvo em `kubo.config.ts`, e o `kubo add` passa a respeitá-lo. Os imports entre pacotes usam o nome do pacote (`@meu-app/ui`), então não mudam com o layout. O campo opcional `scope` troca esse prefixo (`"scope": "@acme"` → `@acme/ui`); sem ele, o padrão é `@<nome-do-projeto>`.
+
+IDs de apps: `web`, `server`, `native`, `desktop`, `docs`, `api`. IDs de pacotes: `db`, `auth`, `backend`, `config`, `env`, `infra`, `ui`, `storage`, `api`, `payments`, `email` e os pacotes de integração (ex.: `millionsend`).
+
+### `--layout-code <código>`
+
+Aplica um perfil de layout salvo na sua conta, trocando um código de uso único pelo layout. No momento o site não gera esses códigos (o editor de layout saiu do Stack Builder); use [`--layout`](#--layout-presetjson).
+
+```bash
+kubojs my-app --yes --layout-code ABCD-EFGH-JKMN
+```
+
+O código vale por 10 minutos e funciona uma única vez; gerar outro invalida o anterior. O CLI troca o código pelo layout antes de criar qualquer arquivo (um código inválido, expirado ou já usado não escreve nada), não guarda credenciais e não envia o código para a telemetria. O projeto gerado registra o layout em `kubo.config.ts`, não o código. Não pode ser combinado com `--layout` nem com `--dry-run`.
+
 ### `--disable-analytics / --no-disable-analytics`
 
 Controla se dados de analytics e telemetria são coletados.
@@ -287,6 +331,8 @@ kubojs --auth none
 Provider de pagamentos:
 
 - `none`: Sem integração de pagamentos
+- `abacatepay`: Checkout hospedado e webhooks para pagamentos no Brasil
+- `stripe`: Embedded Checkout e webhook de fulfillment
 
 ## Addons
 
@@ -353,6 +399,8 @@ Configuração de deploy web:
 - `cloudflare`: Deploy em Cloudflare Workers (via Alchemy infrastructure as code)
 - `docker`: Deploy self-hosted com Dockerfile e `docker-compose.yml` na raiz
 - `vercel`: Deploy com Vercel Services e `vercel.json` na raiz
+- `railway`: Deploy na Railway com Railpack; a CLI gera `railway.json` e os scripts `railway:login` e de deploy
+- `guaracloud`: Deploy de containers na Guara Cloud, com um serviço por app
 
 ```bash
 kubojs --web-deploy docker
@@ -381,6 +429,8 @@ Configuração de deploy do server:
 - `cloudflare`: Deploy em Cloudflare Workers (quando o runtime é workers, via Alchemy infrastructure as code)
 - `docker`: Deploy self-hosted com Dockerfile e `docker-compose.yml` na raiz (exige runtime bun ou node)
 - `vercel`: Deploy com Vercel Services (exige runtime bun ou node)
+- `railway`: Deploy na Railway com Railpack; a CLI gera `railway.json` e os scripts `railway:login` e de deploy (exige runtime bun ou node)
+- `guaracloud`: Deploy de containers na Guara Cloud, com um serviço por app (exige runtime bun ou node)
 
 ```bash
 kubojs --server-deploy docker
@@ -452,3 +502,22 @@ kubojs \
   --addons none \
   --examples none
 ```
+
+### `--communication <providers...>`
+
+Seleciona provedores de comunicação: `arara`, `resend`, `notifique` e `millionsend`.
+Use `none` para desativar. Exige backend e permite selecionar vários provedores.
+
+```bash
+kubojs my-app --communication millionsend
+kubojs my-app --communication resend millionsend notifique
+```
+
+MillionSend gera o pacote `@my-app/millionsend`, com o cliente `millionsend` e o
+helper `sendEmail`. Configure `MILLIONSEND_API_KEY` no ambiente do backend antes
+de importar o pacote e substitua `MILLIONSEND_FROM_EMAIL` por um remetente
+verificado. `MILLIONSEND_BASE_URL` usa `https://api.millionsend.com` por padrão;
+para self-hosting, informe a origem da sua API.
+
+O cliente exportado também disponibiliza recebimento e inboxes pelo SDK oficial.
+No Convex, importe o pacote em Actions e configure as variáveis no deployment.

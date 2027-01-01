@@ -28,20 +28,23 @@ kubojs [project-directory] [options]
 - `--package-manager <pm>`: `npm`, `pnpm`, `bun`
 - `--install / --no-install`: Instala dependências após a criação
 - `--git / --no-git`: Inicializa repositório Git
-- `--frontend <types...>`: Frameworks web e/ou native (veja [Opções](/docs/cli/options#frontend))
+- `--frontend <types...>`: Frameworks web e/ou native (veja [Opções](/docs/cli/options#opções-de-frontend))
 - `--backend <framework>`: `hono`, `express`, `fastify`, `elysia`, `convex`, `self`, `none`
 - `--runtime <runtime>`: `bun`, `node`, `workers` (`none` apenas com `--backend convex`, `--backend none` ou `--backend self`)
 - `--database <type>`: `none`, `sqlite`, `postgres`, `mysql`, `mongodb`
 - `--orm <type>`: `none`, `drizzle`, `prisma`, `mongoose`
 - `--api <type>`: `none`, `trpc`, `orpc`
-- `--auth <provider>`: `better-auth`, `clerk`, `none` (veja [Opções](/docs/cli/options#authentication))
-- `--payments <provider>`: `none`
+- `--auth <provider>`: `better-auth`, `clerk`, `none` (veja [Opções](/docs/cli/options#autenticação))
+- `--payments <provider>`: `none`, `abacatepay`, `stripe`
 - `--db-setup <setup>`: `none`, `turso`, `d1`, `neon`, `supabase`, `prisma-postgres`, `planetscale`, `mongodb-atlas`, `docker`
 - `--examples <types...>`: `none`, `todo`, `ai`
-- `--web-deploy <setup>`: `none`, `cloudflare`
-- `--server-deploy <setup>`: `none`, `cloudflare`
+- `--web-deploy <setup>`: `none`, `cloudflare`, `docker`, `vercel`, `railway`, `guaracloud`
+- `--server-deploy <setup>`: `none`, `cloudflare`, `docker`, `vercel`, `railway`, `guaracloud`
 - `--template <type>`: `none`, `mern`, `pern`, `t3`, `uniwind`
 - `--directory-conflict <strategy>`: `merge`, `overwrite`, `increment`, `error`
+- `--architecture <feature|layered|clean>`: Organização do código da API e do web (veja [Arquitetura](/docs/architecture))
+- `--layout <preset|json>`: Estrutura de pastas: `standard`, `libs` ou JSON (veja [Opções](/docs/cli/options#--layout-presetjson))
+- `--layout-code <código>`: Aplica um layout salvo na conta por código de uso único (o site não gera códigos no momento)
 - `--render-title / --no-render-title`: Mostra/oculta o título em ASCII art
 - `--disable-analytics / --no-disable-analytics`: Controla a coleta de analytics
 - `--manual-db`: Pula prompts de setup automático de banco de dados
@@ -133,7 +136,7 @@ Inicia o servidor MCP do kubojs via stdio. É lançado por um cliente MCP (Claud
 kubojs mcp
 ```
 
-Expõe tools para planejar e criar projetos (`bts_plan_project`, `bts_create_project`) e gerenciar addons (`bts_plan_addons`, `bts_add_addons`), além de helpers de schema e orientação. Veja [Fluxos de agente](/docs/cli/agent-workflows#use-it-inside-your-ai-agent) para setup e a lista completa de tools.
+Expõe tools para planejar e criar projetos (`bts_plan_project`, `bts_create_project`) e gerenciar addons (`bts_plan_addons`, `bts_add_addons`), além de helpers de schema e orientação. Veja [Fluxos de agente](/docs/cli/agent-workflows#usar-dentro-do-seu-agente-de-ia) para setup e a lista completa de tools.
 
 ## `docs`
 

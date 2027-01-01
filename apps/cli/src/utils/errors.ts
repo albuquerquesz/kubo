@@ -1,4 +1,5 @@
 import { cancel } from "@clack/prompts";
+import type { CompatibilityIssueCode } from "@kubojs/types";
 import { Result, TaggedError } from "better-result";
 import pc from "picocolors";
 
@@ -29,9 +30,15 @@ export class CLIError extends TaggedError("CLIError")<{
 export class ValidationError extends TaggedError("ValidationError")<{
   field?: string;
   value?: unknown;
+  compatibilityCode?: CompatibilityIssueCode;
   message: string;
 }>() {
-  constructor(args: { field?: string; value?: unknown; message: string }) {
+  constructor(args: {
+    field?: string;
+    value?: unknown;
+    compatibilityCode?: CompatibilityIssueCode;
+    message: string;
+  }) {
     super(args);
   }
 }
@@ -103,6 +110,19 @@ export class AddonSetupError extends TaggedError("AddonSetupError")<{
 }
 
 /**
+ * Invalid kubo.config.ts / kubojs.jsonrc content or failed config module load
+ */
+export class KuboConfigInvalidError extends TaggedError("KuboConfigInvalidError")<{
+  file: string;
+  message: string;
+  cause?: unknown;
+}>() {
+  constructor(args: { file: string; message: string; cause?: unknown }) {
+    super(args);
+  }
+}
+
+/**
  * All possible CLI errors
  */
 export type AppError =
@@ -113,7 +133,8 @@ export type AppError =
   | DirectoryConflictError
   | ProjectCreationError
   | DatabaseSetupError
-  | AddonSetupError;
+  | AddonSetupError
+  | KuboConfigInvalidError;
 
 /**
  * Create an error Result from a message string

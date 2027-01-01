@@ -6,18 +6,10 @@
 #
 # Production auth: npm Trusted Publishing (OIDC) — no NODE_AUTH_TOKEN.
 # Canary auth: same OIDC path, dist-tag oidc-canary only (never latest).
-# Rollback: re-add NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }} on publish steps.
+# No npm token is used by this workflow.
 #
-# Web (apps/web → Vercel project "kubo") deploys on the same
-# chore(release): x.y.z path, after npm publish succeeds.
-# Required secrets/vars (repo Settings → Secrets and variables → Actions):
-#   secrets.VERCEL_TOKEN          — Vercel account token (create / full deploy)
-#   vars.VERCEL_ORG_ID            — team_… (from `vercel link` / project.json)
-#   vars.VERCEL_PROJECT_ID        — prj_… (from `vercel link` / project.json)
-#   vars.VERCEL_PRODUCTION_URL    — optional smoke URL (default https://kubo-gamma.vercel.app)
-#   secrets.DISCORD_BOT_TOKEN     — Discord bot token
-#   vars.DISCORD_GUILD_ID         — Discord server ID
-#   vars.DISCORD_CHANNEL_ID       — release notification channel ID
+# Web (apps/web → Vercel project "kubo") is not deployed here: the Vercel Git
+# integration ships production on every push to main and previews on branches.
 name: Release
 
 on:
@@ -83,7 +75,7 @@ jobs:
       - name: Guard repository.url for OIDC provenance
         run: |
           EXPECTED='git+https://github.com/albuquerquesz/kubo.git'
-          for pkg in apps/cli/package.json packages/types/package.json packages/template-generator/package.json; do
+          for pkg in apps/cli/package.json packages/types/package.json packages/config/package.json packages/template-generator/package.json; do
             url=$(jq -r '.repository.url // empty' "$pkg")
             if [ "$url" != "$EXPECTED" ]; then
               echo "Error: $pkg repository.url is '$url', expected '$EXPECTED'"
@@ -128,6 +120,10 @@ jobs:
           VERSION="${{ steps.version.outputs.version }}"
           cd packages/types
           jq --arg v "$VERSION" '.version = $v' package.json > tmp.json && mv tmp.json package.json
+          cd ../config
+          jq --arg v "$VERSION" --arg dep "$VERSION" \
+            '.version = $v | .dependencies["@kubojs/types"] = $dep' \
+            package.json > tmp.json && mv tmp.json package.json
           cd ../template-generator
           jq --arg v "$VERSION" --arg dep "$VERSION" \
             '.version = $v | .dependencies["@kubojs/types"] = $dep' \
@@ -140,6 +136,7 @@ jobs:
       - name: Build packages
         run: |
           cd packages/types && bun run build
+          cd ../config && bun run build
           cd ../template-generator && bun run build
           cd ../../apps/cli && bun run build
         env:
@@ -156,6 +153,9 @@ jobs:
       # OIDC only — do NOT set NODE_AUTH_TOKEN on canary publish steps
       - name: Publish types (OIDC canary)
         run: cd packages/types && npm publish --access public --provenance --tag oidc-canary
+
+      - name: Publish config (OIDC canary)
+        run: cd packages/config && npm publish --access public --provenance --tag oidc-canary
 
       - name: Publish template-generator (OIDC canary)
         run: cd packages/template-generator && npm publish --access public --provenance --tag oidc-canary
@@ -174,27 +174,10 @@ jobs:
       - name: Post-publish npm view verify
         run: |
           VERSION="${{ steps.version.outputs.version }}"
-          # npm registry can 404 briefly after publish; retry with backoff.
-          wait_for_npm_version() {
-            local pkg="$1"
-            local version="$2"
-            local attempts=12
-            local delay=5
-            local i got
-            for i in $(seq 1 "$attempts"); do
-              got=$(npm view "$pkg@$version" version 2>/dev/null || true)
-              if [ "$got" = "$version" ]; then
-                echo "OK $pkg@$got (attempt $i)"
-                return 0
-              fi
-              echo "Waiting for $pkg@$version (attempt $i/$attempts, got='${got:-missing}')..."
-              sleep "$delay"
-            done
-            echo "Error: expected $pkg@$version after $attempts attempts"
-            return 1
-          }
+          # shellcheck source=scripts/wait-for-npm-version.sh
+          source scripts/wait-for-npm-version.sh
 
-          for pkg in create-kubojs @kubojs/cli @kubojs/types @kubojs/template-generator; do
+          for pkg in create-kubojs @kubojs/cli @kubojs/types @kubojs/config @kubojs/template-generator; do
             wait_for_npm_version "$pkg" "$VERSION"
           done
 
@@ -242,6 +225,12 @@ jobs:
       startsWith(github.event.head_commit.message, 'chore(release):')
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # Job-level so every build sees it: `npm publish` re-runs the CLI build via
+    # prepublishOnly, and tsdown inlines these at build time (an empty URL
+    # compiles telemetry to a no-op).
+    env:
+      BTS_TELEMETRY: 1
+      CONVEX_INGEST_URL: ${{ secrets.CONVEX_INGEST_URL }}
     steps:
       - name: Checkout Code
         uses: actions/checkout@v6
@@ -272,7 +261,7 @@ jobs:
       - name: Guard repository.url for OIDC provenance
         run: |
           EXPECTED='git+https://github.com/albuquerquesz/kubo.git'
-          for pkg in apps/cli/package.json packages/types/package.json packages/template-generator/package.json; do
+          for pkg in apps/cli/package.json packages/types/package.json packages/config/package.json packages/template-generator/package.json; do
             url=$(jq -r '.repository.url // empty' "$pkg")
             if [ "$url" != "$EXPECTED" ]; then
               echo "Error: $pkg repository.url is '$url', expected '$EXPECTED'"
@@ -329,6 +318,17 @@ jobs:
         if: steps.check-version.outputs.exists == 'false'
         run: cd packages/types && bun run build
 
+      - name: Update config package version and types dependency
+        if: steps.check-version.outputs.exists == 'false'
+        run: |
+          VERSION="${{ steps.version.outputs.version }}"
+          cd packages/config
+          jq --arg v "$VERSION" --arg dep "^$VERSION" '.version = $v | .dependencies["@kubojs/types"] = $dep' package.json > tmp.json && mv tmp.json package.json
+
+      - name: Build config package
+        if: steps.check-version.outputs.exists == 'false'
+        run: cd packages/config && bun run build
+
       - name: Update template-generator package version and types dependency
         if: steps.check-version.outputs.exists == 'false'
         run: |
@@ -369,35 +369,27 @@ jobs:
         if: steps.check-version.outputs.exists == 'false'
         run: bun run smoke:publish
 
-      # Production publish via OIDC Trusted Publishing — no NODE_AUTH_TOKEN.
-      # Rollback: restore env NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }} on these steps.
+      # Production publish via npm Trusted Publishing (OIDC) only; no npm token.
+      # Each package (@kubojs/types, @kubojs/config, @kubojs/template-generator,
+      # create-kubojs, @kubojs/cli) trusts albuquerquesz/kubo + release.yaml.
       # Explicit --tag latest: npm refuses implicit latest when the new semver
       # is lower than an already-published version (e.g. 0.1.0 after 3.36.3).
-      # Auth: NPM_TOKEN (granular/classic write). Skip --provenance for now —
-      # combining provenance with a bypass-2FA token was returning 404/permission
-      # errors against @kubojs/* even though the packages exist.
-      # Repo root .npmrc uses ${NPM_TOKEN}; setup-node injects NODE_AUTH_TOKEN.
-      # Export both so local npmrc expansion and the runner userconfig auth work.
       - name: Publish types to NPM
         if: steps.check-version.outputs.exists == 'false'
         run: cd packages/types && npm publish --access public --tag latest
-        env:
-          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+      # Generated projects depend on @kubojs/config@<cli version>; it must ship every release.
+      - name: Publish config to NPM
+        if: steps.check-version.outputs.exists == 'false'
+        run: cd packages/config && npm publish --access public --tag latest
 
       - name: Publish template-generator to NPM
         if: steps.check-version.outputs.exists == 'false'
         run: cd packages/template-generator && npm publish --access public --tag latest
-        env:
-          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
       - name: Publish create-kubojs to NPM
         if: steps.check-version.outputs.exists == 'false'
         run: cd apps/cli && npm publish --access public --tag latest
-        env:
-          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
       # Backward-compat alias: same artifact under @kubojs/cli for older docs/installs.
       - name: Publish @kubojs/cli alias to NPM
@@ -409,35 +401,18 @@ jobs:
           jq --arg v "$VERSION" '.name = "@kubojs/cli" | .version = $v' package.json > tmp.json && mv tmp.json package.json
           npm publish --access public --tag latest
           echo "$ORIGINAL" > package.json
-        env:
-          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
       - name: Post-publish npm view verify
         if: steps.check-version.outputs.exists == 'false'
         run: |
           VERSION="${{ steps.version.outputs.version }}"
-          # npm registry can 404 briefly after publish; retry with backoff.
-          wait_for_npm_version() {
-            local pkg="$1"
-            local version="$2"
-            local attempts=12
-            local delay=5
-            local i got
-            for i in $(seq 1 "$attempts"); do
-              got=$(npm view "$pkg@$version" version 2>/dev/null || true)
-              if [ "$got" = "$version" ]; then
-                echo "OK $pkg@$got (attempt $i)"
-                return 0
-              fi
-              echo "Waiting for $pkg@$version (attempt $i/$attempts, got='${got:-missing}')..."
-              sleep "$delay"
-            done
-            echo "Error: expected $pkg@$version after $attempts attempts"
-            return 1
-          }
+          # create-kubojs often indexes slower than @kubojs/cli (same tarball, two names).
+          echo "Pausing before npm verify (registry indexing can take a few minutes)..."
+          sleep 30
+          # shellcheck source=scripts/wait-for-npm-version.sh
+          source scripts/wait-for-npm-version.sh
 
-          for pkg in create-kubojs @kubojs/cli @kubojs/types @kubojs/template-generator; do
+          for pkg in create-kubojs @kubojs/cli @kubojs/types @kubojs/config @kubojs/template-generator; do
             wait_for_npm_version "$pkg" "$VERSION"
           done
 
@@ -466,6 +441,25 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Email the newsletter
+        if: steps.check-version.outputs.exists == 'false'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NEWSLETTER_RELEASE_URL: ${{ secrets.NEWSLETTER_RELEASE_URL }}
+          NEWSLETTER_RELEASE_SECRET: ${{ secrets.NEWSLETTER_RELEASE_SECRET }}
+        run: |
+          if [ -z "$NEWSLETTER_RELEASE_URL" ] || [ -z "$NEWSLETTER_RELEASE_SECRET" ]; then
+            echo "Newsletter release secrets are missing"
+            exit 1
+          fi
+          VERSION="${{ steps.version.outputs.version }}"
+          NOTES=$(gh release view "v$VERSION" --json body --jq '.body // ""')
+          jq -n --arg version "$VERSION" --arg notes "$NOTES" '{version:$version, notes:$notes}' > "$RUNNER_TEMP/release-notice.json"
+          curl --fail-with-body -sS -X POST "$NEWSLETTER_RELEASE_URL" \
+            -H "Authorization: Bearer $NEWSLETTER_RELEASE_SECRET" \
+            -H "Content-Type: application/json" \
+            --data-binary @"$RUNNER_TEMP/release-notice.json"
+
       - name: Release Summary
         if: steps.check-version.outputs.exists == 'false'
         run: |
@@ -479,170 +473,11 @@ jobs:
           echo "- [create-kubojs@$VERSION](https://www.npmjs.com/package/create-kubojs/v/$VERSION)" >> $GITHUB_STEP_SUMMARY
           echo "- [@kubojs/cli@$VERSION](https://www.npmjs.com/package/@kubojs/cli/v/$VERSION) (compat alias)" >> $GITHUB_STEP_SUMMARY
           echo "- [@kubojs/types@$VERSION](https://www.npmjs.com/package/@kubojs/types/v/$VERSION)" >> $GITHUB_STEP_SUMMARY
+          echo "- [@kubojs/config@$VERSION](https://www.npmjs.com/package/@kubojs/config/v/$VERSION)" >> $GITHUB_STEP_SUMMARY
           echo "- [@kubojs/template-generator@$VERSION](https://www.npmjs.com/package/@kubojs/template-generator/v/$VERSION)" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "### GitHub Release" >> $GITHUB_STEP_SUMMARY
           echo "[v$VERSION](https://github.com/${{ github.repository }}/releases/tag/v$VERSION)" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "### Web" >> $GITHUB_STEP_SUMMARY
-          echo "Production site deploy runs in the **Deploy web to Vercel** job (same workflow)." >> $GITHUB_STEP_SUMMARY
-
-      - name: Read release notes
-        if: steps.check-version.outputs.exists == 'false'
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          RELEASE_VERSION: ${{ steps.version.outputs.version }}
-        run: gh release view "v$RELEASE_VERSION" --json body --jq .body > /tmp/kubo-release-notes.md
-
-      - name: Release Summary
-        if: steps.check-version.outputs.exists == 'false'
-        run: |
-          VERSION="${{ steps.version.outputs.version }}"
-          echo "## Release v$VERSION Complete!" >> $GITHUB_STEP_SUMMARY
-          echo "" >> $GITHUB_STEP_SUMMARY
-          echo "### Auth" >> $GITHUB_STEP_SUMMARY
-          echo "OIDC Trusted Publishing (no write token on publish steps)" >> $GITHUB_STEP_SUMMARY
-          echo "" >> $GITHUB_STEP_SUMMARY
-          echo "### Published Packages" >> $GITHUB_STEP_SUMMARY
-          echo "- [create-kubojs@$VERSION](https://www.npmjs.com/package/create-kubojs/v/$VERSION)" >> $GITHUB_STEP_SUMMARY
-          echo "- [@kubojs/cli@$VERSION](https://www.npmjs.com/package/@kubojs/cli/v/$VERSION) (compat alias)" >> $GITHUB_STEP_SUMMARY
-          echo "- [@kubojs/types@$VERSION](https://www.npmjs.com/package/@kubojs/types/v/$VERSION)" >> $GITHUB_STEP_SUMMARY
-          echo "- [@kubojs/template-generator@$VERSION](https://www.npmjs.com/package/@kubojs/template-generator/v/$VERSION)" >> $GITHUB_STEP_SUMMARY
-          echo "" >> $GITHUB_STEP_SUMMARY
-          echo "### GitHub Release" >> $GITHUB_STEP_SUMMARY
-          echo "[v$VERSION](https://github.com/${{ github.repository }}/releases/tag/v$VERSION)" >> $GITHUB_STEP_SUMMARY
-          echo "" >> $GITHUB_STEP_SUMMARY
-          echo "### Web" >> $GITHUB_STEP_SUMMARY
-          echo "Production site deploy runs in the **Deploy web to Vercel** job (same workflow)." >> $GITHUB_STEP_SUMMARY
-
-      - name: Notify Discord
-        if: steps.check-version.outputs.exists == 'false'
-        env:
-          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
-          DISCORD_GUILD_ID: ${{ vars.DISCORD_GUILD_ID }}
-          DISCORD_CHANNEL_ID: ${{ vars.DISCORD_CHANNEL_ID }}
-          RELEASE_VERSION: ${{ steps.version.outputs.version }}
-          RELEASE_URL: https://github.com/${{ github.repository }}/releases/tag/v${{ steps.version.outputs.version }}
-          RELEASE_NOTES_FILE: /tmp/kubo-release-notes.md
-        run: bun run notify:release
-
-  # ---------------------------------------------------------------------------
-  # Production web deploy (Vercel) — same chore(release): gate as npm
-  # ---------------------------------------------------------------------------
-  deploy-web:
-    name: Deploy web to Vercel
-    needs: release
-    # Run only when the npm release job actually ran and succeeded.
-    # (Skipped release commits do not deploy the site.)
-    if: >
-      always() &&
-      needs.release.result == 'success' &&
-      github.event_name == 'push' &&
-      startsWith(github.event.head_commit.message, 'chore(release):')
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    env:
-      VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
-      VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
-      # Project Root Directory is apps/web; CLI must run from monorepo root.
-      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-    steps:
-      - name: Checkout Code
-        uses: actions/checkout@v6
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v6
-        with:
-          node-version-file: package.json
-          check-latest: true
-          package-manager-cache: false
-
-      - name: Setup Bun
-        uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: latest
-
-      - name: Require Vercel credentials
-        run: |
-          missing=0
-          if [ -z "${VERCEL_TOKEN}" ]; then
-            echo "::error::Missing secret VERCEL_TOKEN (Vercel account token with deploy access)"
-            missing=1
-          fi
-          if [ -z "${VERCEL_ORG_ID}" ]; then
-            echo "::error::Missing repository variable VERCEL_ORG_ID (team_… from vercel project link)"
-            missing=1
-          fi
-          if [ -z "${VERCEL_PROJECT_ID}" ]; then
-            echo "::error::Missing repository variable VERCEL_PROJECT_ID (prj_… from vercel project link)"
-            missing=1
-          fi
-          if [ "$missing" -ne 0 ]; then
-            echo "Configure under Settings → Secrets and variables → Actions"
-            exit 1
-          fi
-          echo "VERCEL_ORG_ID=${VERCEL_ORG_ID}"
-          echo "VERCEL_PROJECT_ID=${VERCEL_PROJECT_ID}"
-
-      - name: Install Vercel CLI
-        run: npm install --global vercel@latest
-
-      # Build on the runner (prebuilt) so CI does not upload node_modules/.next.
-      - name: Pull Vercel production env
-        run: vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
-
-      - name: Build production artifacts
-        run: vercel build --prod --token="$VERCEL_TOKEN"
-
-      - name: Deploy prebuilt to production
-        id: deploy
-        run: |
-          set -euo pipefail
-          # Last line of CLI output is the deployment URL.
-          url=$(vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN" | tee /tmp/vercel-deploy.log | tail -n 1)
-          echo "url=$url" >> "$GITHUB_OUTPUT"
-          echo "Deployment URL: $url"
-
-      - name: Smoke production site
-        env:
-          PROD_URL: ${{ vars.VERCEL_PRODUCTION_URL }}
-          DEPLOY_URL: ${{ steps.deploy.outputs.url }}
-        run: |
-          set -euo pipefail
-          PROD_URL="${PROD_URL:-https://kubo-gamma.vercel.app}"
-          smoke() {
-            local target="$1"
-            local code="000"
-            for i in 1 2 3 4 5 6; do
-              code=$(curl -sS -o /tmp/vercel-smoke-body.html -w "%{http_code}" --max-time 30 "$target/" || echo "000")
-              echo "attempt $i: $target/ -> $code"
-              if [ "$code" = "200" ]; then
-                return 0
-              fi
-              sleep 5
-            done
-            echo "::error::Smoke failed for $target (last HTTP $code)"
-            return 1
-          }
-          smoke "$PROD_URL"
-          if [ -n "${DEPLOY_URL:-}" ] && [ "$DEPLOY_URL" != "$PROD_URL" ]; then
-            smoke "$DEPLOY_URL"
-          fi
-          # Light content check (prerendered home)
-          if ! grep -q 'kubojs' /tmp/vercel-smoke-body.html; then
-            echo "::error::Home HTML missing expected brand marker"
-            exit 1
-          fi
-          echo "Smoke OK"
-
-      - name: Deploy summary
-        env:
-          PROD_URL: ${{ vars.VERCEL_PRODUCTION_URL }}
-          DEPLOY_URL: ${{ steps.deploy.outputs.url }}
-        run: |
-          PROD_URL="${PROD_URL:-https://kubo-gamma.vercel.app}"
-          echo "## Web deploy (Vercel)" >> "$GITHUB_STEP_SUMMARY"
-          echo "" >> "$GITHUB_STEP_SUMMARY"
-          echo "- Production: [$PROD_URL]($PROD_URL)" >> "$GITHUB_STEP_SUMMARY"
-          echo "- Deployment: [$DEPLOY_URL]($DEPLOY_URL)" >> "$GITHUB_STEP_SUMMARY"
-          echo "- Method: \`vercel build --prod\` + \`vercel deploy --prebuilt --prod\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "Production site deploys through the Vercel Git integration on push to main." >> $GITHUB_STEP_SUMMARY

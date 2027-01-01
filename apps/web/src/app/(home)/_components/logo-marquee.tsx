@@ -2,7 +2,7 @@
 
 import { useLayoutEffect, useRef, useState } from "react";
 
-import { useDictionary } from "@/i18n";
+import { useDictionary } from "@/i18n/locale-document";
 import {
   LOGO_MARQUEE_AUTOPLAY_PX_PER_SEC,
   LOGO_MARQUEE_CELL_COUNT,
@@ -50,6 +50,21 @@ const LOGOS: LogoItem[] = [
     name: "Notifique.dev",
     href: "https://notifique.dev",
     src: "https://notifique.dev/logo-notifique.png",
+  },
+  {
+    name: "Resend",
+    href: "https://resend.com",
+    src: "/integrations/resend.svg",
+  },
+  {
+    name: "MillionSend",
+    href: "https://millionsend.com",
+    src: "/integrations/millionsend.svg",
+  },
+  {
+    name: "AraraHQ",
+    href: "https://ararahq.com",
+    src: "/integrations/arara.svg",
   },
 ];
 
@@ -123,7 +138,7 @@ function Track({
  * Geometry: docs/spec-mistral-home-logo-marquee.md (cell/step/hover/drag).
  */
 export default function LogoMarquee() {
-  const t = useDictionary();
+  const { integrations } = useDictionary();
   const viewportRef = useRef<HTMLDivElement>(null);
   const offsetRef = useRef(0);
   const sequenceWidthRef = useRef(logoMarqueeMetrics(1024).sequenceWidth);
@@ -306,7 +321,7 @@ export default function LogoMarquee() {
     <section
       id="integrations"
       className="logo-marquee ui-scroll-target"
-      aria-label={t.panels.integrations.sectionAria}
+      aria-label={integrations.sectionAria}
       data-logo-marquee
     >
       <div

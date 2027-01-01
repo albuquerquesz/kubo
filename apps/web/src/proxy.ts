@@ -1,24 +1,30 @@
 import { NextResponse, type NextRequest } from "next/server";
 
-import {
-  localeCookieMaxAge,
-  localeCookieName,
-  localeRequestHeaderName,
-  usesBrowserLocale,
-} from "@/i18n/config";
-import { localeForPathname } from "@/i18n/resolve-locale";
+import { englishHomePath, isLocale, localeCookieMaxAge, localeCookieName } from "@/i18n/config";
+import { localeFromAcceptLanguage, resolveLocale } from "@/i18n/resolve-locale";
 
+/**
+ * Picks the language of the home. Each language is its own static page, and the proxy runs
+ * before the CDN cache, so the cached copies never mix. No other page goes through here.
+ */
 export function proxy(request: NextRequest) {
-  const pathname = request.nextUrl.pathname;
-  const locale = localeForPathname(pathname, request.headers.get("accept-language"));
-  const existing = request.cookies.get(localeCookieName)?.value;
+  const url = request.nextUrl.clone();
 
-  const requestHeaders = new Headers(request.headers);
-  requestHeaders.set(localeRequestHeaderName, locale);
+  // The English home has no public address of its own.
+  if (url.pathname === englishHomePath) {
+    url.pathname = "/";
+    return NextResponse.redirect(url);
+  }
 
-  const response = NextResponse.next({ request: { headers: requestHeaders } });
+  const cookie = request.cookies.get(localeCookieName)?.value;
+  const acceptLanguage = request.headers.get("accept-language");
+  const locale = resolveLocale({ cookie, acceptLanguage });
 
-  if (usesBrowserLocale(pathname) && existing !== locale) {
+  url.pathname = englishHomePath;
+  const response = locale === "en-US" ? NextResponse.rewrite(url) : NextResponse.next();
+
+  // Remember only a language the browser asked for, never the fallback.
+  if (!isLocale(cookie) && localeFromAcceptLanguage(acceptLanguage)) {
     response.cookies.set(localeCookieName, locale, {
       path: "/",
       maxAge: localeCookieMaxAge,
@@ -30,10 +36,5 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: [
-    /*
-     * Match page navigations; skip Next internals, static assets, and API routes.
-     */
-    "/((?!_next/static|_next/image|favicon.ico|api/|assets/|icon/|integrations/|mascots/|robots.txt|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|txt|xml|webmanifest)$).*)",
-  ],
+  matcher: ["/", "/en"],
 };

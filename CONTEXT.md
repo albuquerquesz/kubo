@@ -4,6 +4,13 @@
 
 Kubo turns a stack selection into a reproducible TypeScript starter project.
 
+## Working principle
+
+Apply the Boy Scout rule to every repository activity: leave the codebase cleaner,
+more organized, and more coherent than it was found. Within the touched area,
+remove small, high-confidence sources of duplication, type noise, and stale
+structure without expanding the task's scope or changing unrelated behavior.
+
 ## Language
 
 **Project Configuration**:
@@ -78,9 +85,27 @@ _Avoid_: Update path, addon install path
 The Model Context Protocol server and tools that expose Kubo planning, creation, addon, guidance, and schema operations to agents.
 _Avoid_: MCP addon
 
+**Layout**:
+The folder structure of a generated project: where each app and package lives. Defined by a preset, convention dirs, per-app/package overrides and an optional package scope (`@acme`, default `@<projectName>`), and stored in `kubo.config.ts`. Imports between packages use package names, so they do not change with the folders.
+_Avoid_: Topology, plugin, structure template
+
+**Layout Preset**:
+An official starting point for a **Layout** (`standard`: `apps/` + `packages/`, the default; `libs`: `apps/` + `libs/`).
+_Avoid_: Template, theme
+
+**Layout Profile**:
+A named **Layout** a signed-in user saves in their kubojs.dev account ("Perfil de layout" in the UI); an account has up to 20, with unique names.
+_Avoid_: Saved preset, user template
+
+**Layout Code**:
+A single-use, 10-minute code that lets the CLI fetch a **Layout Profile** without signing in (`create --layout-code`).
+_Avoid_: Token, login code
+
 ## Relationships
 
 - A **Project Configuration** contains one **Core Stack**
+- A **Project Configuration** has one **Layout**; a missing layout means the `standard` **Layout Preset**
+- A **Layout Code** carries a snapshot of a **Layout Profile**, never a session
 - A **Project Configuration** may include zero or more **Addons**
 - A **Project Configuration** may include zero or more **Examples**
 - The **Exhaustive Matrix** covers **Core Stack** combinations

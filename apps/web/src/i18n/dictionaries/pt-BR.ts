@@ -1,6 +1,6 @@
 import type { Dictionary } from "./en-US";
 
-export const ptBR = {
+export const ptBR: Dictionary = {
   meta: {
     title: "kubojs — crie projetos TypeScript type-safe",
     description:
@@ -30,6 +30,8 @@ export const ptBR = {
     ogAlt: "kubojs — CLI para projetos TypeScript type-safe",
     openGraphLocale: "pt_BR",
     category: "Tecnologia",
+    softwareDescription:
+      "CLI de código aberto para criar um projeto TypeScript novo. A pessoa escolhe frontend, backend, banco, ORM, API, auth e addons. Nada é instalado globalmente.",
   },
   fumadocs: {
     search: "Buscar",
@@ -46,30 +48,38 @@ export const ptBR = {
     homeAria: "Início Kubo",
     mainNavAria: "Navegação principal",
     docs: "Docs",
-    socialX: "Kubo no X",
-    socialGitHub: "Kubo no GitHub",
-    buildStack: "Montar stack",
+    blog: "Blog",
+    signIn: "Entrar",
+    signUp: "Criar conta",
+    accountMenuAria: "Abrir menu da conta",
+    signOut: "Sair",
   },
-  nav: {
-    docs: "Docs",
-    builder: "Builder",
-    analytics: "Análise",
-    demo: "Demo",
+  copyCommand: {
+    aria: "Copiar comando: {command}",
+    title: "Clique para copiar",
+    label: "Copiar comando",
+    copied: "Comando copiado",
+    copiedTitle: "Copiado",
+    disabledAria: "Copiar comando indisponível: corrija o nome do projeto",
+    disabledTitle: "Corrija o nome do projeto para copiar",
   },
   hero: {
     sectionAria: "Seção principal",
+    badge: "Stack Builder TypeScript",
     titleLine1: "Construa sem",
     titleLine2: "começar do zero.",
-    titleFull: "Construa sem começar do zero.",
     body: "Escolha as ferramentas certas para sua ideia e comece a construir sem partir do zero. Limpo, preciso e do seu jeito.",
-    copyAria: "Copiar comando: {command}",
-    copiedAria: "Comando copiado",
-    copyTitle: "Clique para copiar",
-    copiedTitle: "Copiado",
-    copySr: "Copiar comando",
-    copiedSr: "Comando copiado",
     starAria: "Abrir o repositório Kubo no GitHub para dar uma estrela",
     starTitle: "Dar uma estrela no GitHub",
+  },
+  integrations: {
+    sectionAria: "Integrações brasileiras",
+  },
+  stackFlow: {
+    title: "Monte sua stack em minutos.",
+    cta: "Montar minha stack",
+    terminalDescription:
+      "Demonstração animada do Create Path do Kubo. O comando {command} seleciona o projeto {project} com TanStack Router.",
   },
   panels: {
     features: [
@@ -78,21 +88,6 @@ export const ptBR = {
       "AUTH E PAGAMENTOS",
       "PRODUCTION-READY",
     ],
-    documentation: {
-      title: "Construa com o Kubo.",
-      description:
-        "Consulte guias práticos para entender cada camada, configurar seu projeto e colocá-lo em produção.",
-      cta: "Ler documentação",
-      imageAlt: "Exemplo de código gerado pelo Kubo",
-    },
-    integrations: {
-      title: "Monte sua stack",
-      description:
-        "Escolha cada camada e gere uma base TypeScript pronta para evoluir com seu projeto.",
-      cta: "Monte sua stack",
-      imageAlt: "Integrações brasileiras disponíveis no Stack Builder do Kubo",
-      sectionAria: "Integrações brasileiras",
-    },
     stackBuilder: {
       title: "Explorar Integrações",
       descriptionBefore: "Construa com as melhores ferramentas e descubra o diferencial das ",
@@ -101,6 +96,65 @@ export const ptBR = {
       cta: "Explorar Integrações",
       imageAlt: "Interface do Stack Builder do Kubo",
     },
+    documentation: {
+      title: "Construa com o Kubo.",
+      description:
+        "Consulte guias práticos para entender cada camada, configurar seu projeto e colocá-lo em produção.",
+      cta: "Ler documentação",
+      imageAlt: "Exemplo de código gerado pelo Kubo",
+    },
+    templates: {
+      title: "Comece por um template.",
+      description: "Escolha uma base pronta e adapte para seu projeto.",
+      cta: "Escolher template",
+      imageAlt: "Templates de stack disponíveis no Kubo",
+    },
+    sponsor: {
+      title: "Patrocine o Kubo.",
+      description: "Ajude a manter o Kubo aberto e a acelerar o próximo release.",
+      cta: "Patrocinar no GitHub",
+      imageAlt: "Ilustração da rede de contribuições ao Kubo",
+      features: ["OPEN SOURCE", "COMUNIDADE", "NOVOS RELEASES"],
+    },
+    integrations: {
+      title: "Monte sua stack",
+      description:
+        "Escolha cada camada e gere uma base TypeScript pronta para evoluir com seu projeto.",
+      cta: "Monte sua stack",
+      imageAlt: "Integrações brasileiras disponíveis no Stack Builder do Kubo",
+    },
+  },
+  cliFeatures: {
+    sectionAria: "Funcionalidades da CLI",
+    title: "O projeto não para na criação.",
+    description: "Instale skills, conecte agentes e adicione recursos quando seu projeto pedir.",
+    cta: "Explorar recursos",
+    skills: {
+      title: "Instale skills para seu agente.",
+      description:
+        "Adicione playbooks de Next, Elysia, Prisma e shadcn ao Cursor, Codex ou Claude Code.",
+    },
+    mcp: {
+      title: "Conecte o MCP do Kubo.",
+      description: "Planeje stacks, consulte schemas e gere projetos direto no seu agente de IA.",
+    },
+    add: {
+      title: "Adicione recursos depois.",
+      description:
+        "Use kubojs add para incluir PWA, Tauri, S3, OpenTUI, lint e mais sem recomeçar.",
+    },
+    automation: {
+      title: "Automatize com segurança.",
+      description:
+        "Use create-json, add-json, schema e dry-run em scripts, CI e fluxos com agentes.",
+    },
+  },
+  community: {
+    sectionAria: "Comunidade",
+    storiesAria: "Histórias da comunidade",
+    videoDescription: "Assista um membro da comunidade publicar uma stack TypeScript.",
+    noteTitle: "Despacho {n} da comunidade.",
+    noteDescription: "Veja a stack, o contexto e as notas de implementação.",
   },
   finalCta: {
     titleLine1: "Pare de montar.",
@@ -113,27 +167,56 @@ export const ptBR = {
     emailLabel: "Seu email",
     emailPlaceholder: "voce@exemplo.com",
     subscribe: "Entrar",
-    groups: {
-      create: "Criar",
-      explore: "Explorar",
-      community: "Comunidade",
-    },
-    links: {
-      builder: "Builder",
-      docs: "Docs",
-      npm: "Pacote NPM",
-      discord: "Discord",
-      github: "GitHub",
-    },
+    create: "Criar",
+    explore: "Explorar",
+    community: "Comunidade",
+    builder: "Builder",
+    docs: "Docs",
+    blog: "Blog",
+    npm: "Pacote NPM",
+    discord: "Discord",
+    github: "GitHub",
+    privacy: "Privacidade",
   },
-  community: {
-    sectionAria: "Comunidade",
-    storiesAria: "Histórias da comunidade",
-    videoDescription: "Assista um membro da comunidade publicar uma stack TypeScript.",
-    noteTitle: "Despacho {n} da comunidade.",
-    noteDescription: "Veja a stack, o contexto e as notas de implementação.",
+  cookies: {
+    title: "Cookies e análise de uso",
+    description:
+      "Com sua permissão, medimos o uso do site e gravamos sessões anônimas do Stack Builder para melhorar o Kubo. O que você digita nunca é gravado.",
+    learnMore: "Saiba mais",
+    decline: "Recusar",
+    accept: "Aceitar",
+    preferences: "Preferências de cookies",
+  },
+  auth: {
+    title: "Crie sua conta grátis",
+    description: "Salve seus stacks, acompanhe projetos e volte de onde parou.",
+    emailLabel: "Email",
+    emailPlaceholder: "seu@email.com",
+    continueWithEmail: "Continuar com email",
+    or: "ou",
+    continueWithGoogle: "Continuar com Google",
+    note: "Navegar no Kubo continua livre. A conta só é usada para salvar o que é seu.",
+    sentTitle: "Verifique seu email",
+    sentBefore: "Enviamos um link de acesso para ",
+    sentAfter: ". Ele expira em 5 minutos.",
+    resend: "Reenviar link",
+    useAnotherEmail: "Usar outro email",
+    linkError: "Não foi possível enviar o link. Tente novamente.",
+    invalidEmail: "Digite um email válido.",
+    googleError: "Não foi possível entrar com Google.",
+    showcase: {
+      templates: "Templates",
+      templatesAlt: "Templates de stack do Kubo",
+      generatedCode: "Código gerado",
+      generatedCodeAlt: "Código gerado pelo Kubo",
+      stackBuilder: "Stack Builder",
+      stackBuilderAlt: "Stack Builder do Kubo",
+      integrations: "Integrações",
+      integrationsAlt: "Integrações disponíveis no Kubo",
+      brazilianIntegrations: "Integrações brasileiras",
+    },
   },
   notifications: {
     containerAriaLabel: "Notificações",
   },
-} as const satisfies Dictionary;
+};

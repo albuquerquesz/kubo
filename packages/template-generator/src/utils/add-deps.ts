@@ -100,6 +100,14 @@ export const dependencyVersionMap = {
   "@fastify/cors": "^11.2.0",
   "fastify-raw-body": "^5.0.0",
 
+  "@nestjs/common": "^11.1.6",
+  "@nestjs/core": "^11.1.6",
+  "@nestjs/platform-express": "^11.1.6",
+  "class-transformer": "^0.5.1",
+  "class-validator": "^0.14.2",
+  "reflect-metadata": "^0.2.2",
+  rxjs: "^7.8.2",
+
   turbo: "^2.10.2",
   "vite-plus": "0.2.2",
   rolldown: "1.1.4",
@@ -181,13 +189,9 @@ export const dependencyVersionMap = {
   "@t3-oss/env-nuxt": "^0.13.11",
 
   "@himetrica/tracker-js": "^0.1.36",
-  "@getmonitor/browser": "^0.1.0",
-  "@getmonitor/node": "^0.1.0",
-  "@getmonitor/react": "^0.1.0",
-  "@getmonitor/nextjs-config": "^0.1.0",
-  "@getmonitor/nuxt": "^0.1.0",
 
   resend: "^6.19.0",
+  millionsend: "^0.10.0",
   "@ararahq/sdk": "^1.8.1",
   stripe: "^22.4.0",
   "@stripe/stripe-js": "^7.9.0",
@@ -225,7 +229,7 @@ export function addPackageDependency(options: AddDepsOptions): void {
 
   for (const dep of dependencies) {
     if (!pkgJson.dependencies[dep]) {
-      const version = dependencyVersionMap[dep as AvailableDependencies];
+      const version = dependencyVersionMap[dep];
       if (!version) {
         throw new Error(
           `Missing version for dependency: ${dep}. Add it to dependencyVersionMap in add-deps.ts`,
@@ -239,7 +243,7 @@ export function addPackageDependency(options: AddDepsOptions): void {
 
   for (const dep of devDependencies) {
     if (!pkgJson.devDependencies[dep] && !pkgJson.dependencies[dep]) {
-      const version = dependencyVersionMap[dep as AvailableDependencies];
+      const version = dependencyVersionMap[dep];
       if (!version) {
         throw new Error(
           `Missing version for devDependency: ${dep}. Add it to dependencyVersionMap in add-deps.ts`,

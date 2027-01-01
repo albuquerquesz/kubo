@@ -17,6 +17,7 @@ import {
   AddInputSchema,
   type API,
   APISchema,
+  ArchitectureSchema,
   type Auth,
   AuthSchema,
   type Backend,
@@ -46,6 +47,7 @@ import {
   PaymentsSchema,
   type Communication,
   CommunicationSchema,
+  normalizeCommunication,
   type ProjectConfig,
   ProjectNameSchema,
   type Runtime,
@@ -58,8 +60,10 @@ import {
   type WebDeploy,
   WebDeploySchema,
 } from "./types";
+import { markProgrammaticTelemetrySource, setTelemetrySource } from "./utils/analytics";
 import { CLIError, ProjectCreationError, UserCancelledError } from "./utils/errors";
 import { getLatestCLIVersion } from "./utils/get-latest-cli-version";
+import { parseLayoutFlag } from "./utils/layout-input";
 import { validateConfigCompatibility } from "./validation";
 
 export const SchemaNameSchema = z
@@ -184,14 +188,33 @@ export const router = t.router({
           dbSetupOptions: DbSetupOptionsSchema.optional().describe(
             "Structured database setup options",
           ),
+          architecture: ArchitectureSchema.optional().describe(
+            "Code architecture of the API and web app: feature, layered or clean",
+          ),
+          layout: z
+            .string()
+            .optional()
+            .describe(
+              'Folder layout: a preset (standard, libs) or JSON, e.g. \'{"preset":"libs","apps":{"web":"web"},"scope":"@acme"}\'',
+            ),
+          layoutCode: z
+            .string()
+            .optional()
+            .describe(
+              "Single-use code from the Layout tab at kubojs.dev/new (applies your saved layout)",
+            ),
         }),
       ]),
     )
     .mutation(async ({ input }) => {
       const [projectName, options] = input;
+      const layoutResult =
+        options.layout === undefined ? Result.ok(undefined) : parseLayoutFlag(options.layout);
+      if (layoutResult.isErr()) throw layoutResult.error;
       const combinedInput = {
         projectName,
         ...options,
+        layout: layoutResult.value,
       };
       const result = await createProjectHandler(combinedInput);
 
@@ -206,6 +229,7 @@ export const router = t.router({
     })
     .input(CreateInputSchema)
     .mutation(async ({ input }) => {
+      setTelemetrySource("json");
       const result = await createProjectHandler(input, { silent: true });
       if (!result) {
         throw new UserCancelledError({ message: "Operation cancelled" });
@@ -325,6 +349,7 @@ export async function create(
   projectName?: string,
   options?: Partial<CreateInput>,
 ): Promise<Result<InitResult, CreateError>> {
+  markProgrammaticTelemetrySource();
   const input = {
     ...options,
     projectName,
@@ -449,7 +474,7 @@ export async function createVirtual(
           : rawObservability
             ? [rawObservability]
             : [],
-    communication: options.communication || "none",
+    communication: options.communication ? normalizeCommunication(options.communication) : [],
     git: options.git ?? false,
     packageManager: options.packageManager || "bun",
     install: false,
@@ -457,6 +482,7 @@ export async function createVirtual(
     api: options.api || "trpc",
     webDeploy: options.webDeploy || "none",
     serverDeploy: options.serverDeploy || "none",
+    architecture: options.architecture,
   };
 
   const providedFlags = new Set([
@@ -488,6 +514,7 @@ export async function createVirtual(
       new GeneratorError({
         message: validationResult.error.message,
         phase: "validation",
+        compatibilityCode: validationResult.error.compatibilityCode,
         cause: validationResult.error,
       }),
     );

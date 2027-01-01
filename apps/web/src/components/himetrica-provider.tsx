@@ -1,19 +1,16 @@
 "use client";
 
-import { HimetricaProvider } from "@himetrica/tracker-js/react";
+import { useEffect } from "react";
 
-import { env } from "@/env/client";
+import { useAnalyticsConsent } from "@/components/consent/use-analytics-consent";
+import { getHimetricaClient } from "@/lib/himetrica";
 
 export function KuboHimetricaProvider({ children }: { children: React.ReactNode }) {
-  const apiKey = env.NEXT_PUBLIC_HIMETRICA_API_KEY;
+  const consent = useAnalyticsConsent();
+  useEffect(() => {
+    // Starts once the visitor accepts; a reload after refusing keeps it off.
+    if (consent === "granted") getHimetricaClient();
+  }, [consent]);
 
-  if (!apiKey) {
-    return children;
-  }
-
-  return (
-    <HimetricaProvider apiKey={apiKey} autoTrackErrors trackVitals>
-      {children}
-    </HimetricaProvider>
-  );
+  return children;
 }

@@ -31,19 +31,25 @@ describe("stack builder technology icons", () => {
     expect(remoteIcons).toEqual([]);
   });
 
-  test("uses the GetMonitor favicon only for the GetMonitor option", () => {
-    const getMonitor = TECH_OPTIONS.observability.find((option) => option.id === "getmonitor");
-
-    expect(getMonitor?.icon).toBe("https://getmonitor.io/favicon.png");
+  test("no longer offers GetMonitor and has no default observability option", () => {
+    expect(TECH_OPTIONS.observability.map((option) => option.id)).toEqual(["himetrica"]);
+    expect(TECH_OPTIONS.observability.some((option) => option.default)).toBe(false);
   });
 
-  test("features GetMonitor as the default observability option", () => {
-    const getMonitor = TECH_OPTIONS.observability.find((option) => option.id === "getmonitor");
-    const himetrica = TECH_OPTIONS.observability.find((option) => option.id === "himetrica");
+  test("uses the AraraHQ favicon only for the AraraHQ option", () => {
+    const arara = TECH_OPTIONS.communication.find((option) => option.id === "arara");
 
-    expect(TECH_OPTIONS.observability[0]?.id).toBe("getmonitor");
-    expect(getMonitor?.default).toBe(true);
-    expect(himetrica?.default).toBeUndefined();
-    expect(getMonitor?.description.toLowerCase()).toContain("error");
+    expect(arara?.icon).toBe("https://ararahq.com/favicon.svg");
+  });
+
+  test("features AraraHQ as the default communication provider", () => {
+    const arara = TECH_OPTIONS.communication.find((option) => option.id === "arara");
+    const resend = TECH_OPTIONS.communication.find((option) => option.id === "resend");
+
+    expect(TECH_OPTIONS.communication[0]?.id).toBe("arara");
+    expect(arara?.default).toBe(true);
+    expect(resend?.default).toBeUndefined();
+    expect(arara?.name).toBe("AraraHQ");
+    expect(arara?.description.toLowerCase()).toContain("whatsapp");
   });
 });

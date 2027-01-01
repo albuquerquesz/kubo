@@ -1,4 +1,4 @@
-import type { ProjectConfig } from "@kubojs/types";
+import type { CompatibilityIssueCode, ProjectConfig } from "@kubojs/types";
 import { TaggedError } from "better-result";
 
 export interface VirtualFile {
@@ -40,5 +40,11 @@ export interface GeneratorOptions {
 export class GeneratorError extends TaggedError("GeneratorError")<{
   message: string;
   phase?: string;
+  compatibilityCode?: CompatibilityIssueCode;
   cause?: unknown;
+}>() {}
+
+export class LayoutResolveError extends TaggedError("LayoutResolveError")<{
+  message: string;
+  code: "missing_paths" | "path_collision" | "case_collision" | "path_overlap";
 }>() {}
