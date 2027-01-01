@@ -1,5 +1,5 @@
 import { kuboSurface } from "@kubojs/design";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import type { BundledLanguage } from "shiki";
 
 import { CodeBlockContent } from "@/components/ui/kibo-ui/code-block/server";
@@ -167,6 +167,16 @@ export function BlogInline({ text }: { text: string }) {
   return <>{nodes}</>;
 }
 
+// The card-colored covers scroll with the table and hide the edge glow once there is nothing left.
+const tableScrollHint: CSSProperties = {
+  background: [
+    "linear-gradient(to right, var(--card) 50%, transparent) left / 3rem 100% no-repeat local",
+    "linear-gradient(to left, var(--card) 50%, transparent) right / 3rem 100% no-repeat local",
+    "linear-gradient(to right, color-mix(in oklab, var(--primary) 45%, transparent), transparent) left / 1.25rem 100% no-repeat scroll",
+    "linear-gradient(to left, color-mix(in oklab, var(--primary) 45%, transparent), transparent) right / 1.25rem 100% no-repeat scroll",
+  ].join(", "),
+};
+
 export async function BlogBody({ markdown }: { markdown: string }) {
   const blocks = parseBlogBlocks(markdown);
   return (
@@ -211,7 +221,10 @@ export async function BlogBody({ markdown }: { markdown: string }) {
         if (block.type === "ul" || block.type === "ol") {
           const List = block.type === "ul" ? "ul" : "ol";
           return (
-            <List key={index} className="list-disc space-y-3 pl-5">
+            <List
+              key={index}
+              className={`${block.type === "ul" ? "list-disc" : "list-decimal"} space-y-3 pl-5`}
+            >
               {block.items.map((item) => (
                 <li key={item}>
                   <BlogInline text={item} />
@@ -223,28 +236,36 @@ export async function BlogBody({ markdown }: { markdown: string }) {
         if (block.type === "table") {
           return (
             <div key={index} className={kuboSurface.panel}>
-              <table className="w-full text-left text-sm">
-                <thead>
-                  <tr className="bg-muted/60">
-                    {block.headers.map((header) => (
-                      <th key={header} className="px-4 py-3 font-medium text-foreground">
-                        <BlogInline text={header} />
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {block.rows.map((row) => (
-                    <tr key={row.join("|")} className="border-border border-t">
-                      {row.map((cell, cellIndex) => (
-                        <td key={`${cell}-${cellIndex}`} className="px-4 py-3">
-                          <BlogInline text={cell} />
-                        </td>
+              <div
+                role="region"
+                aria-label={block.headers.join(", ")}
+                tabIndex={0}
+                className="overflow-x-auto rounded-[inherit] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+                style={tableScrollHint}
+              >
+                <table className="w-full text-left text-sm">
+                  <thead>
+                    <tr className="bg-muted/60">
+                      {block.headers.map((header) => (
+                        <th key={header} className="px-4 py-3 font-medium text-foreground">
+                          <BlogInline text={header} />
+                        </th>
                       ))}
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {block.rows.map((row) => (
+                      <tr key={row.join("|")} className="border-border border-t">
+                        {row.map((cell, cellIndex) => (
+                          <td key={`${cell}-${cellIndex}`} className="px-4 py-3">
+                            <BlogInline text={cell} />
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </div>
           );
         }
