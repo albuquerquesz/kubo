@@ -1,8 +1,8 @@
 import type { ProjectConfig } from "@kubojs/types";
 
 import type { VirtualFileSystem } from "../core/virtual-fs";
-import { appDir, pkgDir } from "../layout-paths";
 import { type TemplateData, processTemplatesFromPrefix } from "./utils";
+import { appDir, pkgDir } from "../layout-paths";
 
 const webTemplateDeployments: readonly ProjectConfig["webDeploy"][] = ["docker", "guaracloud"];
 const serverTemplateDeployments: readonly ProjectConfig["serverDeploy"][] = [
@@ -63,12 +63,6 @@ export async function processDeployTemplates(
       config.serverDeploy === "guaracloud"
         ? "deploy/docker/server"
         : `deploy/${config.serverDeploy}/server`;
-    processTemplatesFromPrefix(
-      vfs,
-      templates,
-      serverTemplateRoot,
-      appDir(config, "server"),
-      config,
-    );
+    processTemplatesFromPrefix(vfs, templates, serverTemplateRoot, appDir(config, "server"), config);
   }
 }

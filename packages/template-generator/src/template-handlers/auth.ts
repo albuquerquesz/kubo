@@ -7,8 +7,8 @@ import {
 } from "@kubojs/types";
 
 import type { VirtualFileSystem } from "../core/virtual-fs";
-import { appDir, pkgDir } from "../layout-paths";
 import { type TemplateData, processTemplatesFromPrefix } from "./utils";
+import { appDir, pkgDir } from "../layout-paths";
 
 export async function processAuthTemplates(
   vfs: VirtualFileSystem,
@@ -207,13 +207,7 @@ export async function processAuthTemplates(
         config,
       );
     }
-    processTemplatesFromPrefix(
-      vfs,
-      templates,
-      `auth/${authProvider}/web/nuxt`,
-      appDir(config, "web"),
-      config,
-    );
+    processTemplatesFromPrefix(vfs, templates, `auth/${authProvider}/web/nuxt`, appDir(config, "web"), config);
   } else if (hasSvelteWeb) {
     if (config.backend === "self" && authProvider === "better-auth") {
       processTemplatesFromPrefix(

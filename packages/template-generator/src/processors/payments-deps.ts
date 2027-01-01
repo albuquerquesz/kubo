@@ -1,8 +1,8 @@
 import type { ProjectConfig } from "@kubojs/types";
 
 import type { VirtualFileSystem } from "../core/virtual-fs";
-import { appFile, pkgFile } from "../layout-paths";
 import { addPackageDependency } from "../utils/add-deps";
+import { appFile, pkgFile } from "../layout-paths";
 
 export function processPaymentsDeps(vfs: VirtualFileSystem, config: ProjectConfig): void {
   const { payments } = config;

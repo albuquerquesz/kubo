@@ -1,8 +1,8 @@
 import type { ProjectConfig } from "@kubojs/types";
 
 import type { VirtualFileSystem } from "../core/virtual-fs";
-import { appDir, pkgDir } from "../layout-paths";
 import { type TemplateData, processTemplatesFromPrefix } from "./utils";
+import { appDir, pkgDir } from "../layout-paths";
 
 export async function processBackendTemplates(
   vfs: VirtualFileSystem,
@@ -24,13 +24,7 @@ export async function processBackendTemplates(
 
   if (config.backend === "self") return;
 
-  processTemplatesFromPrefix(
-    vfs,
-    templates,
-    "backend/server/base",
-    appDir(config, "server"),
-    config,
-  );
+  processTemplatesFromPrefix(vfs, templates, "backend/server/base", appDir(config, "server"), config);
   processTemplatesFromPrefix(
     vfs,
     templates,

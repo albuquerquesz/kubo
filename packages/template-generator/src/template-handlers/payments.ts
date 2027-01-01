@@ -1,8 +1,8 @@
 import type { Frontend, ProjectConfig } from "@kubojs/types";
 
 import type { VirtualFileSystem } from "../core/virtual-fs";
-import { appDir, pkgDir, pkgFile } from "../layout-paths";
 import { type TemplateData, processSingleTemplate, processTemplatesFromPrefix } from "./utils";
+import { appDir, pkgDir, pkgFile } from "../layout-paths";
 
 const FULLSTACK_FRONTENDS: readonly Frontend[] = [
   "next",

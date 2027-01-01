@@ -1,8 +1,8 @@
 import { hasAnyFrontend, hasNativeFrontend, type ProjectConfig } from "@kubojs/types";
 
 import type { VirtualFileSystem } from "../core/virtual-fs";
-import { pkgFile } from "../layout-paths";
 import { addPackageDependency, type AvailableDependencies } from "../utils/add-deps";
+import { pkgFile } from "../layout-paths";
 
 export function processEnvDeps(vfs: VirtualFileSystem, config: ProjectConfig): void {
   const envPath = pkgFile(config, "env", "package.json");

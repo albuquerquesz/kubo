@@ -15,11 +15,11 @@ Antes de instalar o Prisma, decida a versão. O Prisma 8 saiu em 22 de dezembro 
 
 ## Lado a lado
 
-| Ponto                             | Drizzle 0.45                                          | Prisma 7                           | Prisma 8                                                            |
-| --------------------------------- | ----------------------------------------------------- | ---------------------------------- | ------------------------------------------------------------------- |
-| Onde ficam os modelos             | Arquivos TypeScript                                   | `schema.prisma`                    | `contract.prisma` ou `contract.ts`                                  |
-| Depois de mudar o modelo          | Aplicar no banco                                      | Gerar o cliente e aplicar no banco | `contract emit`, planejar e aplicar a migração                      |
-| Situação em 1º de janeiro de 2027 | Versão estável atual; a 1.0 está em release candidate | Correções até 22 de junho de 2028  | Versão atual; PostgreSQL pronto, outros bancos em acesso antecipado |
+| Ponto | Drizzle 0.45 | Prisma 7 | Prisma 8 |
+| --- | --- | --- | --- |
+| Onde ficam os modelos | Arquivos TypeScript | `schema.prisma` | `contract.prisma` ou `contract.ts` |
+| Depois de mudar o modelo | Aplicar no banco | Gerar o cliente e aplicar no banco | `contract emit`, planejar e aplicar a migração |
+| Situação em 1º de janeiro de 2027 | Versão estável atual; a 1.0 está em release candidate | Correções até 22 de junho de 2028 | Versão atual; PostgreSQL pronto, outros bancos em acesso antecipado |
 
 ## A mesma consulta nos dois
 

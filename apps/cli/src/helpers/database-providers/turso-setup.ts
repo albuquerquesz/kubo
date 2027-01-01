@@ -11,13 +11,13 @@ import { commandExists } from "../../utils/command-exists";
 import { isSilent } from "../../utils/context";
 import { addEnvVariablesToFile, type EnvVariable } from "../../utils/env-utils";
 import { DatabaseSetupError, UserCancelledError, userCancelled } from "../../utils/errors";
-import { getDbEnvTargetApp } from "../../utils/layout-paths";
 import { cliLog, createSpinner } from "../../utils/terminal-output";
 import {
   type DatabaseSetupCliOptions,
   type DbSetupMode,
   resolveDbSetupMode,
 } from "../core/db-setup-options";
+import { getDbEnvTargetApp } from "../../utils/layout-paths";
 
 type TursoConfig = {
   dbUrl: string;

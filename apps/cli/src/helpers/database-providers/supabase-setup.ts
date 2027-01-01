@@ -15,7 +15,6 @@ import {
   UserCancelledError,
   userCancelled,
 } from "../../utils/errors";
-import { getDbEnvTargetApp, pkgDir } from "../../utils/layout-paths";
 import { getPackageExecutionArgs } from "../../utils/package-runner";
 import { cliLog } from "../../utils/terminal-output";
 import {
@@ -23,6 +22,7 @@ import {
   type DbSetupMode,
   resolveDbSetupMode,
 } from "../core/db-setup-options";
+import { getDbEnvTargetApp, pkgDir } from "../../utils/layout-paths";
 
 type SupabaseSetupResult = Result<void, DatabaseSetupError | UserCancelledError>;
 
@@ -144,7 +144,10 @@ async function startSupabase(
   });
 }
 
-function displayManualSupabaseInstructions(targetApp: string, output?: string | null) {
+function displayManualSupabaseInstructions(
+  targetApp: string,
+  output?: string | null,
+) {
   cliLog.info(
     `"Manual Supabase Setup Instructions:"
 1. Ensure Docker is installed and running.

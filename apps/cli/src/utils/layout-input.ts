@@ -57,9 +57,7 @@ export function validateCreateLayout(
 
   const parsed = LayoutConfigSchema.safeParse(layout);
   if (!parsed.success) {
-    return Result.err(
-      new CLIError({ message: `Invalid layout: ${formatZodIssues(parsed.error)}` }),
-    );
+    return Result.err(new CLIError({ message: `Invalid layout: ${formatZodIssues(parsed.error)}` }));
   }
 
   const resolver = createLayoutResolver(parsed.data);
@@ -116,8 +114,7 @@ export async function redeemLayoutCode(code: string): Promise<Result<LayoutConfi
 
   const body = await Result.tryPromise({
     try: async (): Promise<unknown> => response.value.json(),
-    catch: (cause) =>
-      new CLIError({ message: "Invalid response while redeeming the layout code", cause }),
+    catch: (cause) => new CLIError({ message: "Invalid response while redeeming the layout code", cause }),
   });
   if (body.isErr()) return Result.err(body.error);
 

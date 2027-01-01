@@ -1,8 +1,8 @@
 import type { ProjectConfig } from "@kubojs/types";
 
 import type { VirtualFileSystem } from "../core/virtual-fs";
-import { appFile } from "../layout-paths";
 import { addPackageDependency } from "../utils/add-deps";
+import { appFile } from "../layout-paths";
 
 export function processFrontendDeps(vfs: VirtualFileSystem, config: ProjectConfig): void {
   const { addons, frontend, webDeploy } = config;

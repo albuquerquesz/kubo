@@ -1,8 +1,8 @@
 import type { ProjectConfig } from "@kubojs/types";
 
 import type { VirtualFileSystem } from "../core/virtual-fs";
-import { appFile } from "../layout-paths";
 import { addPackageDependency } from "../utils/add-deps";
+import { appFile } from "../layout-paths";
 
 type PackageJson = {
   scripts?: Record<string, string>;

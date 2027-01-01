@@ -10,7 +10,6 @@ import type { PackageManager, ProjectConfig } from "../../types";
 import { isSilent } from "../../utils/context";
 import { addEnvVariablesToFile, type EnvVariable } from "../../utils/env-utils";
 import { DatabaseSetupError, UserCancelledError, userCancelled } from "../../utils/errors";
-import { getDbEnvTargetApp, pkgDir } from "../../utils/layout-paths";
 import { getPackageRunnerPrefix } from "../../utils/package-runner";
 import { cliLog, createSpinner } from "../../utils/terminal-output";
 import {
@@ -18,6 +17,7 @@ import {
   type DbSetupMode,
   resolveDbSetupMode,
 } from "../core/db-setup-options";
+import { getDbEnvTargetApp, pkgDir } from "../../utils/layout-paths";
 
 type PrismaConfig = {
   databaseUrl: string;

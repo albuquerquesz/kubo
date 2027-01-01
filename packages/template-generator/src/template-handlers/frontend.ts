@@ -7,8 +7,8 @@ import {
 } from "@kubojs/types";
 
 import type { VirtualFileSystem } from "../core/virtual-fs";
-import { appDir } from "../layout-paths";
 import { type TemplateData, processTemplatesFromPrefix } from "./utils";
+import { appDir } from "../layout-paths";
 
 export async function processFrontendTemplates(
   vfs: VirtualFileSystem,
@@ -27,13 +27,7 @@ export async function processFrontendTemplates(
 
   if (hasWebFrontend(config.frontend)) {
     if (hasReactWeb) {
-      processTemplatesFromPrefix(
-        vfs,
-        templates,
-        "frontend/react/web-base",
-        appDir(config, "web"),
-        config,
-      );
+      processTemplatesFromPrefix(vfs, templates, "frontend/react/web-base", appDir(config, "web"), config);
 
       const reactFramework = findFrontend(config.frontend, reactWebFrontends);
       if (reactFramework) {
@@ -57,30 +51,12 @@ export async function processFrontendTemplates(
   }
 
   if (hasNativeBare || hasNativeUniwind || hasUnistyles) {
-    processTemplatesFromPrefix(
-      vfs,
-      templates,
-      "frontend/native/base",
-      appDir(config, "native"),
-      config,
-    );
+    processTemplatesFromPrefix(vfs, templates, "frontend/native/base", appDir(config, "native"), config);
 
     if (hasNativeBare) {
-      processTemplatesFromPrefix(
-        vfs,
-        templates,
-        "frontend/native/bare",
-        appDir(config, "native"),
-        config,
-      );
+      processTemplatesFromPrefix(vfs, templates, "frontend/native/bare", appDir(config, "native"), config);
     } else if (hasNativeUniwind) {
-      processTemplatesFromPrefix(
-        vfs,
-        templates,
-        "frontend/native/uniwind",
-        appDir(config, "native"),
-        config,
-      );
+      processTemplatesFromPrefix(vfs, templates, "frontend/native/uniwind", appDir(config, "native"), config);
     } else if (hasUnistyles) {
       processTemplatesFromPrefix(
         vfs,
@@ -92,13 +68,7 @@ export async function processFrontendTemplates(
     }
 
     if (!isConvex && (config.api === "trpc" || config.api === "orpc")) {
-      processTemplatesFromPrefix(
-        vfs,
-        templates,
-        `api/${config.api}/native`,
-        appDir(config, "native"),
-        config,
-      );
+      processTemplatesFromPrefix(vfs, templates, `api/${config.api}/native`, appDir(config, "native"), config);
     }
   }
 }

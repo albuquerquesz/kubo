@@ -81,11 +81,7 @@ const buildSamples: BuildSample[] = [
     name: "layout-nested-dirs",
     config: {
       ...layoutSampleConfig,
-      layout: {
-        version: 1,
-        preset: "standard",
-        dirs: { apps: "src/apps", packages: "src/packages" },
-      },
+      layout: { version: 1, preset: "standard", dirs: { apps: "src/apps", packages: "src/packages" } },
     },
   },
   {

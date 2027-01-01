@@ -16,7 +16,6 @@ import {
   userCancelled,
 } from "../../utils/errors";
 import { shouldSkipExternalCommands } from "../../utils/external-commands";
-import { getDbEnvTargetApp } from "../../utils/layout-paths";
 import { getPackageExecutionArgs } from "../../utils/package-runner";
 import { cliLog, createSpinner } from "../../utils/terminal-output";
 import {
@@ -24,6 +23,7 @@ import {
   type DbSetupMode,
   resolveDbSetupMode,
 } from "../core/db-setup-options";
+import { getDbEnvTargetApp } from "../../utils/layout-paths";
 
 type NeonConfig = {
   connectionString: string;

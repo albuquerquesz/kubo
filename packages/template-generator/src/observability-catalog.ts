@@ -1,8 +1,8 @@
 import { hasWebFrontend, type ObservabilityProvider, type ProjectConfig } from "@kubojs/types";
 
 import type { VirtualFileSystem } from "./core/virtual-fs";
-import { appFile } from "./layout-paths";
 import type { AvailableDependencies } from "./utils/add-deps";
+import { appFile } from "./layout-paths";
 
 export type ObservabilityTarget = "web" | "vite" | "next" | "nuxt";
 
