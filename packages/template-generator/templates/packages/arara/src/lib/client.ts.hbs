@@ -2,6 +2,17 @@ import { NodeSDK } from "@ararahq/sdk";
 
 export type AraraClient = NodeSDK;
 
-export const arara = new NodeSDK({
-  apiKey: process.env.ARARA_API_KEY,
-});
+/** Call it where you use it: the SDK throws without a key, which would break every import. */
+export function getArara(): AraraClient {
+  const apiKey = process.env.ARARA_API_KEY;
+  if (!apiKey) {
+    throw new Error(
+{{#if (eq backend "convex")}}
+      "ARARA_API_KEY is not set. Run: npx convex env set ARARA_API_KEY your_arara_api_key",
+{{else}}
+      "ARARA_API_KEY is not set. Add it to the server .env file.",
+{{/if}}
+    );
+  }
+  return new NodeSDK({ apiKey });
+}
