@@ -35,6 +35,11 @@ Handlebars.registerHelper("hasReactFrontend", (frontend) => {
   return hasReactFrontend(Array.isArray(frontend) ? frontend : []);
 });
 
+// Gemini model used by every AI example template. Keep it on a stable (GA) model:
+// https://ai.google.dev/gemini-api/docs/deprecations
+const AI_EXAMPLE_MODEL = "gemini-3.5-flash-lite";
+Handlebars.registerHelper("aiExampleModel", () => AI_EXAMPLE_MODEL);
+
 // Shared across every web client template (oRPC/tRPC/better-auth) so the
 // same-origin URL normalization for Vercel deploys has one source of truth.
 const getServerUrlSource = `function getServerUrl(url: string) {
