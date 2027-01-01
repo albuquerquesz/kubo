@@ -23,8 +23,10 @@
 						name: value.name,
 					},
 					{
-						onSuccess: () => {
-							goto('/dashboard');
+						onSuccess: async () => {
+							// The dashboard redirects to /login while the cached session is empty.
+							await authClient.useSession().get().refetch();
+							await goto('/dashboard');
 						},
 						onError: (error) => {
 							console.log(error.error.message || 'Sign up failed. Please try again.');

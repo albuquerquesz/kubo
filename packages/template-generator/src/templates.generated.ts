@@ -11834,7 +11834,11 @@ function RouteComponent() {
 				await authClient.signIn.email(
 					{ email: value.email, password: value.password },
 					{
-						onSuccess: () => goto('/dashboard'),
+						onSuccess: async () => {
+							// The dashboard redirects to /login while the cached session is empty.
+							await authClient.useSession().get().refetch();
+							await goto('/dashboard');
+						},
 						onError: (error) => {
 							console.log(error.error.message || 'Sign in failed. Please try again.');
 						},
@@ -11952,8 +11956,10 @@ function RouteComponent() {
 						name: value.name,
 					},
 					{
-						onSuccess: () => {
-							goto('/dashboard');
+						onSuccess: async () => {
+							// The dashboard redirects to /login while the cached session is empty.
+							await authClient.useSession().get().refetch();
+							await goto('/dashboard');
 						},
 						onError: (error) => {
 							console.log(error.error.message || 'Sign up failed. Please try again.');

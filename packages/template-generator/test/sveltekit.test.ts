@@ -155,6 +155,17 @@ describe("SvelteKit 3", () => {
     expect(declaration).toContain("PUBLIC_STRIPE_PUBLISHABLE_KEY");
   });
 
+  it.each(["SignInForm", "SignUpForm"])(
+    "refreshes the session before %s opens the dashboard",
+    async (form) => {
+      const files = await generateFiles({});
+
+      expect(files.get(`apps/web/src/components/${form}.svelte`)).toMatch(
+        /await authClient\.useSession\(\)\.get\(\)\.refetch\(\);\s+await goto\('\/dashboard'\);/,
+      );
+    },
+  );
+
   it("keeps the previous Better Auth version outside SvelteKit", async () => {
     const files = await generateFiles({ frontend: ["next"] });
 
