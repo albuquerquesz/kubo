@@ -1,3 +1,4 @@
+import { relocateLayoutPaths } from "@kubojs/template-generator";
 import basePc from "picocolors";
 
 import type {
@@ -16,7 +17,6 @@ import { cliColors } from "../../utils/cli-colors";
 import { normalizeCommunication } from "../../utils/config-processing";
 import { getDockerStatus } from "../../utils/docker-utils";
 import { cliConsola } from "../../utils/terminal-output";
-import { relocateLayoutPaths } from "@kubojs/template-generator";
 
 const pc = { ...basePc, cyan: cliColors.signal };
 

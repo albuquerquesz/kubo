@@ -1,3 +1,2 @@
-import { json } from '@sveltejs/kit';
 import { createStripeEmbeddedCheckout } from '{{packageScope}}/payments/lib/stripe';
-export const POST = ({ request }) => createStripeEmbeddedCheckout(request.url).then((data) => json({ data, success: true, error: null }));
+export const POST = ({ request }) => createStripeEmbeddedCheckout(request.url).then((data) => Response.json({ data, success: true, error: null }));

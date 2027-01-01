@@ -66,22 +66,30 @@ export async function getEnvAsync() {
 
 export const env = createEnvProxy(resolveEnvValue);
 {{else if (and (eq backend "self") (eq webDeploy "cloudflare") (includes frontend "svelte"))}}
+/// <reference types="@cloudflare/workers-types" />
 /// <reference path="../env.d.ts" />
+import { env as workerEnv } from "cloudflare:workers";
 import { config } from "dotenv";
 import { fileURLToPath } from "node:url";
 
-config({ path: fileURLToPath(new URL("{{layoutRelative "package:env/src" "root" ".env"}}", import.meta.url)) });
-config();
+// .env files only exist in Node.js (`vite dev` and `vite build`). In the Worker,
+// import.meta.url is not a file and every variable is a binding.
+if (import.meta.url?.startsWith("file:")) {
+	config({ path: fileURLToPath(new URL("{{layoutRelative "package:env/src" "root" ".env"}}", import.meta.url)) });
+	config();
+}
 
 const runtimeEnv = typeof process === "undefined" ? {} : process.env;
 
+// `vite build` runs in Node.js, where reading the Worker env throws, so string
+// variables come from process.env and bindings such as DB from the Worker.
 export const env = new Proxy({} as Env, {
 	get(_target, prop) {
 		if (typeof prop !== "string") {
 			return undefined;
 		}
 
-		return runtimeEnv[prop];
+		return runtimeEnv[prop] ?? Reflect.get(workerEnv, prop);
 	},
 });
 {{else if (and (eq backend "self") (eq webDeploy "cloudflare"))}}

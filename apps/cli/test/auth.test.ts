@@ -227,7 +227,10 @@ describe("Authentication Configurations", () => {
         const packageJson = JSON.parse(
           await fs.readFile(path.join(result.projectDir, "package.json"), "utf8"),
         );
-        expect(packageJson.workspaces.catalog["better-auth"]).toBe("1.6.23");
+        // SvelteKit 3 is only an accepted peer from Better Auth 1.7.8 on
+        expect(packageJson.workspaces.catalog["better-auth"]).toBe(
+          frontend === "svelte" ? "1.7.32" : "1.6.23",
+        );
       });
     }
   });

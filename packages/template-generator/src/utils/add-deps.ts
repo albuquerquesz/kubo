@@ -4,7 +4,7 @@
 
 import type { VirtualFileSystem } from "../core/virtual-fs";
 
-type PackageJson = {
+export type PackageJson = {
   name?: string;
   dependencies?: Record<string, string>;
   devDependencies?: Record<string, string>;
@@ -165,9 +165,9 @@ export const dependencyVersionMap = {
   "@cloudflare/vite-plugin": "^1.43.0",
   "@opennextjs/cloudflare": "^1.20.1",
   "nitro-cloudflare-dev": "^0.2.2",
-  "@sveltejs/adapter-cloudflare": "^7.2.9",
-  "@sveltejs/adapter-node": "^5.5.7",
-  "@sveltejs/adapter-vercel": "^6.3.4",
+  "@sveltejs/adapter-cloudflare": "^8.0.4",
+  "@sveltejs/adapter-node": "^6.0.9",
+  "@sveltejs/adapter-vercel": "^7.0.6",
   "@cloudflare/workers-types": "^4.20260702.1",
   "@astrojs/cloudflare": "^14.1.0",
   "@astrojs/node": "^11.0.1",

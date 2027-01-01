@@ -1,11 +1,11 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import { authClient } from '$lib/auth-client';
-	{{#if (includes payments "abacatepay")}}
-	import { env } from '$env/dynamic/public';
+	import { authClient } from '#lib/auth-client.ts';
+	{{#if (and (includes payments "abacatepay") (ne backend "self"))}}
+	import { PUBLIC_SERVER_URL } from '$app/env/public';
 	{{/if}}
 	{{#if (eq api "orpc")}}
-	import { orpc } from '$lib/orpc';
+	import { orpc } from '#lib/orpc.ts';
 	import { createQuery } from '@tanstack/svelte-query';
 	{{/if}}
 
@@ -24,7 +24,7 @@
 
 	{{#if (includes payments "abacatepay")}}
 	async function openCheckout() {
-		const baseUrl = {{#if (eq backend "self")}}''{{else}}env.PUBLIC_SERVER_URL{{/if}};
+		const baseUrl = {{#if (eq backend "self")}}''{{else}}PUBLIC_SERVER_URL{{/if}};
 		const response = await fetch(`${baseUrl}/api/payments/abacatepay/checkout`, {
 			method: 'POST',
 		});

@@ -60,7 +60,7 @@ function webTarget(
   kind: WebKind,
 ): string | undefined {
   const name = basename(rel);
-  // Svelte keeps moved code under src/lib so it stays reachable through `$lib`.
+  // Svelte keeps moved code under src/lib so it stays reachable through `#lib`.
   const base = kind === "svelte" ? "lib/" : "";
   if (architecture === "feature") {
     if (role === "auth-component") return `${base}features/auth/components/${name}`;

@@ -1,6 +1,6 @@
 <script lang="ts">
 	{{#unless (eq backend "self")}}
-	import { PUBLIC_SERVER_URL } from "$env/static/public";
+	import { PUBLIC_SERVER_URL } from "$app/env/public";
 	{{/unless}}
 	import { Chat } from "@ai-sdk/svelte";
 	import { DefaultChatTransport } from "ai";

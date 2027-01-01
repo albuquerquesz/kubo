@@ -712,7 +712,7 @@ export default defineEventHandler(async (event) => {
 import { createContext } from "{{packageScope}}/api/context";
 import { appRouter, type AppRouterClient } from "{{packageScope}}/api/routers/index";
 {{#if (eq webDeploy "cloudflare")}}
-import { env as localEnv } from "{{packageScope}}/env/server";
+import { env } from "{{packageScope}}/env/server";
 {{/if}}
 import { createRouterClient } from "@orpc/server";
 
@@ -723,10 +723,6 @@ if (typeof window !== "undefined") {
 const serverClient: AppRouterClient = createRouterClient(appRouter, {
 	context: async () => {
 		const event = getRequestEvent();
-{{#if (eq webDeploy "cloudflare")}}
-		const env = event.platform?.env ?? localEnv;
-
-{{/if}}
 		return createContext({
 			headers: event.request.headers,
 {{#if (eq webDeploy "cloudflare")}}
@@ -736,14 +732,14 @@ const serverClient: AppRouterClient = createRouterClient(appRouter, {
 	},
 });
 
-// oRPC's SvelteKit SSR setup loads this from hooks.server.ts so $lib/orpc can
+// oRPC's SvelteKit SSR setup loads this from hooks.server.ts so #lib/orpc.ts can
 // reuse the in-process server client during SSR and fall back to HTTP in the browser.
 globalThis.$client = serverClient;
 `],
   ["api/orpc/fullstack/svelte/src/routes/rpc/[...rest]/+server.ts.hbs", `import { createContext } from "{{packageScope}}/api/context";
 import { appRouter } from "{{packageScope}}/api/routers/index";
 {{#if (eq webDeploy "cloudflare")}}
-import { env as localEnv } from "{{packageScope}}/env/server";
+import { env } from "{{packageScope}}/env/server";
 {{/if}}
 import { OpenAPIHandler } from "@orpc/openapi/fetch";
 import { OpenAPIReferencePlugin } from "@orpc/openapi/plugins";
@@ -773,11 +769,7 @@ const apiHandler = new OpenAPIHandler(appRouter, {
 	],
 });
 
-const handle: RequestHandler = async ({ request{{#if (eq webDeploy "cloudflare")}}, platform{{/if}} }) => {
-{{#if (eq webDeploy "cloudflare")}}
-	const env = platform?.env ?? localEnv;
-
-{{/if}}
+const handle: RequestHandler = async ({ request }) => {
 	const context = await createContext({
 		headers: request.headers,
 {{#if (eq webDeploy "cloudflare")}}
@@ -916,12 +908,12 @@ export const link = new RPCLink({
 			credentials: Platform.OS === "web" ? "include" : "omit",
 		});
 	},
-	headers() {
+	async headers() {
 		if (Platform.OS === "web") {
 			return {};
 		}
 		const headers = new Map<string, string>();
-		const cookies = authClient.getCookie();
+		const cookies = await authClient.getCookie();
 		if (cookies) {
 			headers.set("Cookie", cookies);
 		}
@@ -1806,7 +1798,7 @@ export const client: AppRouterClient = createORPCClient(link);
 export const orpc = createTanstackQueryUtils(client);
 `],
   ["api/orpc/web/svelte/src/lib/orpc.ts.hbs", `{{#unless (eq backend "self")}}
-import { PUBLIC_SERVER_URL } from "$env/static/public";
+import { PUBLIC_SERVER_URL } from "$app/env/public";
 {{/unless}}
 import { createORPCClient } from "@orpc/client";
 import { RPCLink } from "@orpc/client/fetch";
@@ -2057,12 +2049,12 @@ const trpcClient = createTRPCClient<AppRouter>({
 						credentials: Platform.OS === "web" ? "include" : "omit",
 					});
 				},
-			headers() {
+			async headers() {
 				if (Platform.OS === "web") {
 					return {};
 				}
 				const headers = new Map<string, string>();
-				const cookies = authClient.getCookie();
+				const cookies = await authClient.getCookie();
 				if (cookies) {
 					headers.set("Cookie", cookies);
 				}
@@ -5795,17 +5787,17 @@ export default defineEventHandler((event) => {
   ["auth/better-auth/fullstack/svelte/src/hooks.server.ts.hbs", `{{#if (eq api "orpc")}}
 import "./lib/orpc.server";
 {{/if}}
-import { building } from "$app/environment";
+import { building } from "$app/env";
 {{#if (or (eq runtime "workers") (eq serverDeploy "cloudflare") (and (eq backend "self") (eq webDeploy "cloudflare")))}}
 import { createAuth } from "{{packageScope}}/auth";
 {{#if (and (eq backend "self") (eq webDeploy "cloudflare"))}}
-import { env as localEnv } from "{{packageScope}}/env/server";
+import { env } from "{{packageScope}}/env/server";
 {{/if}}
 {{else}}
 import { auth } from "{{packageScope}}/auth";
 {{/if}}
 import { svelteKitHandler } from "better-auth/svelte-kit";
-import type { Handle } from "@sveltejs/kit";
+import type { Handle } from "@sveltejs/kit/hooks";
 
 export const handle: Handle = async ({ event, resolve }) => {
 {{#if (or (eq runtime "workers") (eq serverDeploy "cloudflare") (and (eq backend "self") (eq webDeploy "cloudflare")))}}
@@ -5814,8 +5806,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 		return resolve(event);
 	}
 
-	const authEnv = event.platform?.env ?? localEnv;
-	const authInstance = createAuth(authEnv);
+	const authInstance = createAuth(env);
 {{else}}
 	const authInstance = createAuth();
 {{/if}}
@@ -11823,7 +11814,7 @@ function RouteComponent() {
   ["auth/better-auth/web/svelte/src/components/SignInForm.svelte.hbs", `<script lang="ts">
 	import { createForm } from '@tanstack/svelte-form';
 	import { z } from 'zod';
-	import { authClient } from '$lib/auth-client';
+	import { authClient } from '#lib/auth-client.ts';
 	import { goto } from '$app/navigation';
 
 	let { switchToSignUp }: { switchToSignUp: () => void } = $props();
@@ -11935,7 +11926,7 @@ function RouteComponent() {
   ["auth/better-auth/web/svelte/src/components/SignUpForm.svelte.hbs", `<script lang="ts">
 	import { createForm } from '@tanstack/svelte-form';
 	import { z } from 'zod';
-	import { authClient } from '$lib/auth-client';
+	import { authClient } from '#lib/auth-client.ts';
 	import { goto } from '$app/navigation';
 
 	let { switchToSignIn }: { switchToSignIn: () => void } = $props();
@@ -12078,7 +12069,7 @@ function RouteComponent() {
 </div>
 `],
   ["auth/better-auth/web/svelte/src/components/UserMenu.svelte.hbs", `<script lang="ts">
-	import { authClient } from '$lib/auth-client';
+	import { authClient } from '#lib/auth-client.ts';
 	import { goto } from '$app/navigation';
 
 	const sessionQuery = authClient.useSession();
@@ -12131,7 +12122,7 @@ function RouteComponent() {
 </div>
 `],
   ["auth/better-auth/web/svelte/src/lib/auth-client.ts.hbs", `{{#unless (eq backend "self")}}
-import { PUBLIC_SERVER_URL } from "$env/static/public";
+import { PUBLIC_SERVER_URL } from "$app/env/public";
 {{/unless}}
 import { createAuthClient } from "better-auth/svelte";
 
@@ -12149,12 +12140,12 @@ export const authClient = createAuthClient({
 `],
   ["auth/better-auth/web/svelte/src/routes/dashboard/+page.svelte.hbs", `<script lang="ts">
 	import { goto } from '$app/navigation';
-	import { authClient } from '$lib/auth-client';
-	{{#if (includes payments "abacatepay")}}
-	import { env } from '$env/dynamic/public';
+	import { authClient } from '#lib/auth-client.ts';
+	{{#if (and (includes payments "abacatepay") (ne backend "self"))}}
+	import { PUBLIC_SERVER_URL } from '$app/env/public';
 	{{/if}}
 	{{#if (eq api "orpc")}}
-	import { orpc } from '$lib/orpc';
+	import { orpc } from '#lib/orpc.ts';
 	import { createQuery } from '@tanstack/svelte-query';
 	{{/if}}
 
@@ -12173,7 +12164,7 @@ export const authClient = createAuthClient({
 
 	{{#if (includes payments "abacatepay")}}
 	async function openCheckout() {
-		const baseUrl = {{#if (eq backend "self")}}''{{else}}env.PUBLIC_SERVER_URL{{/if}};
+		const baseUrl = {{#if (eq backend "self")}}''{{else}}PUBLIC_SERVER_URL{{/if}};
 		const response = await fetch(\`\${baseUrl}/api/payments/abacatepay/checkout\`, {
 			method: 'POST',
 		});
@@ -22017,7 +22008,7 @@ function RouteComponent() {
 `],
   ["examples/ai/web/svelte/src/routes/ai/+page.svelte.hbs", `<script lang="ts">
 	{{#unless (eq backend "self")}}
-	import { PUBLIC_SERVER_URL } from "$env/static/public";
+	import { PUBLIC_SERVER_URL } from "$app/env/public";
 	{{/unless}}
 	import { Chat } from "@ai-sdk/svelte";
 	import { DefaultChatTransport } from "ai";
@@ -25444,7 +25435,7 @@ function TodosRoute() {
 {{else}}
 <script lang="ts">
 	{{#if (eq api "orpc")}}
-	import { orpc } from '$lib/orpc';
+	import { orpc } from '#lib/orpc.ts';
 	{{/if}}
 	import { createQuery, createMutation } from '@tanstack/svelte-query';
 
@@ -32511,6 +32502,10 @@ vite.config.ts.timestamp-*
 	"private": true,
 	"version": "0.0.1",
 	"type": "module",
+	"imports": {
+		"#lib": "./src/lib/index.ts",
+		"#lib/*": "./src/lib/*"
+	},
 	"scripts": {
 		"dev": "vite dev",
 		"build": "vite build",
@@ -32522,14 +32517,14 @@ vite.config.ts.timestamp-*
 	},
 	"devDependencies": {
 		{{#if (or (includes addons "electrobun") (includes addons "tauri"))}}
-		"@sveltejs/adapter-static": "^3.0.10",
+		"@sveltejs/adapter-static": "^4.0.3",
 		{{else}}
-		"@sveltejs/adapter-auto": "^7.0.1",
+		"@sveltejs/adapter-auto": "^10.0.0",
 		{{/if}}
-		"@sveltejs/kit": "^2.69.0",
+		"@sveltejs/kit": "^3.7.1",
 		"@sveltejs/vite-plugin-svelte": "^7.1.2",
 		"@tailwindcss/vite": "^4.3.2",
-		"svelte": "^5.56.4",
+		"svelte": "^5.57.1",
 		"svelte-check": "^4.7.1",
 		"tailwindcss": "^4.3.2",
 		"vite": "^8.1.3"
@@ -32562,16 +32557,7 @@ declare global {
 		// interface Locals {}
 		// interface PageData {}
 		// interface PageState {}
-{{#if (eq webDeploy "cloudflare")}}
-		interface Platform {
-			env: Env;
-			ctx: ExecutionContext;
-			caches: CacheStorage;
-			cf: IncomingRequestCfProperties;
-		}
-{{else}}
 		// interface Platform {}
-{{/if}}
 	}
 }
 
@@ -32621,15 +32607,31 @@ export {};
 	<hr class="border-neutral-800" />
 </div>
 `],
-  ["frontend/svelte/src/lib/index.ts", `// place files you want to import through the \`$lib\` alias in this folder.
+  ["frontend/svelte/src/env.ts.hbs", `import { defineEnvVars } from "@sveltejs/kit/env";
+
+// Variables declared here are imported from $app/env/public or $app/env/private.
+// See https://svelte.dev/docs/kit/environment-variables
+export const variables = defineEnvVars({
+{{#if (eq backend "convex")}}
+	PUBLIC_CONVEX_URL: { public: true, static: true },
+{{else if (and (ne backend "self") (ne backend "none"))}}
+	PUBLIC_SERVER_URL: { public: true, static: true },
+{{/if}}
+{{#if (includes payments "stripe")}}
+	// Read at runtime and only needed by the checkout page, so builds work without it.
+	PUBLIC_STRIPE_PUBLISHABLE_KEY: { public: true, schema: (value) => value ?? "" },
+{{/if}}
+});
+`],
+  ["frontend/svelte/src/lib/index.ts", `// place files you want to import through the \`#lib\` alias in this folder.
 export {};
 `],
   ["frontend/svelte/src/routes/+layout.svelte.hbs", `{{#if (eq backend "convex")}}
 <script lang="ts">
 	import '../app.css';
-    {{#if (includes observability "himetrica")}}import '$lib/himetrica';{{/if}}
+    {{#if (includes observability "himetrica")}}import '#lib/himetrica.ts';{{/if}}
     import Header from '../components/Header.svelte';
-    import { PUBLIC_CONVEX_URL } from '$env/static/public';
+    import { PUBLIC_CONVEX_URL } from '$app/env/public';
 	import { setupConvex } from 'convex-svelte';
 
 	const { children } = $props();
@@ -32648,8 +32650,8 @@ export {};
     import { QueryClientProvider } from '@tanstack/svelte-query';
     import { SvelteQueryDevtools } from '@tanstack/svelte-query-devtools'
 	import '../app.css';
-    {{#if (includes observability "himetrica")}}import '$lib/himetrica';{{/if}}
-    import { queryClient } from '$lib/orpc';
+    {{#if (includes observability "himetrica")}}import '#lib/himetrica.ts';{{/if}}
+    import { queryClient } from '#lib/orpc.ts';
     import Header from '../components/Header.svelte';
 
 	const { children } = $props();
@@ -32667,7 +32669,7 @@ export {};
   {{else}}
 <script lang="ts">
 	import '../app.css';
-    {{#if (includes observability "himetrica")}}import '$lib/himetrica';{{/if}}
+    {{#if (includes observability "himetrica")}}import '#lib/himetrica.ts';{{/if}}
     import Header from '../components/Header.svelte';
 
 	const { children } = $props();
@@ -32729,12 +32731,12 @@ const TITLE_TEXT = \`
 {{else}}
 <script lang="ts">
 {{#if (eq api "orpc")}}
-import { orpc } from "$lib/orpc";
+import { orpc } from "#lib/orpc.ts";
 import { createQuery } from "@tanstack/svelte-query";
 const healthCheck = createQuery(() => orpc.healthCheck.queryOptions());
 {{/if}}
 {{#if (and (includes payments "abacatepay") (ne backend "self"))}}
-import { env } from "{{packageScope}}/env/web";
+import { PUBLIC_SERVER_URL } from "$app/env/public";
 {{/if}}
 
 const TITLE_TEXT = \`
@@ -32755,7 +32757,7 @@ const TITLE_TEXT = \`
 
 {{#if (and (includes payments "abacatepay") (ne backend "convex"))}}
 async function openCheckout() {
-	const baseUrl = {{#if (eq backend "self")}}""{{else}}env.PUBLIC_SERVER_URL{{/if}};
+	const baseUrl = {{#if (eq backend "self")}}""{{else}}PUBLIC_SERVER_URL{{/if}};
 	const response = await fetch(\`\${baseUrl}/api/payments/abacatepay/checkout\`, {
 		method: "POST",
 	});
@@ -32804,79 +32806,71 @@ async function openCheckout() {
 {{/if}}
 `],
   ["frontend/svelte/static/favicon.png", `[Binary file]`],
-  ["frontend/svelte/svelte.config.js.hbs", `{{#if (or (includes addons "electrobun") (includes addons "tauri"))}}
-import adapter from '@sveltejs/adapter-static';
-{{else if (eq webDeploy "cloudflare")}}
-import alchemy from 'alchemy/cloudflare/sveltekit';
-{{else if (eq webDeploy "docker")}}
-import adapter from '@sveltejs/adapter-node';
-{{else if (eq webDeploy "vercel")}}
-import adapter from '@sveltejs/adapter-vercel';
-{{else}}
-import adapter from '@sveltejs/adapter-auto';
-{{/if}}
-import { vitePreprocess } from '@sveltejs/vite-plugin-svelte';
-
-/** @type {import('@sveltejs/kit').Config} */
-const config = {
-	// Consult https://svelte.dev/docs/kit/integrations
-	// for more information about preprocessors
-	preprocess: vitePreprocess(),
-
-	kit: {
-{{#if (or (includes addons "electrobun") (includes addons "tauri"))}}
-		// adapter-static emits files Electrobun and Tauri can bundle directly.
-		adapter: adapter({
-			pages: 'build',
-			assets: 'build',
-			fallback: 'index.html'
-		})
-{{else if (eq webDeploy "cloudflare")}}
-		// Alchemy's adapter wraps SvelteKit's Cloudflare adapter for local platform.env and Worker builds.
-		adapter: alchemy()
-{{else if (eq webDeploy "docker")}}
-		// adapter-node builds a standalone Node server (run with \`node build/index.js\`).
-		adapter: adapter()
-{{else if (eq webDeploy "vercel")}}
-		adapter: adapter()
-{{else}}
-		// adapter-auto only supports some environments, see https://svelte.dev/docs/kit/adapter-auto for a list.
-		// If your environment is not supported, or you settled on a specific environment, switch out the adapter.
-		// See https://svelte.dev/docs/kit/adapters for more information about adapters.
-		adapter: adapter()
-{{/if}}
-	}
-};
-
-export default config;
-`],
   ["frontend/svelte/tsconfig.json.hbs", `{
-	"extends": "./.svelte-kit/tsconfig.json",
+	"extends": "$app/tsconfig",
 	"compilerOptions": {
-		"allowJs": true,
-		"checkJs": true,
-		"esModuleInterop": true,
-		"forceConsistentCasingInFileNames": true,
-		"resolveJsonModule": true,
-		"skipLibCheck": true,
 		"sourceMap": true,
-		"strict": true,
-		"moduleResolution": "bundler"{{#if (eq webDeploy "cloudflare")}},
-			"types": ["@cloudflare/workers-types"]{{/if}}
-	}
-	// Path aliases are handled by https://svelte.dev/docs/kit/configuration#alias
-	// except $lib which is handled by https://svelte.dev/docs/kit/configuration#files
-	//
-	// If you want to overwrite includes/excludes, make sure to copy over the relevant includes/excludes
-	// from the referenced tsconfig.json - TypeScript does not merge them in
+		"strict": true{{#if (eq webDeploy "cloudflare")}},
+		"types": ["$app/types", "@cloudflare/workers-types"]{{/if}}
+	},
+	"include": ["src", "test", "tests", "*.ts"],
+	"exclude": ["src/service-worker"]
+	// Import aliases such as #lib live in the "imports" field of package.json.
 }
 `],
-  ["frontend/svelte/vite.config.ts.hbs", `import tailwindcss from "@tailwindcss/vite";
+  ["frontend/svelte/vite.config.ts.hbs", `{{#if (or (includes addons "electrobun") (includes addons "tauri"))}}
+import adapter from "@sveltejs/adapter-static";
+{{else if (eq webDeploy "cloudflare")}}
+import { existsSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import cloudflare from "@sveltejs/adapter-cloudflare";
+import alchemy from "alchemy/cloudflare/sveltekit";
+{{else if (eq webDeploy "docker")}}
+import adapter from "@sveltejs/adapter-node";
+{{else if (eq webDeploy "vercel")}}
+import adapter from "@sveltejs/adapter-vercel";
+{{else}}
+import adapter from "@sveltejs/adapter-auto";
+{{/if}}
 import { sveltekit } from "@sveltejs/kit/vite";
+import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "{{#if (includes addons "vite-plus")}}vite-plus{{else}}vite{{/if}}";
 
+{{#if (and (eq webDeploy "cloudflare") (not (or (includes addons "electrobun") (includes addons "tauri"))))}}
+// Alchemy writes this file on \`alchemy dev\` and \`alchemy deploy\`. Without it, the plain
+// Cloudflare adapter keeps \`vite dev\` and \`vite build\` working.
+const alchemyConfigPath = fileURLToPath(new URL("./.alchemy/local/wrangler.jsonc", import.meta.url));
+
+{{/if}}
 export default defineConfig({
-  plugins: [tailwindcss(), sveltekit()],
+  plugins: [
+    tailwindcss(),
+    sveltekit({
+{{#if (or (includes addons "electrobun") (includes addons "tauri"))}}
+      // adapter-static emits files Electrobun and Tauri can bundle directly.
+      adapter: adapter({
+        pages: "build",
+        assets: "build",
+        fallback: "index.html",
+      }),
+{{else if (eq webDeploy "cloudflare")}}
+      // Alchemy's adapter wraps SvelteKit's Cloudflare adapter to provide local bindings and Worker builds.
+      adapter: existsSync(alchemyConfigPath)
+        ? alchemy({ platformProxy: { configPath: alchemyConfigPath } })
+        : cloudflare(),
+{{else if (eq webDeploy "docker")}}
+      // adapter-node builds a standalone Node server (run with \`node build/index.js\`).
+      adapter: adapter(),
+{{else if (eq webDeploy "vercel")}}
+      adapter: adapter(),
+{{else}}
+      // adapter-auto only supports some environments, see https://svelte.dev/docs/kit/adapter-auto for a list.
+      // If your environment is not supported, or you settled on a specific environment, switch out the adapter.
+      // See https://svelte.dev/docs/kit/adapters for more information about adapters.
+      adapter: adapter(),
+{{/if}}
+    }),
+  ],
 });
 `],
   ["observability/himetrica/browser.ts.hbs", `import { HimetricaClient } from "@himetrica/tracker-js";
@@ -33210,22 +33204,30 @@ export async function getEnvAsync() {
 
 export const env = createEnvProxy(resolveEnvValue);
 {{else if (and (eq backend "self") (eq webDeploy "cloudflare") (includes frontend "svelte"))}}
+/// <reference types="@cloudflare/workers-types" />
 /// <reference path="../env.d.ts" />
+import { env as workerEnv } from "cloudflare:workers";
 import { config } from "dotenv";
 import { fileURLToPath } from "node:url";
 
-config({ path: fileURLToPath(new URL("{{layoutRelative "package:env/src" "root" ".env"}}", import.meta.url)) });
-config();
+// .env files only exist in Node.js (\`vite dev\` and \`vite build\`). In the Worker,
+// import.meta.url is not a file and every variable is a binding.
+if (import.meta.url?.startsWith("file:")) {
+	config({ path: fileURLToPath(new URL("{{layoutRelative "package:env/src" "root" ".env"}}", import.meta.url)) });
+	config();
+}
 
 const runtimeEnv = typeof process === "undefined" ? {} : process.env;
 
+// \`vite build\` runs in Node.js, where reading the Worker env throws, so string
+// variables come from process.env and bindings such as DB from the Worker.
 export const env = new Proxy({} as Env, {
 	get(_target, prop) {
 		if (typeof prop !== "string") {
 			return undefined;
 		}
 
-		return runtimeEnv[prop];
+		return runtimeEnv[prop] ?? Reflect.get(workerEnv, prop);
 	},
 });
 {{else if (and (eq backend "self") (eq webDeploy "cloudflare"))}}
@@ -36886,7 +36888,7 @@ export default defineEventHandler(async (event) => {
 });
 `],
   ["payments/abacatepay/fullstack/svelte/src/routes/api/payments/abacatepay/checkout/[checkoutId]/+server.ts.hbs", `import { getStoredAbacatePayCheckout } from "{{packageScope}}/payments/lib/abacatepay";
-import type { RequestHandler } from "@sveltejs/kit";
+import type { RequestHandler } from "./$types";
 
 export const GET: RequestHandler = async ({ params }) => {
 	const checkout = await getStoredAbacatePayCheckout(params.checkoutId);
@@ -36900,6 +36902,9 @@ export const GET: RequestHandler = async ({ params }) => {
   ["payments/abacatepay/fullstack/svelte/src/routes/api/payments/abacatepay/checkout/+server.ts.hbs", `{{#if (eq auth "better-auth")}}
 {{#if (or (eq runtime "workers") (eq serverDeploy "cloudflare") (and (eq backend "self") (eq webDeploy "cloudflare")))}}
 import { createAuth } from "{{packageScope}}/auth";
+{{#if (and (eq backend "self") (eq webDeploy "cloudflare"))}}
+import { env } from "{{packageScope}}/env/server";
+{{/if}}
 {{else}}
 import { auth } from "{{packageScope}}/auth";
 {{/if}}
@@ -36909,7 +36914,7 @@ import type { RequestHandler } from "@sveltejs/kit";
 
 export const POST: RequestHandler = async ({ request }) => {
 	{{#if (and (eq auth "better-auth") (or (eq runtime "workers") (eq serverDeploy "cloudflare") (and (eq backend "self") (eq webDeploy "cloudflare"))))}}
-	const auth = createAuth();
+	const auth = createAuth({{#if (and (eq backend "self") (eq webDeploy "cloudflare"))}}env{{/if}});
 	{{/if}}
 	{{#if (eq auth "better-auth")}}
 	const session = await auth.api.getSession({
@@ -37461,7 +37466,9 @@ function SuccessPage() {
 }
 `],
   ["payments/abacatepay/web/svelte/src/routes/success/+page.svelte.hbs", `<script lang="ts">
-	import { env } from '{{packageScope}}/env/web';
+{{#if (ne backend "self")}}
+	import { PUBLIC_SERVER_URL } from '$app/env/public';
+{{/if}}
 	import { page } from '$app/state';
 
 	const checkoutId = $derived(page.url.searchParams.get('checkout_id'));
@@ -37469,7 +37476,7 @@ function SuccessPage() {
 
 	$effect(() => {
 		if (!checkoutId) return;
-		const baseUrl = {{#if (eq backend "self")}}''{{else}}env.PUBLIC_SERVER_URL{{/if}};
+		const baseUrl = {{#if (eq backend "self")}}''{{else}}PUBLIC_SERVER_URL{{/if}};
 
 		void fetch(\`\${baseUrl}/api/payments/abacatepay/checkout/\${checkoutId}\`)
 			.then(async (response) => {
@@ -37542,17 +37549,14 @@ export default defineEventHandler(async (event) => { try { return { data: await 
   ["payments/stripe/fullstack/nuxt/server/api/payments/stripe/webhook.post.ts.hbs", `import { processStripeWebhook } from '{{packageScope}}/payments/lib/stripe';
 export default defineEventHandler(async (event) => { const signature = getHeader(event, 'stripe-signature'); if (!signature) throw createError({ statusCode: 400, statusMessage: 'Missing Stripe-Signature' }); const result = await processStripeWebhook(await readRawBody(event) ?? '', signature); return setResponseStatus(event, result.status), result.body; });
 `],
-  ["payments/stripe/fullstack/svelte/src/routes/api/payments/stripe/checkout/[sessionId]/+server.ts.hbs", `import { json } from '@sveltejs/kit';
-import { getStripeCheckoutSession } from '{{packageScope}}/payments/lib/stripe';
-export const GET = async ({ params }) => { try { return json({ data: await getStripeCheckoutSession(params.sessionId), success: true, error: null }); } catch { return json({ error: 'Checkout session not found' }, { status: 404 }); } };
+  ["payments/stripe/fullstack/svelte/src/routes/api/payments/stripe/checkout/[sessionId]/+server.ts.hbs", `import { getStripeCheckoutSession } from '{{packageScope}}/payments/lib/stripe';
+export const GET = async ({ params }) => { try { return Response.json({ data: await getStripeCheckoutSession(params.sessionId), success: true, error: null }); } catch { return Response.json({ error: 'Checkout session not found' }, { status: 404 }); } };
 `],
-  ["payments/stripe/fullstack/svelte/src/routes/api/payments/stripe/checkout/+server.ts.hbs", `import { json } from '@sveltejs/kit';
-import { createStripeEmbeddedCheckout } from '{{packageScope}}/payments/lib/stripe';
-export const POST = ({ request }) => createStripeEmbeddedCheckout(request.url).then((data) => json({ data, success: true, error: null }));
+  ["payments/stripe/fullstack/svelte/src/routes/api/payments/stripe/checkout/+server.ts.hbs", `import { createStripeEmbeddedCheckout } from '{{packageScope}}/payments/lib/stripe';
+export const POST = ({ request }) => createStripeEmbeddedCheckout(request.url).then((data) => Response.json({ data, success: true, error: null }));
 `],
-  ["payments/stripe/fullstack/svelte/src/routes/api/payments/stripe/webhook/+server.ts.hbs", `import { json } from '@sveltejs/kit';
-import { processStripeWebhook } from '{{packageScope}}/payments/lib/stripe';
-export const POST = async ({ request }) => { const signature = request.headers.get('stripe-signature'); if (!signature) return json({ error: 'Missing Stripe-Signature' }, { status: 400 }); const result = await processStripeWebhook(await request.text(), signature); return json(result.body, { status: result.status }); };
+  ["payments/stripe/fullstack/svelte/src/routes/api/payments/stripe/webhook/+server.ts.hbs", `import { processStripeWebhook } from '{{packageScope}}/payments/lib/stripe';
+export const POST = async ({ request }) => { const signature = request.headers.get('stripe-signature'); if (!signature) return Response.json({ error: 'Missing Stripe-Signature' }, { status: 400 }); const result = await processStripeWebhook(await request.text(), signature); return Response.json(result.body, { status: result.status }); };
 `],
   ["payments/stripe/fullstack/tanstack-start/src/routes/api/payments/stripe/checkout.ts.hbs", `import { createFileRoute } from "@tanstack/react-router";
 import { createStripeEmbeddedCheckout } from "{{packageScope}}/payments/lib/stripe";
@@ -37854,13 +37858,13 @@ function CheckoutPage() {
   ["payments/stripe/web/svelte/src/routes/checkout/+page.svelte.hbs", `<script lang="ts">
 	import { onMount } from 'svelte';
 	import { loadStripe } from '@stripe/stripe-js';
-	import { env } from '{{packageScope}}/env/web';
+	import { {{#if (ne backend "self")}}PUBLIC_SERVER_URL, {{/if}}PUBLIC_STRIPE_PUBLISHABLE_KEY } from '$app/env/public';
 	import { fetchStripeClientSecret } from '{{packageScope}}/payments/client';
 	let container: HTMLDivElement;
 	onMount(async () => {
-		const stripe = await loadStripe(env.PUBLIC_STRIPE_PUBLISHABLE_KEY);
+		const stripe = await loadStripe(PUBLIC_STRIPE_PUBLISHABLE_KEY);
 		if (!stripe || !container) return;
-		const baseUrl = {{#if (eq backend "self")}}''{{else}}env.PUBLIC_SERVER_URL{{/if}};
+		const baseUrl = {{#if (eq backend "self")}}''{{else}}PUBLIC_SERVER_URL{{/if}};
 		const checkout = await stripe.initEmbeddedCheckout({ fetchClientSecret: () => fetchStripeClientSecret(baseUrl) });
 		checkout.mount(container);
 	});
@@ -37869,9 +37873,11 @@ function CheckoutPage() {
 `],
   ["payments/stripe/web/svelte/src/routes/checkout/return/+page.svelte.hbs", `<script lang="ts">
 	import { onMount } from 'svelte';
-	import { env } from '{{packageScope}}/env/web';
+{{#if (ne backend "self")}}
+	import { PUBLIC_SERVER_URL } from '$app/env/public';
+{{/if}}
 	let status = 'pending';
-	onMount(() => { const sessionId = new URLSearchParams(window.location.search).get('session_id'); if (!sessionId) return; const baseUrl = {{#if (eq backend "self")}}''{{else}}env.PUBLIC_SERVER_URL{{/if}}; void fetch(\`\${baseUrl}/api/payments/stripe/checkout/\${sessionId}\`).then((response) => response.json()).then((payload: { data?: { paymentStatus?: string } }) => { status = payload.data?.paymentStatus ?? 'pending'; }); });
+	onMount(() => { const sessionId = new URLSearchParams(window.location.search).get('session_id'); if (!sessionId) return; const baseUrl = {{#if (eq backend "self")}}''{{else}}PUBLIC_SERVER_URL{{/if}}; void fetch(\`\${baseUrl}/api/payments/stripe/checkout/\${sessionId}\`).then((response) => response.json()).then((payload: { data?: { paymentStatus?: string } }) => { status = payload.data?.paymentStatus ?? 'pending'; }); });
 </script>
 <main><h1>Payment status</h1><p>{status}</p></main>
 `],

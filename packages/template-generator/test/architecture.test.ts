@@ -68,10 +68,10 @@ async function generateFiles(config: ProjectConfig): Promise<Map<string, string>
   return files;
 }
 
-const SPECIFIER = /\b(?:from|import)\s*\(?\s*["']((?:\.{1,2}\/|@\/|\$lib\/)[^"'\n]*)["']/g;
+const SPECIFIER = /\b(?:from|import)\s*\(?\s*["']((?:\.{1,2}\/|@\/|#lib\/)[^"'\n]*)["']/g;
 const SUFFIXES = ["", ".ts", ".tsx", ".js", ".svelte", ".astro", "/index.ts", "/index.tsx"];
 
-/** Relative, `@/` and `$lib/` imports in the API and web apps that point at no generated file. */
+/** Relative, `@/` and `#lib/` imports in the API and web apps that point at no generated file. */
 function danglingImports(files: Map<string, string>, config: ProjectConfig): string[] {
   const reactAlias = !["svelte", "astro", "nuxt"].includes(config.frontend[0] ?? "");
   const dangling: string[] = [];
@@ -79,12 +79,12 @@ function danglingImports(files: Map<string, string>, config: ProjectConfig): str
     if (!/^apps\/(web|api)\//.test(file)) continue;
     if (!/\.(ts|tsx|svelte|astro)$/.test(file)) continue;
     for (const match of content.matchAll(SPECIFIER)) {
-      const specifier = match[1]!.replace(/[?#].*$/, "");
+      const specifier = match[1]!.replace(/(?!^)[?#].*$/, "");
       let base: string;
       if (specifier.startsWith("@/")) {
         if (!reactAlias || !file.startsWith("apps/web/")) continue;
         base = path.posix.join("apps/web/src", specifier.slice(2));
-      } else if (specifier.startsWith("$lib/")) {
+      } else if (specifier.startsWith("#lib/")) {
         base = path.posix.join("apps/web/src/lib", specifier.slice(5));
       } else {
         base = path.posix.normalize(path.posix.join(path.posix.dirname(file), specifier));

@@ -6,20 +6,51 @@ import {
 } from "@kubojs/types";
 
 import type { VirtualFileSystem } from "../core/virtual-fs";
-import { addPackageDependency, type AvailableDependencies } from "../utils/add-deps";
 import { appFile, pkgFile } from "../layout-paths";
+import {
+  addPackageDependency,
+  type AvailableDependencies,
+  type PackageJson,
+} from "../utils/add-deps";
 
 // Intentional: @convex-dev/better-auth is tested against Better Auth 1.6.15.
 const CONVEX_BETTER_AUTH_VERSION = "1.6.15";
 
+// Better Auth 1.6 only accepts SvelteKit 2 as a peer; SvelteKit 3 needs 1.7.8 or later.
+const SVELTEKIT_BETTER_AUTH_VERSION = "1.7.32";
+const BETTER_AUTH_PACKAGES = ["better-auth", "@better-auth/expo"] as const;
+
 export function processAuthDeps(vfs: VirtualFileSystem, config: ProjectConfig): void {
-  const { auth, backend } = config;
+  const { auth, backend, frontend } = config;
   if (!auth || auth === "none") return;
 
   if (backend === "convex") {
     processConvexAuthDeps(vfs, config);
   } else {
     processStandardAuthDeps(vfs, config);
+  }
+
+  if (auth === "better-auth" && frontend.includes("svelte")) {
+    alignSvelteKitBetterAuth(vfs);
+  }
+}
+
+/** Every workspace package has to resolve the same Better Auth version. */
+function alignSvelteKitBetterAuth(vfs: VirtualFileSystem): void {
+  for (const packagePath of vfs.getAllFiles()) {
+    if (!packagePath.endsWith("package.json")) continue;
+
+    const dependencies = vfs.readJson<PackageJson>(packagePath)?.dependencies ?? {};
+    const installed = BETTER_AUTH_PACKAGES.filter((name) => dependencies[name]);
+    if (installed.length === 0) continue;
+
+    addPackageDependency({
+      vfs,
+      packagePath,
+      customDependencies: Object.fromEntries(
+        installed.map((name) => [name, SVELTEKIT_BETTER_AUTH_VERSION]),
+      ),
+    });
   }
 }
 

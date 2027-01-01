@@ -1,5 +1,7 @@
 <script lang="ts">
-	import { env } from '{{packageScope}}/env/web';
+{{#if (ne backend "self")}}
+	import { PUBLIC_SERVER_URL } from '$app/env/public';
+{{/if}}
 	import { page } from '$app/state';
 
 	const checkoutId = $derived(page.url.searchParams.get('checkout_id'));
@@ -7,7 +9,7 @@
 
 	$effect(() => {
 		if (!checkoutId) return;
-		const baseUrl = {{#if (eq backend "self")}}''{{else}}env.PUBLIC_SERVER_URL{{/if}};
+		const baseUrl = {{#if (eq backend "self")}}''{{else}}PUBLIC_SERVER_URL{{/if}};
 
 		void fetch(`${baseUrl}/api/payments/abacatepay/checkout/${checkoutId}`)
 			.then(async (response) => {

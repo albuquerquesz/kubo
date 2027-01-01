@@ -2,7 +2,7 @@ import { getRequestEvent } from "$app/server";
 import { createContext } from "{{packageScope}}/api/context";
 import { appRouter, type AppRouterClient } from "{{packageScope}}/api/routers/index";
 {{#if (eq webDeploy "cloudflare")}}
-import { env as localEnv } from "{{packageScope}}/env/server";
+import { env } from "{{packageScope}}/env/server";
 {{/if}}
 import { createRouterClient } from "@orpc/server";
 
@@ -13,10 +13,6 @@ if (typeof window !== "undefined") {
 const serverClient: AppRouterClient = createRouterClient(appRouter, {
 	context: async () => {
 		const event = getRequestEvent();
-{{#if (eq webDeploy "cloudflare")}}
-		const env = event.platform?.env ?? localEnv;
-
-{{/if}}
 		return createContext({
 			headers: event.request.headers,
 {{#if (eq webDeploy "cloudflare")}}
@@ -26,6 +22,6 @@ const serverClient: AppRouterClient = createRouterClient(appRouter, {
 	},
 });
 
-// oRPC's SvelteKit SSR setup loads this from hooks.server.ts so $lib/orpc can
+// oRPC's SvelteKit SSR setup loads this from hooks.server.ts so #lib/orpc.ts can
 // reuse the in-process server client during SSR and fall back to HTTP in the browser.
 globalThis.$client = serverClient;
