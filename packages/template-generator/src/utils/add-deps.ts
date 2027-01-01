@@ -100,9 +100,9 @@ export const dependencyVersionMap = {
   "@fastify/cors": "^11.2.0",
   "fastify-raw-body": "^5.0.0",
 
-  "@nestjs/common": "^11.1.6",
-  "@nestjs/core": "^11.1.6",
-  "@nestjs/platform-express": "^11.1.6",
+  "@nestjs/common": "^12.8.0",
+  "@nestjs/core": "^12.8.0",
+  "@nestjs/platform-express": "^12.8.0",
   "class-transformer": "^0.5.1",
   "class-validator": "^0.14.2",
   "reflect-metadata": "^0.2.2",

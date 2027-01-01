@@ -7,6 +7,43 @@ import { expectError, expectSuccess, runTRPCTest, type TestConfig } from "./test
 
 describe("Backend and Runtime Combinations", () => {
   describe("NestJS server packaging", () => {
+    it.each(["bun", "node"] as const)(
+      "keeps every NestJS framework package on version 12 for %s",
+      async (runtime) => {
+        const result = await runTRPCTest({
+          projectName: `nestjs-version-${runtime}`,
+          frontend: ["none"],
+          backend: "nestjs",
+          runtime,
+          api: "none",
+          database: "none",
+          orm: "none",
+          auth: "none",
+          addons: ["none"],
+          examples: ["none"],
+          dbSetup: "none",
+          webDeploy: "none",
+          serverDeploy: "none",
+          install: false,
+        });
+
+        expectSuccess(result);
+
+        const serverPackage: unknown = JSON.parse(
+          await readFile(path.join(result.projectDir!, "apps/server/package.json"), "utf8"),
+        );
+
+        expect(serverPackage).toMatchObject({
+          type: "module",
+          dependencies: {
+            "@nestjs/common": expect.stringMatching(/^\^12\./),
+            "@nestjs/core": expect.stringMatching(/^\^12\./),
+            "@nestjs/platform-express": expect.stringMatching(/^\^12\./),
+          },
+        });
+      },
+    );
+
     it("should externalize optional NestJS peers when compiling the server", async () => {
       const result = await runTRPCTest({
         projectName: "nestjs-compile-script",
