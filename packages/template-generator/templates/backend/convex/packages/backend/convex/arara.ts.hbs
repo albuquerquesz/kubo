@@ -2,7 +2,7 @@
 
 import { v } from "convex/values";
 import { action } from "./_generated/server";
-import { arara } from "{{packageScope}}/arara";
+import { getArara } from "{{packageScope}}/arara";
 
 const messageInput = v.object({
   receiver: v.string(),
@@ -27,13 +27,15 @@ export const execute = action({
   },
   handler: async (ctx, args) => {
     void ctx;
+    const arara = getArara();
     switch (args.operation) {
       case "send":
         if (!args.message) throw new Error("message is required for send");
         return arara.messages.send(args.message);
       case "status":
         if (!args.messageId) throw new Error("messageId is required for status");
-        return arara.messages.get(args.messageId);
+        // SDK 1.x has no messages.get: https://docs.ararahq.com/api-reference/messages
+        return arara.api.get(`/v1/messages/${encodeURIComponent(args.messageId)}`);
       case "listTemplates":
         return arara.templates.list();
       case "createTemplate":

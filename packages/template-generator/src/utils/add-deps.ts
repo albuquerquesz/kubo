@@ -191,7 +191,7 @@ export const dependencyVersionMap = {
 
   resend: "^6.19.0",
   millionsend: "^0.10.0",
-  "@ararahq/sdk": "^1.8.1",
+  "@ararahq/sdk": "^1.9.0",
   stripe: "^22.4.0",
   "@stripe/stripe-js": "^7.9.0",
 } as const;

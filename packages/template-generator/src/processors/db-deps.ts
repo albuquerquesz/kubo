@@ -1,16 +1,17 @@
 import type { ProjectConfig } from "@kubojs/types";
 
 import type { VirtualFileSystem } from "../core/virtual-fs";
-import { addPackageDependency, type AvailableDependencies } from "../utils/add-deps";
 import { appFile, pkgFile } from "../layout-paths";
+import { addPackageDependency, type AvailableDependencies } from "../utils/add-deps";
 
 export function processDatabaseDeps(vfs: VirtualFileSystem, config: ProjectConfig): void {
-  const { database, orm, backend } = config;
+  const { database, orm, backend, runtime } = config;
 
   if (backend === "convex" || database === "none") return;
 
   const dbPkgPath = pkgFile(config, "db", "package.json");
   const webPkgPath = appFile(config, "web", "package.json");
+  const serverPkgPath = appFile(config, "server", "package.json");
 
   if (!vfs.exists(dbPkgPath)) return;
   const webNeedsDbRuntime = backend === "self" && vfs.exists(webPkgPath);
@@ -21,6 +22,12 @@ export function processDatabaseDeps(vfs: VirtualFileSystem, config: ProjectConfi
     processDrizzleDeps(vfs, config, dbPkgPath, webPkgPath, webNeedsDbRuntime);
   } else if (orm === "mongoose") {
     addPackageDependency({ vfs, packagePath: dbPkgPath, dependencies: ["mongoose"] });
+  }
+
+  // tsdown bundles whatever the server does not declare, and a bundled libsql looks for its
+  // native binary next to dist/, where bun and pnpm do not link it.
+  if (database === "sqlite" && runtime !== "workers" && vfs.exists(serverPkgPath)) {
+    addPackageDependency({ vfs, packagePath: serverPkgPath, dependencies: ["libsql"] });
   }
 }
 

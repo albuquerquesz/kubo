@@ -13845,7 +13845,7 @@ export const httpAction = httpActionGeneric;
 
 import { v } from "convex/values";
 import { action } from "./_generated/server";
-import { arara } from "{{packageScope}}/arara";
+import { getArara } from "{{packageScope}}/arara";
 
 const messageInput = v.object({
   receiver: v.string(),
@@ -13870,13 +13870,15 @@ export const execute = action({
   },
   handler: async (ctx, args) => {
     void ctx;
+    const arara = getArara();
     switch (args.operation) {
       case "send":
         if (!args.message) throw new Error("message is required for send");
         return arara.messages.send(args.message);
       case "status":
         if (!args.messageId) throw new Error("messageId is required for status");
-        return arara.messages.get(args.messageId);
+        // SDK 1.x has no messages.get: https://docs.ararahq.com/api-reference/messages
+        return arara.api.get(\`/v1/messages/\${encodeURIComponent(args.messageId)}\`);
       case "listTemplates":
         return arara.templates.list();
       case "createTemplate":
@@ -14050,7 +14052,8 @@ export default defineSchema({
   "version": "1.0.0",
   "scripts": {
     "dev": "convex dev",
-    "dev:setup": "convex dev --configure --until-success"
+    "dev:setup": "convex dev --configure --until-success",
+    "check-types": "tsc --noEmit -p convex"
   },
   "author": "",
   "license": "ISC",
@@ -14223,7 +14226,7 @@ const apiHandler = new OpenAPIHandler(appRouter, {
 });
 {{/if}}
 
-const app = {{#if (eq runtime "node")}}new Elysia({ adapter: node() }){{else}}new Elysia(){{/if}}
+{{#if (eq serverDeploy "vercel")}}const app = {{/if}}{{#if (eq runtime "node")}}new Elysia({ adapter: node() }){{else}}new Elysia(){{/if}}
 	.use(
 		cors({
 			origin: env.CORS_ORIGIN,
@@ -19975,7 +19978,7 @@ async function handleSubmit(e: Event) {
             class="ms-auto"
             :status="status"
             @stop="stop"
-            @reload="regenerate"
+            @reload="regenerate()"
           />
         </UChatPrompt>
 
@@ -32940,9 +32943,20 @@ export default defineNuxtPlugin(() => {
 
 export type AraraClient = NodeSDK;
 
-export const arara = new NodeSDK({
-  apiKey: process.env.ARARA_API_KEY,
-});
+/** Call it where you use it: the SDK throws without a key, which would break every import. */
+export function getArara(): AraraClient {
+  const apiKey = process.env.ARARA_API_KEY;
+  if (!apiKey) {
+    throw new Error(
+{{#if (eq backend "convex")}}
+      "ARARA_API_KEY is not set. Run: npx convex env set ARARA_API_KEY your_arara_api_key",
+{{else}}
+      "ARARA_API_KEY is not set. Add it to the server .env file.",
+{{/if}}
+    );
+  }
+  return new NodeSDK({ apiKey });
+}
 `],
   ["packages/arara/tsconfig.json.hbs", `{
   "extends": "{{packageScope}}/config/tsconfig.base.json",
