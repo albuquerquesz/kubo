@@ -3459,6 +3459,7 @@ const styles = StyleSheet.create((theme) => ({
     alignItems: "center",
   },
   buttonText: {
+    color: theme.colors.primaryForeground,
     fontWeight: "500",
   },
 }));
@@ -3695,6 +3696,7 @@ const styles = StyleSheet.create((theme) => ({
     alignItems: "center",
   },
   buttonText: {
+    color: theme.colors.primaryForeground,
     fontWeight: "500",
   },
 }));
@@ -6979,6 +6981,7 @@ const styles = StyleSheet.create((theme) => ({
     alignItems: "center",
   },
   buttonText: {
+    color: theme.colors.primaryForeground,
     fontWeight: "500",
   },
 }));
@@ -7227,6 +7230,7 @@ const styles = StyleSheet.create((theme) => ({
     alignItems: "center",
   },
   buttonText: {
+    color: theme.colors.primaryForeground,
     fontWeight: "500",
   },
 }));
