@@ -37,6 +37,10 @@ import { tokenCache } from "@clerk/expo/token-cache";
 import { QueryClientProvider } from "@tanstack/react-query";
   {{/unless}}
 {{/if}}
+import FontAwesome from "@expo/vector-icons/FontAwesome";
+import Ionicons from "@expo/vector-icons/Ionicons";
+import MaterialIcons from "@expo/vector-icons/MaterialIcons";
+import { useFonts } from "expo-font";
 import { Stack } from "expo-router";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { useUnistyles } from "react-native-unistyles";
@@ -69,6 +73,8 @@ function ClerkApiAuthBridge() {
 {{/if}}
 
 export default function RootLayout() {
+  // Registers the icon fonts during static rendering, so the server HTML matches on hydration.
+  useFonts({ ...FontAwesome.font, ...Ionicons.font, ...MaterialIcons.font });
   const { theme } = useUnistyles();
 
   return (

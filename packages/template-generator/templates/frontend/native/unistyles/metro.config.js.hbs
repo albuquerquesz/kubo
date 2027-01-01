@@ -1,4 +1,5 @@
 const { getDefaultConfig } = require("expo/metro-config");
+const { withUnistylesConfig } = require("react-native-unistyles/metro");
 
 const config = getDefaultConfig(__dirname);
 {{#if (or (eq webDeploy "cloudflare") (eq serverDeploy "cloudflare"))}}
@@ -12,4 +13,4 @@ config.resolver.blockList = [
 ];
 {{/if}}
 
-module.exports = config;
+module.exports = withUnistylesConfig(config);
