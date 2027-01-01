@@ -17,21 +17,21 @@ O AI SDK é mantido pela Vercel e também aparece como "Vercel AI SDK". Aqui, La
 
 ## Lado a lado
 
-| Ponto                           | AI SDK 7.1                                        | LangChain 1.6                                                                        |
-| ------------------------------- | ------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| Agente com ferramentas          | `ToolLoopAgent`                                   | `createAgent`                                                                        |
-| Tela de chat                    | `useChat` para React, Vue e Svelte                | `useStream` para React; os pacotes de Vue, Svelte e Angular deixaram de ser mantidos |
-| Guardar a conversa              | Você salva as mensagens no seu banco              | Um checkpointer salva o estado, com pacotes para SQLite, PostgreSQL, MongoDB e Redis |
-| Aprovação humana                | `toolApproval`                                    | `humanInTheLoopMiddleware`, com checkpointer                                         |
-| Busca em documentos             | Funções de embedding e reordenação; o resto é seu | Carregadores, divisores de texto e bancos vetoriais integrados                       |
-| Teste sem chamar a API          | `MockLanguageModelV4`                             | `fakeModel`                                                                          |
-| Node.js, segundo a documentação | 22 ou mais                                        | 22 ou mais                                                                           |
+| Ponto                           | AI SDK 7.1                                               | LangChain 1.6                                                                        |
+| ------------------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| Agente com ferramentas          | `ToolLoopAgent`                                          | `createAgent`                                                                        |
+| Tela de chat                    | `useChat` para React e Vue; `Chat` para Svelte e Angular | `useStream` para React; os pacotes de Vue, Svelte e Angular deixaram de ser mantidos |
+| Guardar a conversa              | Você salva as mensagens no seu banco                     | Um checkpointer salva o estado, com pacotes para SQLite, PostgreSQL, MongoDB e Redis |
+| Aprovação humana                | `toolApproval`                                           | `humanInTheLoopMiddleware`, com checkpointer                                         |
+| Busca em documentos             | Funções de embedding e reordenação; o resto é seu        | Carregadores, divisores de texto e bancos vetoriais integrados                       |
+| Teste sem chamar a API          | `MockLanguageModelV4`                                    | `fakeModel`                                                                          |
+| Node.js, segundo a documentação | 22 ou mais                                               | 22 ou mais                                                                           |
 
 As versões são as do npm em 1º de janeiro de 2027: `ai` 7.1.23 e `langchain` 1.6.16.
 
 ## O mesmo agente nos dois
 
-Um agente que consulta o status de um pedido. No AI SDK:
+Um agente que consulta o status de um pedido. No AI SDK, depois de `npm install ai zod`:
 
 ```ts
 import { isStepCount, tool, ToolLoopAgent, type LanguageModel } from "ai";
@@ -52,7 +52,7 @@ export function createOrderAgent(model: LanguageModel) {
 }
 ```
 
-No LangChain:
+No LangChain, depois de `npm install langchain @langchain/core zod`:
 
 ```ts
 import type { BaseChatModel } from "@langchain/core/language_models/chat_models";
@@ -78,9 +78,9 @@ No AI SDK, `isStepCount(5)` limita o agente a cinco passos. Sem essa linha, o `T
 
 Imagine um agente que pede aprovação antes de estornar uma compra. A pessoa pode responder no dia seguinte, com o servidor já reiniciado.
 
-Testamos esse caso nos dois. Um processo pediu a aprovação e terminou. Outro processo leu o estado salvo, recebeu o "sim" e só então executou o estorno simulado.
+Testamos esse caso nos dois, com modelos simulados. Um processo pediu a aprovação e terminou. Outro processo leu o estado salvo, recebeu o "sim" e só então executou o estorno simulado.
 
-- **No LangChain**, o [checkpointer](https://docs.langchain.com/oss/javascript/langgraph/persistence) gravou e leu o estado em SQLite. Nós só informamos o identificador da conversa.
+- **No LangChain**, o [checkpointer](https://docs.langchain.com/oss/javascript/langgraph/persistence) gravou e leu o estado em SQLite. Depois de configurar o SQLite, só informamos o identificador da conversa.
 - **No AI SDK**, a [aprovação](https://ai-sdk.dev/docs/agents/tool-approvals) também funcionou, mas salvar e carregar as mensagens foi código nosso.
 
 Se o processo cair no meio de um passo, o `ToolLoopAgent` sozinho não recupera o trabalho. O AI SDK tem integrações para isso, explicadas na página sobre [execução durável](https://ai-sdk.dev/docs/agents/durability). Não testamos essas integrações.
@@ -108,13 +108,13 @@ No AI SDK, o equivalente está no [guia de testes](https://ai-sdk.dev/docs/ai-sd
 
 O AI SDK lançou a versão 5 em julho de 2025, a 6 em dezembro de 2025 e a 7 em junho de 2026. Cada versão maior traz um guia de mudanças, e a [migração para a 7](https://ai-sdk.dev/docs/migration-guides/migration-guide-7-0) tem ferramentas que ajustam parte do código.
 
-O LangChain promete, na [política de versões](https://docs.langchain.com/oss/javascript/release-policy), não quebrar a API pública durante toda a linha 1.x. Quando a 2.0 sair, a 1.0 ainda terá manutenção por pelo menos um ano.
+O LangChain promete, na [política de versões](https://docs.langchain.com/oss/javascript/release-policy), não quebrar a API pública de `langchain` e `@langchain/core` durante toda a linha 1.x. Quando a 2.0 sair, a 1.0 ainda terá manutenção por pelo menos um ano. Outros pacotes têm ritmo próprio: o `@langchain/react`, usado na tela, foi da versão 1.0, em maio de 2026, à 2.0, em dezembro do mesmo ano.
 
 Nos dois casos, fixe a versão e desconfie de tutorial antigo. Nomes de funções mudaram bastante.
 
 ## Como escolher
 
-- Chat dentro de um app React, Vue ou Svelte: AI SDK.
+- Chat dentro de um app React, Vue, Svelte ou Angular: AI SDK.
 - Extrair dados de um texto em JSON: AI SDK.
 - Busca em muitos tipos de documento, com peças prontas: LangChain.
 - Agente longo, com pausas e retomada: LangChain. Se você já usa o AI SDK, avalie antes as integrações de execução durável.
@@ -150,7 +150,7 @@ Se você prefere que um agente de código crie o projeto, veja como funciona a [
 
 ### Preciso hospedar na Vercel para usar o AI SDK?
 
-Não. Nossos testes rodaram em uma máquina Linux comum. Só preste atenção no modelo: quando você passa apenas um texto, como "provedor/modelo", o AI SDK usa o AI Gateway da Vercel por padrão. Para falar direto com o provedor, instale o pacote dele, como o @ai-sdk/google.
+Não. Nossos testes rodaram em uma máquina Linux comum. Só preste atenção no modelo: quando você passa apenas um texto, como "provedor/modelo", o AI SDK usa o AI Gateway da Vercel por padrão, e ele exige autenticação própria. Para falar direto com o provedor, instale o pacote dele, como o @ai-sdk/google.
 
 ### Preciso do LangSmith para usar o LangChain?
 
