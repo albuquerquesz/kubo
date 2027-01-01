@@ -176,11 +176,10 @@ describe("Resend communication", () => {
     const serverPackage = JSON.parse(files.get("apps/server/package.json") ?? "{}");
     const readme = files.get("README.md") ?? "";
 
-    expect(araraPackage.dependencies?.["@ararahq/sdk"]).toBe("^1.8.1");
+    expect(araraPackage.dependencies?.["@ararahq/sdk"]).toBe("^1.9.0");
     expect(client).toContain("NodeSDK");
-    expect(client).toContain("export const arara");
-    expect(client).not.toContain("getAraraClient");
-    expect(client).not.toContain("createAraraClient");
+    expect(client).toContain("export function getArara()");
+    expect(client).not.toContain("export const arara");
     expect(client).toContain("new NodeSDK");
     expect(serverEnv).toContain("ARARA_API_KEY=");
     expect(serverPackage.dependencies?.["@arara-app/arara"]).toBeTruthy();
@@ -216,8 +215,7 @@ describe("Resend communication", () => {
     const backendPackage = JSON.parse(files.get("packages/backend/package.json") ?? "{}");
 
     expect(action).toContain('"use node"');
-    expect(action).toContain("import { arara }");
-    expect(action).not.toContain("createAraraClient");
+    expect(action).toContain("import { getArara }");
     expect(action).toContain("arara.messages.send");
     expect(action).toContain("arara.templates.create");
     expect(env).toContain("ARARA_API_KEY=");

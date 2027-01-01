@@ -102,6 +102,51 @@ describe("SvelteKit 3", () => {
     });
   }
 
+  for (const native of ["native-bare", "native-uniwind", "native-unistyles"] as const) {
+    it(`keeps Better Auth aligned between the web and ${native} apps`, async () => {
+      const files = await generateFiles({
+        ...hono,
+        frontend: ["svelte", native],
+        payments: [],
+        examples: [],
+      });
+      const versions = [...files]
+        .filter(([path]) => path.endsWith("package.json"))
+        .flatMap(([path, content]) =>
+          [...content.matchAll(/"(better-auth|@better-auth\/expo)": "([^"]+)"/g)].map(
+            ([, name, version]) => ({ path, name, version }),
+          ),
+        )
+        .filter(({ version }) => version !== "catalog:");
+
+      expect(new Set(versions.map(({ name }) => name))).toEqual(
+        new Set(["better-auth", "@better-auth/expo"]),
+      );
+      expect(versions.filter(({ version }) => version !== "1.7.32")).toEqual([]);
+    });
+  }
+
+  // getCookie() returns a Promise from @better-auth/expo 1.7 on and a string before it.
+  const nativeClients: Array<{ path: string; config: Partial<ProjectConfig> }> = [
+    { path: "apps/native/utils/orpc.ts", config: { frontend: ["svelte", "native-bare"] } },
+    { path: "apps/native/utils/orpc.ts", config: { frontend: ["native-bare"] } },
+    { path: "apps/native/utils/trpc.ts", config: { frontend: ["native-bare"], api: "trpc" } },
+  ];
+  for (const { path, config } of nativeClients) {
+    it(`awaits the native session cookie in ${path} with ${config.frontend?.join(" + ")}`, async () => {
+      const files = await generateFiles({ ...hono, payments: [], examples: [], ...config });
+      const calls = [...files].flatMap(([file, content]) =>
+        [...content.matchAll(/(await )?authClient\.getCookie\(\)/g)].map(([, awaited]) => ({
+          file,
+          awaited: awaited !== undefined,
+        })),
+      );
+
+      expect(calls).toEqual([{ file: path, awaited: true }]);
+      expect(files.get(path)).toContain("async headers()");
+    });
+  }
+
   it("declares the public variables the pages import", async () => {
     const files = await generateFiles(hono);
     const declaration = files.get("apps/web/src/env.ts");

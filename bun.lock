@@ -53,7 +53,7 @@
     },
     "apps/cli": {
       "name": "create-kubojs",
-      "version": "0.7.2",
+      "version": "0.7.3",
       "bin": {
         "create-kubojs": "dist/cli.mjs",
         "kubojs": "dist/cli.mjs",
@@ -242,20 +242,13 @@
     },
     "packages/config": {
       "name": "@kubojs/config",
-      "version": "0.7.2",
+      "version": "0.7.3",
       "dependencies": {
         "@kubojs/types": "workspace:*",
       },
       "devDependencies": {
         "tsdown": "^0.22.0",
         "typescript": "^6.0.3",
-      },
-    },
-    "packages/design": {
-      "name": "@kubojs/design",
-      "version": "0.0.0",
-      "devDependencies": {
-        "typescript": "catalog:",
       },
     },
     "packages/datetime": {
@@ -265,6 +258,13 @@
         "@date-fns/tz": "catalog:",
         "date-fns": "catalog:",
       },
+      "devDependencies": {
+        "typescript": "catalog:",
+      },
+    },
+    "packages/design": {
+      "name": "@kubojs/design",
+      "version": "0.0.0",
       "devDependencies": {
         "typescript": "catalog:",
       },
@@ -307,9 +307,9 @@
     },
     "packages/template-generator": {
       "name": "@kubojs/template-generator",
-      "version": "0.7.2",
+      "version": "0.7.3",
       "dependencies": {
-        "@kubojs/types": "^0.7.2",
+        "@kubojs/types": "^0.7.3",
         "better-result": "^2.9.2",
         "handlebars": "^4.7.9",
         "memfs": "4.65.0",
@@ -330,7 +330,7 @@
     },
     "packages/types": {
       "name": "@kubojs/types",
-      "version": "0.7.2",
+      "version": "0.7.3",
       "dependencies": {
         "zod": "~4.4.3",
       },

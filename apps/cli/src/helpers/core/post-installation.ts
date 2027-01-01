@@ -1,3 +1,4 @@
+import { relocateLayoutPaths } from "@kubojs/template-generator";
 import basePc from "picocolors";
 
 import type {
@@ -16,7 +17,6 @@ import { cliColors } from "../../utils/cli-colors";
 import { normalizeCommunication } from "../../utils/config-processing";
 import { getDockerStatus } from "../../utils/docker-utils";
 import { cliConsola } from "../../utils/terminal-output";
-import { relocateLayoutPaths } from "@kubojs/template-generator";
 
 const pc = { ...basePc, cyan: cliColors.signal };
 
@@ -511,10 +511,11 @@ function getNotifiqueInstructions() {
 }
 
 function getAraraInstructions(backend: Backend) {
-  const envPath = backend === "convex" ? "packages/backend/.env.local" : "the server .env";
-  return `${pc.bold("AraraHQ communication:")}\n${pc.cyan(
-    "•",
-  )} Set ARARA_API_KEY in ${envPath}\n${pc.cyan(
+  const keyStep =
+    backend === "convex"
+      ? "From packages/backend, run: npx convex env set ARARA_API_KEY your_arara_api_key"
+      : "Set ARARA_API_KEY in the server .env";
+  return `${pc.bold("AraraHQ communication:")}\n${pc.cyan("•")} ${keyStep}\n${pc.cyan(
     "•",
   )} Use @project/arara only from server code; the SDK does not run on Edge/Workers\n${pc.cyan(
     "•",
