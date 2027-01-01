@@ -19,6 +19,7 @@ export type BlogPost = {
 
 const BLOG_DIR = path.join(process.cwd(), "content/blog");
 const SLUG_ORDER = [
+  "drizzle-ou-prisma",
   "escolha-de-stack-explicita",
   "telemetria-honesta-em-cli",
   "agente-de-codigo-instala-o-projeto",
