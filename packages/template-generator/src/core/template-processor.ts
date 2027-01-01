@@ -9,6 +9,7 @@ import {
 import Handlebars from "handlebars";
 import isBinaryPath from "is-binary-path";
 
+import { getSentryServerPackage, getSentryWebPackage } from "../sentry-packages";
 import { registerLayoutHelpers } from "./layout-helpers";
 
 registerLayoutHelpers(Handlebars);
@@ -74,7 +75,12 @@ Handlebars.registerPartial("getServerUrlSpaces", getServerUrlSource.replaceAll("
 /** `{{packageScope}}` in templates: `layout.scope`, or `@<projectName>` by default. */
 export function processTemplateString(content: string, context: ProjectConfig): string {
   const packageScope = getLayoutPackageScope(context.layout, context.projectName);
-  return Handlebars.compile(content)({ ...context, packageScope });
+  return Handlebars.compile(content)({
+    ...context,
+    packageScope,
+    sentryWebPackage: () => getSentryWebPackage(context.frontend),
+    sentryServerPackage: () => getSentryServerPackage(context),
+  });
 }
 
 export function isBinaryFile(filePath: string): boolean {

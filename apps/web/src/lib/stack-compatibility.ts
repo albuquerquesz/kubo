@@ -7,6 +7,7 @@ import {
   COMMUNICATION_PRODUCT_NAMES,
   getCommunicationCompatibilityIssue,
   getPaymentCompatibilityIssue,
+  getObservabilityCompatibilityIssue,
   isCommunicationProvider,
   isDesktopWebFrontend,
   isSelfHostedFrontend,
@@ -17,6 +18,7 @@ import {
   type CompatibilityIssue,
   type CompatibilityIssueCode,
   type CommunicationCompatibilityIssue,
+  type ObservabilityCompatibilityIssue,
   type ProjectConfigDraft,
 } from "@kubojs/types";
 
@@ -272,6 +274,9 @@ function getAdjustmentMessage(
     return "Providers de pagamento removidos (não são suportados com este backend)";
   }
   if (code === "payment") return "Providers de pagamento incompatíveis foram removidos";
+  if (code === "observability") {
+    return "Sentry removido (incompatível com a configuração selecionada)";
+  }
   if (code === "addon") return "Add-on removido (exige frontend compatível)";
   if (code === "testing-frontend") return "Playwright removido (exige frontend compatível)";
   if (code === "example-todo-database") return "Todo removido (exige banco de dados)";
@@ -375,6 +380,24 @@ function getCommunicationMessage(config: ProjectConfigDraft): string | null {
     if (issue) return messages[issue];
   }
   return null;
+}
+
+const OBSERVABILITY_MESSAGES = {
+  "requires-web-or-server": "Sentry exige frontend web ou backend com servidor próprio",
+  "cloudflare-ssr-unsupported": "Sentry não funciona no deploy web Cloudflare com SSR",
+} satisfies Record<ObservabilityCompatibilityIssue, string>;
+
+function getObservabilityMessage(config: ProjectConfigDraft): string {
+  for (const provider of config.observability) {
+    const issue = getObservabilityCompatibilityIssue({
+      provider,
+      backend: config.backend,
+      frontends: config.frontend,
+      webDeploy: config.webDeploy,
+    });
+    if (issue) return OBSERVABILITY_MESSAGES[issue];
+  }
+  return "Provider de observabilidade incompatível com a configuração selecionada";
 }
 
 function getIssueMessage(issue: CompatibilityIssue, config: ProjectConfigDraft): string {
@@ -531,6 +554,7 @@ function getIssueMessage(issue: CompatibilityIssue, config: ProjectConfigDraft):
   if (issue.code === "communication")
     return getCommunicationMessage(config) ?? "Comunicação incompatível";
   if (issue.code === "payment") return getPaymentMessage(config);
+  if (issue.code === "observability") return getObservabilityMessage(config);
   return "A opção selecionada não é compatível com esta configuração";
 }
 

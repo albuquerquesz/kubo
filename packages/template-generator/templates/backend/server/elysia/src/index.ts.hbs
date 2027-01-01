@@ -1,8 +1,14 @@
+{{#if (includes observability "sentry")}}
+import "./instrument";
+{{/if}}
 import { env } from "{{packageScope}}/env/server";
+{{#if (includes observability "sentry")}}
+import * as Sentry from "{{sentryServerPackage}}";
+{{/if}}
 {{#if (eq runtime "node")}}
 import { node } from "@elysiajs/node";
 {{/if}}
-import { Elysia } from "elysia";
+import { Elysia{{#if (includes observability "sentry")}}, ElysiaCustomStatusResponse{{/if}} } from "elysia";
 import { cors } from "@elysiajs/cors";
 {{#if (includes examples "ai")}}
 import { google } from "@ai-sdk/google";
@@ -12,6 +18,9 @@ import { convertToModelMessages, createUIMessageStreamResponse, streamText, toUI
 import { createContext } from "{{packageScope}}/api/context";
 import { appRouter } from "{{packageScope}}/api/routers/index";
 import { fetchRequestHandler } from "@trpc/server/adapters/fetch";
+{{#if (includes observability "sentry")}}
+import { captureApiError } from "./lib/capture-api-error";
+{{/if}}
 {{/if}}
 {{#if (eq api "orpc")}}
 import { OpenAPIHandler } from "@orpc/openapi/fetch";
@@ -21,6 +30,9 @@ import { RPCHandler } from "@orpc/server/fetch";
 import { onError } from "@orpc/server";
 import { appRouter } from "{{packageScope}}/api/routers/index";
 import { createContext } from "{{packageScope}}/api/context";
+{{#if (includes observability "sentry")}}
+import { captureApiError } from "./lib/capture-api-error";
+{{/if}}
 {{/if}}
 {{#if (eq auth "better-auth")}}
 import { auth } from "{{packageScope}}/auth";
@@ -41,6 +53,9 @@ const rpcHandler = new RPCHandler(appRouter, {
 	interceptors: [
 		onError((error) => {
 			console.error(error);
+{{#if (includes observability "sentry")}}
+			captureApiError(error);
+{{/if}}
 		}),
 	],
 });
@@ -53,12 +68,26 @@ const apiHandler = new OpenAPIHandler(appRouter, {
 	interceptors: [
 		onError((error) => {
 			console.error(error);
+{{#if (includes observability "sentry")}}
+			captureApiError(error);
+{{/if}}
 		}),
 	],
 });
 {{/if}}
 
-{{#if (eq serverDeploy "vercel")}}const app = {{/if}}{{#if (eq runtime "node")}}new Elysia({ adapter: node() }){{else}}new Elysia(){{/if}}
+{{#if (eq serverDeploy "vercel")}}const app = {{/if}}{{#if (includes observability "sentry")}}Sentry.withElysia({{/if}}{{#if (eq runtime "node")}}new Elysia({ adapter: node() }){{else}}new Elysia(){{/if}}{{#if (includes observability "sentry")}}, {
+	// Expected 4xx are skipped. The SDK misses some of them, such as unknown routes on Node.
+	shouldHandleError: (context) => {
+		const error = "error" in context && context.error;
+		const thrownStatus =
+			error instanceof ElysiaCustomStatusResponse
+				? error.code
+				: error instanceof Error && "status" in error && error.status;
+		const status = Number(thrownStatus || context.set.status);
+		return !(status >= 300 && status < 500);
+	},
+}){{/if}}
 	.use(
 		cors({
 			origin: env.CORS_ORIGIN,
@@ -155,6 +184,9 @@ const apiHandler = new OpenAPIHandler(appRouter, {
 			router: appRouter,
 			req: context.request,
 			createContext: () => createContext({ context }),
+{{#if (includes observability "sentry")}}
+			onError: ({ error }) => captureApiError(error),
+{{/if}}
 		});
 		return res;
 	})

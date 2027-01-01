@@ -422,6 +422,28 @@ describe("stack builder D1 compatibility", () => {
     expect(command).toContain("--server-deploy guaracloud");
   });
 
+  test("offers Sentry next to Himetrica and blocks it where it cannot run", () => {
+    const stack = createStack({
+      frontend: ["next"],
+      backend: "hono",
+      runtime: "bun",
+      observability: ["himetrica", "sentry"],
+      webDeploy: "vercel",
+    });
+    expect(getDisabledReason(stack, "observability", "sentry")).toBeNull();
+    expect(analyzeStackCompatibility(stack).adjustedStack).toBeNull();
+    expect(generateStackCommand(stack)).toContain("--observability himetrica sentry");
+
+    const cloudflare = createStack({ frontend: ["next"], webDeploy: "cloudflare" });
+    expect(getDisabledReason(cloudflare, "observability", "sentry")).toBe(
+      "Sentry não funciona no deploy web Cloudflare com SSR",
+    );
+    const native = createStack({ frontend: ["native-bare"], backend: "convex", runtime: "none" });
+    expect(getDisabledReason(native, "observability", "sentry")).toBe(
+      "Sentry exige frontend web ou backend com servidor próprio",
+    );
+  });
+
   test("allows Stripe without database setup and emits CLI flags", () => {
     const stack = createStack({
       frontend: ["next"],

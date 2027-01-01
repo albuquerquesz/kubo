@@ -1,0 +1,12 @@
+import { reactErrorHandler } from "{{sentryWebPackage}}";
+import { isNotFound } from "@tanstack/react-router";
+
+const captureCaughtError = reactErrorHandler();
+
+/** The router catches render errors itself, so they never reach the global error handler. */
+export const onCaughtError: typeof captureCaughtError = (error, errorInfo) => {
+  if (isNotFound(error)) return;
+  // React only logs these errors when no handler is set.
+  console.error(error);
+  captureCaughtError(error, errorInfo);
+};

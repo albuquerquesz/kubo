@@ -12,6 +12,9 @@ import adapter from "@sveltejs/adapter-vercel";
 {{else}}
 import adapter from "@sveltejs/adapter-auto";
 {{/if}}
+{{#if (includes observability "sentry")}}
+import { sentrySvelteKit } from "@sentry/sveltekit/vite";
+{{/if}}
 import { sveltekit } from "@sveltejs/kit/vite";
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "{{#if (includes addons "vite-plus")}}vite-plus{{else}}vite{{/if}}";
@@ -25,6 +28,11 @@ const alchemyConfigPath = fileURLToPath(new URL("./.alchemy/local/wrangler.jsonc
 export default defineConfig({
   plugins: [
     tailwindcss(),
+{{#if (includes observability "sentry")}}
+    // Required on SvelteKit 3, where the browser SDK would otherwise import the removed `$app/stores`.
+    // To upload source maps, set org, project and authToken and remove `autoUploadSourceMaps`.
+    sentrySvelteKit({ autoUploadSourceMaps: false, autoInstrument: false, telemetry: false }),
+{{/if}}
     sveltekit({
 {{#if (or (includes addons "electrobun") (includes addons "tauri"))}}
       // adapter-static emits files Electrobun and Tauri can bundle directly.

@@ -1,4 +1,13 @@
+{{#if (and (includes observability "sentry") (ne runtime "workers"))}}
+import "./instrument";
+{{/if}}
 import { env } from "{{packageScope}}/env/server";
+{{#if (includes observability "sentry")}}
+import * as Sentry from "{{sentryServerPackage}}";
+{{#if (eq runtime "workers")}}
+import { sentryOptions } from "./lib/sentry-options";
+{{/if}}
+{{/if}}
 {{#if (eq api "orpc")}}
 import { OpenAPIHandler } from "@orpc/openapi/fetch";
 import { OpenAPIReferencePlugin } from "@orpc/openapi/plugins";
@@ -7,11 +16,17 @@ import { RPCHandler } from "@orpc/server/fetch";
 import { onError } from "@orpc/server";
 import { createContext } from "{{packageScope}}/api/context";
 import { appRouter } from "{{packageScope}}/api/routers/index";
+{{#if (includes observability "sentry")}}
+import { captureApiError } from "./lib/capture-api-error";
+{{/if}}
 {{/if}}
 {{#if (eq api "trpc")}}
 import { trpcServer } from "@hono/trpc-server";
 import { createContext } from "{{packageScope}}/api/context";
 import { appRouter } from "{{packageScope}}/api/routers/index";
+{{#if (includes observability "sentry")}}
+import { captureApiError } from "./lib/capture-api-error";
+{{/if}}
 {{/if}}
 {{#if (eq api "orval")}}
 import orvalRoutes from "./generated/routes";
@@ -50,6 +65,9 @@ import { createGoogleGenerativeAI } from "@ai-sdk/google";
 {{/if}}
 
 const app = new Hono();
+{{#if (includes observability "sentry")}}
+app.use(Sentry.honoMiddleware(app));
+{{/if}}
 
 app.use(logger());
 app.use(
@@ -153,6 +171,9 @@ export const apiHandler = new OpenAPIHandler(appRouter, {
 	interceptors: [
 		onError((error) => {
 			console.error(error);
+{{#if (includes observability "sentry")}}
+			captureApiError(error);
+{{/if}}
 		}),
 	],
 });
@@ -161,6 +182,9 @@ export const rpcHandler = new RPCHandler(appRouter, {
 	interceptors: [
 		onError((error) => {
 			console.error(error);
+{{#if (includes observability "sentry")}}
+			captureApiError(error);
+{{/if}}
 		}),
 	],
 });
@@ -198,6 +222,9 @@ app.use(
 		createContext: (_opts, context) => {
 			return createContext({ context });
 		},
+{{#if (includes observability "sentry")}}
+		onError: ({ error }) => captureApiError(error),
+{{/if}}
 	})
 );
 {{/if}}
@@ -268,6 +295,10 @@ if (!process.env.VERCEL) {
 export default app;
 {{/if}}
 {{#if (eq runtime "workers")}}
+{{#if (includes observability "sentry")}}
+export default Sentry.withSentry(() => ({ ...sentryOptions, dsn: env.SENTRY_DSN }), app);
+{{else}}
 export default app;
+{{/if}}
 {{/if}}
 {{/if}}

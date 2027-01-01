@@ -1,6 +1,9 @@
 // @ts-check
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig, envField } from "astro/config";
+{{#if (includes observability "sentry")}}
+import sentry from "@sentry/astro/integration";
+{{/if}}
 {{#if (or (includes addons "electrobun") (includes addons "tauri"))}}
 {{else if (eq webDeploy "vercel")}}
 import vercel from "@astrojs/vercel";
@@ -19,14 +22,34 @@ export default defineConfig({
   output: "server",
   adapter: node({ mode: "standalone" }),
 {{/if}}
-{{#if (ne backend "self")}}
+{{#if (includes observability "sentry")}}
+  // To upload source maps, set org, project and authToken and remove `sourcemaps`.
+  integrations: [sentry({ sourcemaps: { upload: false, injectDebugIds: false }, telemetry: false })],
+{{/if}}
+{{#if (or (ne backend "self") (includes observability "sentry"))}}
   env: {
     schema: {
+{{#if (ne backend "self")}}
       PUBLIC_SERVER_URL: envField.string({
         access: "public",
         context: "client",
         default: "http://localhost:3000",
       }),
+{{/if}}
+{{#if (includes observability "sentry")}}
+      PUBLIC_SENTRY_DSN: envField.string({
+        access: "public",
+        context: "client",
+        optional: true,
+      }),
+{{#if (eq backend "self")}}
+      SENTRY_DSN: envField.string({
+        access: "secret",
+        context: "server",
+        optional: true,
+      }),
+{{/if}}
+{{/if}}
     },
   },
 {{/if}}

@@ -45,6 +45,9 @@ export const env = createEnv({
 {{#if (includes payments "stripe")}}
 		NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: z.string().min(1),
 {{/if}}
+{{#if (includes observability "sentry")}}
+		NEXT_PUBLIC_SENTRY_DSN: z.url().optional(),
+{{/if}}
 	},
 	runtimeEnv: {
 		NEXT_PUBLIC_CONVEX_URL: process.env.NEXT_PUBLIC_CONVEX_URL,
@@ -57,12 +60,18 @@ export const env = createEnv({
 	{{#if (includes payments "stripe")}}
 		NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY,
 	{{/if}}
+{{#if (includes observability "sentry")}}
+		NEXT_PUBLIC_SENTRY_DSN: process.env.NEXT_PUBLIC_SENTRY_DSN,
+{{/if}}
 	},
 {{else if (includes frontend "nuxt")}}
 	client: {
 		NUXT_PUBLIC_CONVEX_URL: convexUrlSchema("example.convex.cloud"),
 {{#if (includes payments "stripe")}}
 		NUXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: z.string().min(1),
+{{/if}}
+{{#if (includes observability "sentry")}}
+		NUXT_PUBLIC_SENTRY_DSN: z.url().optional(),
 {{/if}}
 	},
 {{else if (or (includes frontend "svelte") (includes frontend "astro"))}}
@@ -71,6 +80,9 @@ export const env = createEnv({
 		PUBLIC_CONVEX_URL: convexUrlSchema("example.convex.cloud"),
 {{#if (includes payments "stripe")}}
 		PUBLIC_STRIPE_PUBLISHABLE_KEY: z.string().min(1),
+{{/if}}
+{{#if (includes observability "sentry")}}
+		PUBLIC_SENTRY_DSN: z.url().optional(),
 {{/if}}
 	},
 	runtimeEnv: (import.meta as any).env,
@@ -87,6 +99,9 @@ export const env = createEnv({
 {{#if (includes payments "stripe")}}
 		VITE_STRIPE_PUBLISHABLE_KEY: z.string().min(1),
 {{/if}}
+{{#if (includes observability "sentry")}}
+		VITE_SENTRY_DSN: z.url().optional(),
+{{/if}}
 	},
 	runtimeEnv: (import.meta as any).env,
 {{/if}}
@@ -99,6 +114,9 @@ export const env = createEnv({
 {{#if (includes payments "stripe")}}
 		NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: z.string().min(1),
 {{/if}}
+{{#if (includes observability "sentry")}}
+		NEXT_PUBLIC_SENTRY_DSN: z.url().optional(),
+{{/if}}
 	},
 	runtimeEnv: {
 {{#if (eq auth "clerk")}}
@@ -107,13 +125,28 @@ export const env = createEnv({
 	{{#if (includes payments "stripe")}}
 		NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY,
 	{{/if}}
+{{#if (includes observability "sentry")}}
+		NEXT_PUBLIC_SENTRY_DSN: process.env.NEXT_PUBLIC_SENTRY_DSN,
+{{/if}}
 	},
 {{else if (includes frontend "nuxt")}}
 	client: {
 {{#if (includes payments "stripe")}}
 		NUXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: z.string().min(1),
 {{/if}}
+{{#if (includes observability "sentry")}}
+		NUXT_PUBLIC_SENTRY_DSN: z.url().optional(),
+{{/if}}
 	},
+{{else if (and (includes observability "sentry") (or (includes frontend "svelte") (includes frontend "astro")))}}
+	clientPrefix: "PUBLIC_",
+	client: {
+{{#if (includes payments "stripe")}}
+		PUBLIC_STRIPE_PUBLISHABLE_KEY: z.string().min(1),
+{{/if}}
+		PUBLIC_SENTRY_DSN: z.url().optional(),
+	},
+	runtimeEnv: (import.meta as any).env,
 {{else}}
 	clientPrefix: "VITE_",
 	client: {
@@ -122,6 +155,9 @@ export const env = createEnv({
 {{/if}}
 {{#if (includes payments "stripe")}}
 		VITE_STRIPE_PUBLISHABLE_KEY: z.string().min(1),
+{{/if}}
+{{#if (includes observability "sentry")}}
+		VITE_SENTRY_DSN: z.url().optional(),
 {{/if}}
 	},
 	runtimeEnv: (import.meta as any).env,
@@ -136,6 +172,9 @@ export const env = createEnv({
 	{{#if (includes payments "stripe")}}
 		NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: z.string().min(1),
 	{{/if}}
+{{#if (includes observability "sentry")}}
+		NEXT_PUBLIC_SENTRY_DSN: z.url().optional(),
+{{/if}}
 	},
 	runtimeEnv: {
 		NEXT_PUBLIC_SERVER_URL: process.env.NEXT_PUBLIC_SERVER_URL,
@@ -145,6 +184,9 @@ export const env = createEnv({
 	{{#if (includes payments "stripe")}}
 		NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY,
 	{{/if}}
+{{#if (includes observability "sentry")}}
+		NEXT_PUBLIC_SENTRY_DSN: process.env.NEXT_PUBLIC_SENTRY_DSN,
+{{/if}}
 	},
 {{else if (includes frontend "nuxt")}}
 	client: {
@@ -152,6 +194,9 @@ export const env = createEnv({
 	{{#if (includes payments "stripe")}}
 		NUXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: z.string().min(1),
 	{{/if}}
+{{#if (includes observability "sentry")}}
+		NUXT_PUBLIC_SENTRY_DSN: z.url().optional(),
+{{/if}}
 	},
 {{else if (or (includes frontend "svelte") (includes frontend "astro"))}}
 	clientPrefix: "PUBLIC_",
@@ -160,6 +205,9 @@ export const env = createEnv({
 	{{#if (includes payments "stripe")}}
 		PUBLIC_STRIPE_PUBLISHABLE_KEY: z.string().min(1),
 	{{/if}}
+{{#if (includes observability "sentry")}}
+		PUBLIC_SENTRY_DSN: z.url().optional(),
+{{/if}}
 	},
 	runtimeEnv: (import.meta as any).env,
 {{else}}
@@ -172,6 +220,9 @@ export const env = createEnv({
 	{{#if (includes payments "stripe")}}
 		VITE_STRIPE_PUBLISHABLE_KEY: z.string().min(1),
 	{{/if}}
+{{#if (includes observability "sentry")}}
+		VITE_SENTRY_DSN: z.url().optional(),
+{{/if}}
 	},
 	runtimeEnv: (import.meta as any).env,
 {{/if}}

@@ -8,7 +8,8 @@ export default defineNuxtConfig({
     payloadExtraction: 'client',
   },
   modules: [
-    '@nuxt/ui'
+    '@nuxt/ui'{{#if (includes observability "sentry")}},
+    '@sentry/nuxt/module'{{/if}}
     {{#if (eq backend "convex")}},
     'convex-nuxt'
     {{/if}}
@@ -29,7 +30,23 @@ export default defineNuxtConfig({
     public: {
       serverUrl: process.env.NUXT_PUBLIC_SERVER_URL ?? "",
       stripePublishableKey: process.env.NUXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? "",
+      {{#if (includes observability "sentry")}}
+      sentryDsn: process.env.NUXT_PUBLIC_SENTRY_DSN ?? "",
+      {{/if}}
     }
+  },
+  {{else if (includes observability "sentry")}}
+  runtimeConfig: {
+    public: {
+      sentryDsn: process.env.NUXT_PUBLIC_SENTRY_DSN ?? "",
+    }
+  },
+  {{/if}}
+  {{#if (includes observability "sentry")}}
+  // To upload source maps, set org, project and authToken and remove `sourcemaps`.
+  sentry: {
+    sourcemaps: { upload: false, injectDebugIds: false },
+    telemetry: false,
   },
   {{/if}}
 })

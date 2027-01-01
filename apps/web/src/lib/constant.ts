@@ -541,6 +541,13 @@ const TECH_OPTION_METADATA: Record<TechCategory, TechOption[]> = {
       icon: "https://www.himetrica.com/favicon.ico",
       color: "from-violet-400 to-purple-700",
     },
+    {
+      id: "sentry",
+      name: "Sentry",
+      description: "Monitoramento de erros no site e na API",
+      icon: "/integrations/sentry.svg",
+      color: "from-purple-500 to-violet-900",
+    },
   ],
   communication: [
     {

@@ -1,5 +1,8 @@
 import { createContext } from "{{packageScope}}/api/context";
 import { appRouter } from "{{packageScope}}/api/routers/index";
+{{#if (includes observability "sentry")}}
+import { captureApiError } from "#lib/capture-api-error.ts";
+{{/if}}
 {{#if (eq webDeploy "cloudflare")}}
 import { env } from "{{packageScope}}/env/server";
 {{/if}}
@@ -14,6 +17,9 @@ const rpcHandler = new RPCHandler(appRouter, {
 	interceptors: [
 		onError((error) => {
 			console.error(error);
+{{#if (includes observability "sentry")}}
+			captureApiError(error);
+{{/if}}
 		}),
 	],
 });
@@ -27,6 +33,9 @@ const apiHandler = new OpenAPIHandler(appRouter, {
 	interceptors: [
 		onError((error) => {
 			console.error(error);
+{{#if (includes observability "sentry")}}
+			captureApiError(error);
+{{/if}}
 		}),
 	],
 });

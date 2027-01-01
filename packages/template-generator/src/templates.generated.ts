@@ -509,12 +509,18 @@ import { ZodToJsonSchemaConverter } from "@orpc/zod/zod4";
 import { RPCHandler } from "@orpc/server/fetch";
 import { onError } from "@orpc/server";
 import { appRouter } from "{{packageScope}}/api/routers/index";
+{{#if (includes observability "sentry")}}
+import { captureApiError } from "../../lib/capture-api-error";
+{{/if}}
 import { createContext } from "{{packageScope}}/api/context";
 
 const handler = new RPCHandler(appRouter, {
   interceptors: [
     onError((error) => {
       console.error(error);
+{{#if (includes observability "sentry")}}
+      captureApiError(error);
+{{/if}}
     }),
   ],
 });
@@ -528,6 +534,9 @@ const apiHandler = new OpenAPIHandler(appRouter, {
   interceptors: [
     onError((error) => {
       console.error(error);
+{{#if (includes observability "sentry")}}
+      captureApiError(error);
+{{/if}}
     }),
   ],
 });
@@ -554,6 +563,9 @@ export const ALL: APIRoute = async ({ request }) => {
 `],
   ["api/orpc/fullstack/next/src/app/api/rpc/[[...rest]]/route.ts.hbs", `import { createContext } from "{{packageScope}}/api/context";
 import { appRouter } from "{{packageScope}}/api/routers/index";
+{{#if (includes observability "sentry")}}
+import { captureApiError } from "@/lib/capture-api-error";
+{{/if}}
 import { OpenAPIHandler } from "@orpc/openapi/fetch";
 import { OpenAPIReferencePlugin } from "@orpc/openapi/plugins";
 import { ZodToJsonSchemaConverter } from "@orpc/zod/zod4";
@@ -565,6 +577,9 @@ const rpcHandler = new RPCHandler(appRouter, {
 	interceptors: [
 		onError((error) => {
 			console.error(error);
+{{#if (includes observability "sentry")}}
+			captureApiError(error);
+{{/if}}
 		}),
 	],
 });
@@ -577,6 +592,9 @@ const apiHandler = new OpenAPIHandler(appRouter, {
 	interceptors: [
 		onError((error) => {
 			console.error(error);
+{{#if (includes observability "sentry")}}
+			captureApiError(error);
+{{/if}}
 		}),
 	],
 });
@@ -662,12 +680,18 @@ import { onError } from "@orpc/server";
 import { BatchHandlerPlugin } from "@orpc/server/plugins";
 import { ZodToJsonSchemaConverter } from "@orpc/zod/zod4";
 import { appRouter } from "{{packageScope}}/api/routers/index";
+{{#if (includes observability "sentry")}}
+import { captureApiError } from "../../utils/capture-api-error";
+{{/if}}
 import { createContext } from "{{packageScope}}/api/context";
 
 const rpcHandler = new RPCHandler(appRouter, {
   interceptors: [
     onError((error) => {
       console.error(error);
+{{#if (includes observability "sentry")}}
+      captureApiError(error);
+{{/if}}
     }),
   ],
   plugins: [new BatchHandlerPlugin()],
@@ -682,6 +706,9 @@ const apiHandler = new OpenAPIHandler(appRouter, {
   interceptors: [
     onError((error) => {
       console.error(error);
+{{#if (includes observability "sentry")}}
+      captureApiError(error);
+{{/if}}
     }),
   ],
 });
@@ -738,6 +765,9 @@ globalThis.$client = serverClient;
 `],
   ["api/orpc/fullstack/svelte/src/routes/rpc/[...rest]/+server.ts.hbs", `import { createContext } from "{{packageScope}}/api/context";
 import { appRouter } from "{{packageScope}}/api/routers/index";
+{{#if (includes observability "sentry")}}
+import { captureApiError } from "#lib/capture-api-error.ts";
+{{/if}}
 {{#if (eq webDeploy "cloudflare")}}
 import { env } from "{{packageScope}}/env/server";
 {{/if}}
@@ -752,6 +782,9 @@ const rpcHandler = new RPCHandler(appRouter, {
 	interceptors: [
 		onError((error) => {
 			console.error(error);
+{{#if (includes observability "sentry")}}
+			captureApiError(error);
+{{/if}}
 		}),
 	],
 });
@@ -765,6 +798,9 @@ const apiHandler = new OpenAPIHandler(appRouter, {
 	interceptors: [
 		onError((error) => {
 			console.error(error);
+{{#if (includes observability "sentry")}}
+			captureApiError(error);
+{{/if}}
 		}),
 	],
 });
@@ -801,6 +837,9 @@ export const DELETE = handle;
 `],
   ["api/orpc/fullstack/tanstack-start/src/routes/api/rpc/$.ts.hbs", `import { createContext } from "{{packageScope}}/api/context";
 import { appRouter } from "{{packageScope}}/api/routers/index";
+{{#if (includes observability "sentry")}}
+import { captureApiError } from "@/lib/capture-api-error";
+{{/if}}
 import { OpenAPIHandler } from "@orpc/openapi/fetch";
 import { OpenAPIReferencePlugin } from "@orpc/openapi/plugins";
 import { ZodToJsonSchemaConverter } from "@orpc/zod/zod4";
@@ -812,6 +851,9 @@ const rpcHandler = new RPCHandler(appRouter, {
 	interceptors: [
 		onError((error) => {
 			console.error(error);
+{{#if (includes observability "sentry")}}
+			captureApiError(error);
+{{/if}}
 		}),
 	],
 });
@@ -825,6 +867,9 @@ const apiHandler = new OpenAPIHandler(appRouter, {
 	interceptors: [
 		onError((error) => {
 			console.error(error);
+{{#if (includes observability "sentry")}}
+			captureApiError(error);
+{{/if}}
 		}),
 	],
 });
@@ -1982,6 +2027,9 @@ export default routes;
 `],
   ["api/trpc/fullstack/next/src/app/api/trpc/[trpc]/route.ts.hbs", `import { fetchRequestHandler } from "@trpc/server/adapters/fetch";
 import { appRouter } from "{{packageScope}}/api/routers/index";
+{{#if (includes observability "sentry")}}
+import { captureApiError } from "@/lib/capture-api-error";
+{{/if}}
 import { createContext } from "{{packageScope}}/api/context";
 import { NextRequest } from "next/server";
 
@@ -1990,6 +2038,9 @@ function handler(req: NextRequest) {
 		endpoint: "/api/trpc",
 		req,
 		router: appRouter,
+{{#if (includes observability "sentry")}}
+		onError: ({ error }) => captureApiError(error),
+{{/if}}
 		createContext: () => createContext(req),
 	});
 }
@@ -1997,6 +2048,9 @@ export { handler as GET, handler as POST };
 `],
   ["api/trpc/fullstack/tanstack-start/src/routes/api/trpc/$.ts.hbs", `import { fetchRequestHandler } from '@trpc/server/adapters/fetch'
 import { appRouter } from '{{packageScope}}/api/routers/index'
+{{#if (includes observability "sentry")}}
+import { captureApiError } from "@/lib/capture-api-error";
+{{/if}}
 import { createContext } from '{{packageScope}}/api/context'
 import { createFileRoute } from '@tanstack/react-router'
 
@@ -2004,6 +2058,9 @@ function handler({ request }: { request: Request }) {
   return fetchRequestHandler({
     req: request,
     router: appRouter,
+{{#if (includes observability "sentry")}}
+    onError: ({ error }) => captureApiError(error),
+{{/if}}
     createContext,
     endpoint: '/api/trpc',
   })
@@ -5784,7 +5841,11 @@ export default defineEventHandler((event) => {
   return auth.handler(toWebRequest(event));
 });
 `],
-  ["auth/better-auth/fullstack/svelte/src/hooks.server.ts.hbs", `{{#if (eq api "orpc")}}
+  ["auth/better-auth/fullstack/svelte/src/hooks.server.ts.hbs", `{{#if (includes observability "sentry")}}
+import "./instrument.server.ts";
+import * as Sentry from "@sentry/sveltekit";
+{{/if}}
+{{#if (eq api "orpc")}}
 import "./lib/orpc.server";
 {{/if}}
 import { building } from "$app/env";
@@ -5821,6 +5882,10 @@ export const handle: Handle = async ({ event, resolve }) => {
 		building,
 	});
 };
+{{#if (includes observability "sentry")}}
+
+export const handleError = Sentry.handleErrorWithSentry();
+{{/if}}
 `],
   ["auth/better-auth/fullstack/tanstack-start/src/routes/api/auth/$.ts.hbs", `{{#if (or (eq runtime "workers") (eq serverDeploy "cloudflare") (and (eq backend "self") (eq webDeploy "cloudflare")))}}
 import { createAuth } from '{{packageScope}}/auth'
@@ -12925,10 +12990,21 @@ function AuthLayout() {
 `],
   ["auth/clerk/convex/web/react/tanstack-start/src/start.ts.hbs", `import { clerkMiddleware } from '@clerk/tanstack-react-start/server'
 import { createStart } from '@tanstack/react-start'
+{{#if (includes observability "sentry")}}
+import {
+	sentryGlobalFunctionMiddleware,
+	sentryGlobalRequestMiddleware,
+} from '@sentry/tanstackstart-react'
+{{/if}}
 
 export const startInstance = createStart(() => {
 	return {
+{{#if (includes observability "sentry")}}
+		requestMiddleware: [sentryGlobalRequestMiddleware, clerkMiddleware()],
+		functionMiddleware: [sentryGlobalFunctionMiddleware],
+{{else}}
 		requestMiddleware: [clerkMiddleware()],
+{{/if}}
 	}
 })`],
   ["auth/clerk/native/base/app/(auth)/_layout.tsx.hbs", `import { Redirect, Stack } from "expo-router";
@@ -13746,10 +13822,21 @@ function AuthLayout() {
 `],
   ["auth/clerk/web/react/tanstack-start/src/start.ts.hbs", `import { clerkMiddleware } from '@clerk/tanstack-react-start/server'
 import { createStart } from '@tanstack/react-start'
+{{#if (includes observability "sentry")}}
+import {
+	sentryGlobalFunctionMiddleware,
+	sentryGlobalRequestMiddleware,
+} from '@sentry/tanstackstart-react'
+{{/if}}
 
 export const startInstance = createStart(() => {
 	return {
+{{#if (includes observability "sentry")}}
+		requestMiddleware: [sentryGlobalRequestMiddleware, clerkMiddleware()],
+		functionMiddleware: [sentryGlobalFunctionMiddleware],
+{{else}}
 		requestMiddleware: [clerkMiddleware()],
+{{/if}}
 	}
 })
 `],
@@ -14148,7 +14235,11 @@ next-env.d.ts
   ["backend/server/base/tsdown.config.ts.hbs", `import { defineConfig } from 'tsdown';
 
 export default defineConfig({
+{{#if (and (includes observability "sentry") (ne runtime "workers"))}}
+    entry: ['./src/index.ts', './src/instrument.ts'],
+{{else}}
     entry: './src/index.ts',
+{{/if}}
     format: 'esm',
     outDir: './dist',
     clean: true,
@@ -14157,11 +14248,17 @@ export default defineConfig({
     },
 });
 `],
-  ["backend/server/elysia/src/index.ts.hbs", `import { env } from "{{packageScope}}/env/server";
+  ["backend/server/elysia/src/index.ts.hbs", `{{#if (includes observability "sentry")}}
+import "./instrument";
+{{/if}}
+import { env } from "{{packageScope}}/env/server";
+{{#if (includes observability "sentry")}}
+import * as Sentry from "{{sentryServerPackage}}";
+{{/if}}
 {{#if (eq runtime "node")}}
 import { node } from "@elysiajs/node";
 {{/if}}
-import { Elysia } from "elysia";
+import { Elysia{{#if (includes observability "sentry")}}, ElysiaCustomStatusResponse{{/if}} } from "elysia";
 import { cors } from "@elysiajs/cors";
 {{#if (includes examples "ai")}}
 import { google } from "@ai-sdk/google";
@@ -14171,6 +14268,9 @@ import { convertToModelMessages, createUIMessageStreamResponse, streamText, toUI
 import { createContext } from "{{packageScope}}/api/context";
 import { appRouter } from "{{packageScope}}/api/routers/index";
 import { fetchRequestHandler } from "@trpc/server/adapters/fetch";
+{{#if (includes observability "sentry")}}
+import { captureApiError } from "./lib/capture-api-error";
+{{/if}}
 {{/if}}
 {{#if (eq api "orpc")}}
 import { OpenAPIHandler } from "@orpc/openapi/fetch";
@@ -14180,6 +14280,9 @@ import { RPCHandler } from "@orpc/server/fetch";
 import { onError } from "@orpc/server";
 import { appRouter } from "{{packageScope}}/api/routers/index";
 import { createContext } from "{{packageScope}}/api/context";
+{{#if (includes observability "sentry")}}
+import { captureApiError } from "./lib/capture-api-error";
+{{/if}}
 {{/if}}
 {{#if (eq auth "better-auth")}}
 import { auth } from "{{packageScope}}/auth";
@@ -14200,6 +14303,9 @@ const rpcHandler = new RPCHandler(appRouter, {
 	interceptors: [
 		onError((error) => {
 			console.error(error);
+{{#if (includes observability "sentry")}}
+			captureApiError(error);
+{{/if}}
 		}),
 	],
 });
@@ -14212,12 +14318,26 @@ const apiHandler = new OpenAPIHandler(appRouter, {
 	interceptors: [
 		onError((error) => {
 			console.error(error);
+{{#if (includes observability "sentry")}}
+			captureApiError(error);
+{{/if}}
 		}),
 	],
 });
 {{/if}}
 
-{{#if (eq serverDeploy "vercel")}}const app = {{/if}}{{#if (eq runtime "node")}}new Elysia({ adapter: node() }){{else}}new Elysia(){{/if}}
+{{#if (eq serverDeploy "vercel")}}const app = {{/if}}{{#if (includes observability "sentry")}}Sentry.withElysia({{/if}}{{#if (eq runtime "node")}}new Elysia({ adapter: node() }){{else}}new Elysia(){{/if}}{{#if (includes observability "sentry")}}, {
+	// Expected 4xx are skipped. The SDK misses some of them, such as unknown routes on Node.
+	shouldHandleError: (context) => {
+		const error = "error" in context && context.error;
+		const thrownStatus =
+			error instanceof ElysiaCustomStatusResponse
+				? error.code
+				: error instanceof Error && "status" in error && error.status;
+		const status = Number(thrownStatus || context.set.status);
+		return !(status >= 300 && status < 500);
+	},
+}){{/if}}
 	.use(
 		cors({
 			origin: env.CORS_ORIGIN,
@@ -14314,6 +14434,9 @@ const apiHandler = new OpenAPIHandler(appRouter, {
 			router: appRouter,
 			req: context.request,
 			createContext: () => createContext({ context }),
+{{#if (includes observability "sentry")}}
+			onError: ({ error }) => captureApiError(error),
+{{/if}}
 		});
 		return res;
 	})
@@ -14363,11 +14486,20 @@ if (!process.env.VERCEL) {
 	});
 {{/if}}
 `],
-  ["backend/server/express/src/index.ts.hbs", `import { env } from "{{packageScope}}/env/server";
+  ["backend/server/express/src/index.ts.hbs", `{{#if (includes observability "sentry")}}
+import "./instrument";
+{{/if}}
+import { env } from "{{packageScope}}/env/server";
+{{#if (includes observability "sentry")}}
+import * as Sentry from "{{sentryServerPackage}}";
+{{/if}}
 {{#if (eq api "trpc")}}
 import { createExpressMiddleware } from "@trpc/server/adapters/express";
 import { createContext } from "{{packageScope}}/api/context";
 import { appRouter } from "{{packageScope}}/api/routers/index";
+{{#if (includes observability "sentry")}}
+import { captureApiError } from "./lib/capture-api-error";
+{{/if}}
 {{/if}}
 {{#if (eq api "orpc")}}
 import { OpenAPIHandler } from "@orpc/openapi/node";
@@ -14377,9 +14509,12 @@ import { RPCHandler } from "@orpc/server/node";
 import { onError } from "@orpc/server";
 import { appRouter } from "{{packageScope}}/api/routers/index";
 import { createContext } from "{{packageScope}}/api/context";
+{{#if (includes observability "sentry")}}
+import { captureApiError } from "./lib/capture-api-error";
+{{/if}}
 {{/if}}
 import cors from "cors";
-import express from "express";
+import express{{#if (includes observability "sentry")}}, { type ErrorRequestHandler }{{/if}} from "express";
 {{#if (includes examples "ai")}}
 import { pipeUIMessageStreamToResponse, streamText, toUIMessageStream, type UIMessage, convertToModelMessages } from "ai";
 import { google } from "@ai-sdk/google";
@@ -14493,6 +14628,9 @@ app.use(
 	createExpressMiddleware({
 		router: appRouter,
 		createContext,
+{{#if (includes observability "sentry")}}
+		onError: ({ error }) => captureApiError(error),
+{{/if}}
 	})
 );
 {{/if}}
@@ -14502,6 +14640,9 @@ const rpcHandler = new RPCHandler(appRouter, {
 	interceptors: [
 		onError((error) => {
 			console.error(error);
+{{#if (includes observability "sentry")}}
+			captureApiError(error);
+{{/if}}
 		}),
 	],
 });
@@ -14514,6 +14655,9 @@ const apiHandler = new OpenAPIHandler(appRouter, {
 	interceptors: [
 		onError((error) => {
 			console.error(error);
+{{#if (includes observability "sentry")}}
+			captureApiError(error);
+{{/if}}
 		}),
 	],
 });
@@ -14571,11 +14715,23 @@ app.get("/", (_req, res) => {
 	res.status(200).send("OK");
 });
 
+{{#if (includes observability "sentry")}}
+// Reports unhandled errors, then leaves the response to Express. Expected 4xx are skipped.
+const captureServerError: ErrorRequestHandler = (error, _req, _res, next) => {
+	if ((error?.status ?? error?.statusCode ?? 500) >= 500) Sentry.captureException(error);
+	next(error);
+};
+app.use(captureServerError);
+
+{{/if}}
 app.listen(3000, () => {
 	console.log("Server is running on http://localhost:3000");
 });
 `],
-  ["backend/server/fastify/src/index.ts.hbs", `import { env } from "{{packageScope}}/env/server";
+  ["backend/server/fastify/src/index.ts.hbs", `{{#if (includes observability "sentry")}}
+import "./instrument";
+{{/if}}
+import { env } from "{{packageScope}}/env/server";
 import Fastify from "fastify";
 import fastifyCors from "@fastify/cors";
 {{#if (includes payments "stripe")}}
@@ -14586,6 +14742,9 @@ import fastifyRawBody from "fastify-raw-body";
 import { fastifyTRPCPlugin, type FastifyTRPCPluginOptions } from "@trpc/server/adapters/fastify";
 import { createContext } from "{{packageScope}}/api/context";
 import { appRouter, type AppRouter } from "{{packageScope}}/api/routers/index";
+{{#if (includes observability "sentry")}}
+import { captureApiError } from "./lib/capture-api-error";
+{{/if}}
 {{/if}}
 
 {{#if (eq api "orpc")}}
@@ -14596,6 +14755,9 @@ import { RPCHandler } from "@orpc/server/fastify";
 import { onError } from "@orpc/server";
 import { createContext } from "{{packageScope}}/api/context";
 import { appRouter } from "{{packageScope}}/api/routers/index";
+{{#if (includes observability "sentry")}}
+import { captureApiError } from "./lib/capture-api-error";
+{{/if}}
 {{/if}}
 
 {{#if (includes examples "ai")}}
@@ -14637,6 +14799,9 @@ const rpcHandler = new RPCHandler(appRouter, {
 	interceptors: [
 		onError((error) => {
 			console.error(error);
+{{#if (includes observability "sentry")}}
+			captureApiError(error);
+{{/if}}
 		}),
 	],
 });
@@ -14650,6 +14815,9 @@ const apiHandler = new OpenAPIHandler(appRouter, {
 	interceptors: [
 		onError((error) => {
 			console.error(error);
+{{#if (includes observability "sentry")}}
+			captureApiError(error);
+{{/if}}
 		}),
 	],
 });
@@ -14804,6 +14972,9 @@ fastify.register(fastifyTRPCPlugin, {
 		createContext,
 		onError({ path, error }) {
 			console.error(\`Error in tRPC handler on path '\${path}':\`, error);
+{{#if (includes observability "sentry")}}
+			captureApiError(error);
+{{/if}}
 		},
 	} satisfies FastifyTRPCPluginOptions<AppRouter>["trpcOptions"],
 });
@@ -14858,7 +15029,16 @@ fastify.listen({ port: 3000{{#if (eq serverDeploy "docker")}}, host: "0.0.0.0"{{
 	console.log("Server running on port 3000");
 });
 `],
-  ["backend/server/hono/src/index.ts.hbs", `import { env } from "{{packageScope}}/env/server";
+  ["backend/server/hono/src/index.ts.hbs", `{{#if (and (includes observability "sentry") (ne runtime "workers"))}}
+import "./instrument";
+{{/if}}
+import { env } from "{{packageScope}}/env/server";
+{{#if (includes observability "sentry")}}
+import * as Sentry from "{{sentryServerPackage}}";
+{{#if (eq runtime "workers")}}
+import { sentryOptions } from "./lib/sentry-options";
+{{/if}}
+{{/if}}
 {{#if (eq api "orpc")}}
 import { OpenAPIHandler } from "@orpc/openapi/fetch";
 import { OpenAPIReferencePlugin } from "@orpc/openapi/plugins";
@@ -14867,11 +15047,17 @@ import { RPCHandler } from "@orpc/server/fetch";
 import { onError } from "@orpc/server";
 import { createContext } from "{{packageScope}}/api/context";
 import { appRouter } from "{{packageScope}}/api/routers/index";
+{{#if (includes observability "sentry")}}
+import { captureApiError } from "./lib/capture-api-error";
+{{/if}}
 {{/if}}
 {{#if (eq api "trpc")}}
 import { trpcServer } from "@hono/trpc-server";
 import { createContext } from "{{packageScope}}/api/context";
 import { appRouter } from "{{packageScope}}/api/routers/index";
+{{#if (includes observability "sentry")}}
+import { captureApiError } from "./lib/capture-api-error";
+{{/if}}
 {{/if}}
 {{#if (eq api "orval")}}
 import orvalRoutes from "./generated/routes";
@@ -14910,6 +15096,9 @@ import { createGoogleGenerativeAI } from "@ai-sdk/google";
 {{/if}}
 
 const app = new Hono();
+{{#if (includes observability "sentry")}}
+app.use(Sentry.honoMiddleware(app));
+{{/if}}
 
 app.use(logger());
 app.use(
@@ -15013,6 +15202,9 @@ export const apiHandler = new OpenAPIHandler(appRouter, {
 	interceptors: [
 		onError((error) => {
 			console.error(error);
+{{#if (includes observability "sentry")}}
+			captureApiError(error);
+{{/if}}
 		}),
 	],
 });
@@ -15021,6 +15213,9 @@ export const rpcHandler = new RPCHandler(appRouter, {
 	interceptors: [
 		onError((error) => {
 			console.error(error);
+{{#if (includes observability "sentry")}}
+			captureApiError(error);
+{{/if}}
 		}),
 	],
 });
@@ -15058,6 +15253,9 @@ app.use(
 		createContext: (_opts, context) => {
 			return createContext({ context });
 		},
+{{#if (includes observability "sentry")}}
+		onError: ({ error }) => captureApiError(error),
+{{/if}}
 	})
 );
 {{/if}}
@@ -15128,11 +15326,19 @@ if (!process.env.VERCEL) {
 export default app;
 {{/if}}
 {{#if (eq runtime "workers")}}
+{{#if (includes observability "sentry")}}
+export default Sentry.withSentry(() => ({ ...sentryOptions, dsn: env.SENTRY_DSN }), app);
+{{else}}
 export default app;
+{{/if}}
 {{/if}}
 {{/if}}
 `],
   ["backend/server/nestjs/src/app.module.ts.hbs", `import { Module } from "@nestjs/common";
+{{#if (includes observability "sentry")}}
+import { APP_FILTER } from "@nestjs/core";
+import { SentryGlobalFilter } from "@sentry/nestjs/setup";
+{{/if}}
 import { HealthModule } from "./health/health.module";
 {{#if (eq auth "better-auth")}}
 import { AuthModule } from "./auth/auth.module";
@@ -15145,6 +15351,10 @@ import { AuthModule } from "./auth/auth.module";
     AuthModule,
 {{/if}}
   ],
+{{#if (includes observability "sentry")}}
+  // Keep first: later filters would otherwise hide errors from Sentry.
+  providers: [{ provide: APP_FILTER, useClass: SentryGlobalFilter }],
+{{/if}}
 })
 export class AppModule {}
 `],
@@ -15167,7 +15377,10 @@ import { HealthController } from "./health.controller";
 })
 export class HealthModule {}
 `],
-  ["backend/server/nestjs/src/index.ts.hbs", `import "reflect-metadata";
+  ["backend/server/nestjs/src/index.ts.hbs", `{{#if (includes observability "sentry")}}
+import "./instrument";
+{{/if}}
+import "reflect-metadata";
 import { ValidationPipe } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
 import { env } from "{{packageScope}}/env/server";
@@ -16103,7 +16316,7 @@ services:
     build:
       context: .
       dockerfile: {{layoutPath "app:web"}}/Dockerfile
-{{#if (and (not (includes frontend "nuxt")) (or (and (ne backend "self") (ne backend "none") (ne backend "convex")) (eq backend "convex") (and (eq auth "clerk") (or (includes frontend "next") (includes frontend "react-router") (includes frontend "tanstack-router") (includes frontend "tanstack-start")))))}}
+{{#if (and (not (includes frontend "nuxt")) (or (includes observability "sentry") (and (ne backend "self") (ne backend "none") (ne backend "convex")) (eq backend "convex") (and (eq auth "clerk") (or (includes frontend "next") (includes frontend "react-router") (includes frontend "tanstack-router") (includes frontend "tanstack-start")))))}}
       args:
 {{#if (and (ne backend "self") (ne backend "none") (ne backend "convex"))}}
         {{#if (includes frontend "next")}}NEXT_PUBLIC_SERVER_URL{{else if (or (includes frontend "svelte") (includes frontend "astro"))}}PUBLIC_SERVER_URL{{else}}VITE_SERVER_URL{{/if}}: http://localhost:3000
@@ -16113,6 +16326,9 @@ services:
 {{/if}}
 {{#if (and (eq auth "clerk") (or (includes frontend "next") (includes frontend "react-router") (includes frontend "tanstack-router") (includes frontend "tanstack-start")))}}
         {{#if (includes frontend "next")}}NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: \${NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY:-}{{else}}VITE_CLERK_PUBLISHABLE_KEY: \${VITE_CLERK_PUBLISHABLE_KEY:-}{{/if}}
+{{/if}}
+{{#if (includes observability "sentry")}}
+        {{#if (includes frontend "next")}}NEXT_PUBLIC_SENTRY_DSN: \${NEXT_PUBLIC_SENTRY_DSN:-}{{else if (or (includes frontend "svelte") (includes frontend "astro"))}}PUBLIC_SENTRY_DSN: \${PUBLIC_SENTRY_DSN:-}{{else}}VITE_SENTRY_DSN: \${VITE_SENTRY_DSN:-}{{/if}}
 {{/if}}
 {{/if}}
     init: true
@@ -16326,9 +16542,9 @@ EXPOSE 3000
 
 WORKDIR /app/{{layoutPath "app:server"}}
 {{#if (eq runtime "bun")}}
-CMD ["bun", "dist/index.mjs"]
+CMD ["bun", {{#if (includes observability "sentry")}}"--preload", "./dist/instrument.mjs", {{/if}}"dist/index.mjs"]
 {{else}}
-CMD ["node", "dist/index.mjs"]
+CMD ["node", {{#if (includes observability "sentry")}}"--import", "./dist/instrument.mjs", {{/if}}"dist/index.mjs"]
 {{/if}}
 `],
   ["deploy/docker/web/astro/Dockerfile.hbs", `FROM node:24-slim AS base
@@ -16365,6 +16581,10 @@ ENV PUBLIC_SERVER_URL=\${PUBLIC_SERVER_URL}
 {{#if (eq backend "convex")}}
 ARG PUBLIC_CONVEX_URL
 ENV PUBLIC_CONVEX_URL=\${PUBLIC_CONVEX_URL}
+{{/if}}
+{{#if (includes observability "sentry")}}
+ARG {{publicEnvKey frontend "SENTRY_DSN"}}
+ENV {{publicEnvKey frontend "SENTRY_DSN"}}=\${{publicEnvKey frontend "SENTRY_DSN"}}
 {{/if}}
 ENV NODE_ENV=production
 RUN cd {{layoutPath "app:web"}} && {{packageManager}} run build
@@ -16464,6 +16684,10 @@ ENV NEXT_PUBLIC_CONVEX_URL=\${NEXT_PUBLIC_CONVEX_URL}
 ARG NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY
 ENV NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=\${NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY}
 {{/if}}
+{{#if (includes observability "sentry")}}
+ARG {{publicEnvKey frontend "SENTRY_DSN"}}
+ENV {{publicEnvKey frontend "SENTRY_DSN"}}=\${{publicEnvKey frontend "SENTRY_DSN"}}
+{{/if}}
 ENV NODE_ENV=production
 RUN cd {{layoutPath "app:web"}} && {{packageManager}} run build
 # standalone output excludes public/; ensure it exists so the runner copy never fails
@@ -16522,6 +16746,10 @@ ENV VITE_CONVEX_URL=\${VITE_CONVEX_URL}
 ARG VITE_CLERK_PUBLISHABLE_KEY
 ENV VITE_CLERK_PUBLISHABLE_KEY=\${VITE_CLERK_PUBLISHABLE_KEY}
 {{/if}}
+{{#if (includes observability "sentry")}}
+ARG {{publicEnvKey frontend "SENTRY_DSN"}}
+ENV {{publicEnvKey frontend "SENTRY_DSN"}}=\${{publicEnvKey frontend "SENTRY_DSN"}}
+{{/if}}
 ENV NODE_ENV=production
 RUN cd {{layoutPath "app:web"}} && {{packageManager}} run build
 
@@ -16572,6 +16800,10 @@ ENV VITE_CONVEX_URL=\${VITE_CONVEX_URL}
 {{#if (eq auth "clerk")}}
 ARG VITE_CLERK_PUBLISHABLE_KEY
 ENV VITE_CLERK_PUBLISHABLE_KEY=\${VITE_CLERK_PUBLISHABLE_KEY}
+{{/if}}
+{{#if (includes observability "sentry")}}
+ARG {{publicEnvKey frontend "SENTRY_DSN"}}
+ENV {{publicEnvKey frontend "SENTRY_DSN"}}=\${{publicEnvKey frontend "SENTRY_DSN"}}
 {{/if}}
 ENV NODE_ENV=production
 RUN cd {{layoutPath "app:web"}} && {{packageManager}} run build
@@ -16640,6 +16872,10 @@ ENV VITE_CONVEX_URL=\${VITE_CONVEX_URL}
 ARG VITE_CLERK_PUBLISHABLE_KEY
 ENV VITE_CLERK_PUBLISHABLE_KEY=\${VITE_CLERK_PUBLISHABLE_KEY}
 {{/if}}
+{{#if (includes observability "sentry")}}
+ARG {{publicEnvKey frontend "SENTRY_DSN"}}
+ENV {{publicEnvKey frontend "SENTRY_DSN"}}=\${{publicEnvKey frontend "SENTRY_DSN"}}
+{{/if}}
 ENV NODE_ENV=production
 RUN cd {{layoutPath "app:web"}} && {{packageManager}} run build
 ENV SKIP_ENV_VALIDATION=
@@ -16692,6 +16928,10 @@ ENV VITE_SERVER_URL=\${VITE_SERVER_URL}
 {{#if (eq backend "convex")}}
 ARG VITE_CONVEX_URL
 ENV VITE_CONVEX_URL=\${VITE_CONVEX_URL}
+{{/if}}
+{{#if (includes observability "sentry")}}
+ARG {{publicEnvKey frontend "SENTRY_DSN"}}
+ENV {{publicEnvKey frontend "SENTRY_DSN"}}=\${{publicEnvKey frontend "SENTRY_DSN"}}
 {{/if}}
 ENV NODE_ENV=production
 RUN cd {{layoutPath "app:web"}} && {{packageManager}} run build
@@ -16755,6 +16995,10 @@ ENV PUBLIC_SERVER_URL=\${PUBLIC_SERVER_URL}
 {{#if (eq backend "convex")}}
 ARG PUBLIC_CONVEX_URL
 ENV PUBLIC_CONVEX_URL=\${PUBLIC_CONVEX_URL}
+{{/if}}
+{{#if (includes observability "sentry")}}
+ARG {{publicEnvKey frontend "SENTRY_DSN"}}
+ENV {{publicEnvKey frontend "SENTRY_DSN"}}=\${{publicEnvKey frontend "SENTRY_DSN"}}
 {{/if}}
 ENV NODE_ENV=production
 RUN cd {{layoutPath "app:web"}} && {{packageManager}} run build
@@ -25672,6 +25916,9 @@ pnpm-debug.log*
   ["frontend/astro/astro.config.mjs.hbs", `// @ts-check
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig, envField } from "astro/config";
+{{#if (includes observability "sentry")}}
+import sentry from "@sentry/astro/integration";
+{{/if}}
 {{#if (or (includes addons "electrobun") (includes addons "tauri"))}}
 {{else if (eq webDeploy "vercel")}}
 import vercel from "@astrojs/vercel";
@@ -25690,14 +25937,34 @@ export default defineConfig({
   output: "server",
   adapter: node({ mode: "standalone" }),
 {{/if}}
-{{#if (ne backend "self")}}
+{{#if (includes observability "sentry")}}
+  // To upload source maps, set org, project and authToken and remove \`sourcemaps\`.
+  integrations: [sentry({ sourcemaps: { upload: false, injectDebugIds: false }, telemetry: false })],
+{{/if}}
+{{#if (or (ne backend "self") (includes observability "sentry"))}}
   env: {
     schema: {
+{{#if (ne backend "self")}}
       PUBLIC_SERVER_URL: envField.string({
         access: "public",
         context: "client",
         default: "http://localhost:3000",
       }),
+{{/if}}
+{{#if (includes observability "sentry")}}
+      PUBLIC_SENTRY_DSN: envField.string({
+        access: "public",
+        context: "client",
+        optional: true,
+      }),
+{{#if (eq backend "self")}}
+      SENTRY_DSN: envField.string({
+        access: "secret",
+        context: "server",
+        optional: true,
+      }),
+{{/if}}
+{{/if}}
     },
   },
 {{/if}}
@@ -29667,7 +29934,8 @@ export default defineNuxtConfig({
     payloadExtraction: 'client',
   },
   modules: [
-    '@nuxt/ui'
+    '@nuxt/ui'{{#if (includes observability "sentry")}},
+    '@sentry/nuxt/module'{{/if}}
     {{#if (eq backend "convex")}},
     'convex-nuxt'
     {{/if}}
@@ -29688,7 +29956,23 @@ export default defineNuxtConfig({
     public: {
       serverUrl: process.env.NUXT_PUBLIC_SERVER_URL ?? "",
       stripePublishableKey: process.env.NUXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? "",
+      {{#if (includes observability "sentry")}}
+      sentryDsn: process.env.NUXT_PUBLIC_SENTRY_DSN ?? "",
+      {{/if}}
     }
+  },
+  {{else if (includes observability "sentry")}}
+  runtimeConfig: {
+    public: {
+      sentryDsn: process.env.NUXT_PUBLIC_SENTRY_DSN ?? "",
+    }
+  },
+  {{/if}}
+  {{#if (includes observability "sentry")}}
+  // To upload source maps, set org, project and authToken and remove \`sourcemaps\`.
+  sentry: {
+    sourcemaps: { upload: false, injectDebugIds: false },
+    telemetry: false,
   },
   {{/if}}
 })
@@ -29755,6 +30039,9 @@ Disallow:
 {{#if (eq webDeploy "cloudflare")}}
 import { initOpenNextCloudflareForDev } from "@opennextjs/cloudflare";
 {{/if}}
+{{#if (includes observability "sentry")}}
+import { withSentryConfig } from "@sentry/nextjs/config";
+{{/if}}
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
@@ -29773,7 +30060,15 @@ const nextConfig: NextConfig = {
 	{{/if}}
 };
 
+{{#if (includes observability "sentry")}}
+// To upload source maps, set org, project and authToken and remove \`sourcemaps\`.
+export default withSentryConfig(nextConfig, {
+	sourcemaps: { upload: false, injectDebugIds: false },
+	telemetry: false,
+});
+{{else}}
 export default nextConfig;
+{{/if}}
 
 {{#if (eq webDeploy "cloudflare")}}
 initOpenNextCloudflareForDev();
@@ -30881,7 +31176,11 @@ export function ThemeProvider({
 
 export { useTheme } from "next-themes";
 `],
-  ["frontend/react/tanstack-router/src/main.tsx.hbs", `import { RouterProvider, createRouter } from "@tanstack/react-router";
+  ["frontend/react/tanstack-router/src/main.tsx.hbs", `{{#if (includes observability "sentry")}}
+import "./instrument";
+import { onCaughtError } from "./lib/on-caught-error";
+{{/if}}
+import { RouterProvider, createRouter } from "@tanstack/react-router";
 import ReactDOM from "react-dom/client";
 {{#if (and (eq auth "clerk") (ne backend "convex") (ne api "none"))}}
 import { useEffect } from "react";
@@ -31028,7 +31327,7 @@ if (!rootElement) {
 }
 
 if (!rootElement.innerHTML) {
-  const root = ReactDOM.createRoot(rootElement);
+  const root = ReactDOM.createRoot(rootElement{{#if (includes observability "sentry")}}, { onCaughtError }{{/if}});
   root.render(<RouterProvider router={router} />);
 }
 `],
@@ -32233,7 +32532,11 @@ export default function Loader() {
   );
 }
 `],
-  ["frontend/solid/src/main.tsx.hbs", `import { RouterProvider, createRouter } from "@tanstack/solid-router";
+  ["frontend/solid/src/main.tsx.hbs", `{{#if (includes observability "sentry")}}
+import "./instrument";
+import * as Sentry from "@sentry/solid";
+{{/if}}
+import { {{#if (includes observability "sentry")}}ErrorComponent, {{/if}}RouterProvider, createRouter } from "@tanstack/solid-router";
 import { render } from "solid-js/web";
 import { routeTree } from "./routeTree.gen";
 import "./styles.css";
@@ -32250,6 +32553,12 @@ const router = createRouter({
   defaultPreload: "intent",
   scrollRestoration: true,
   defaultPreloadStaleTime: 0,
+{{#if (includes observability "sentry")}}
+  // The router catches these itself, so they never reach the global error handler.
+  // It only calls \`defaultOnCatch\` next to an error component; this one is its own default.
+  defaultErrorComponent: ErrorComponent,
+  defaultOnCatch: (error) => Sentry.captureException(error),
+{{/if}}
   {{#if (eq api "orpc")}}
   context: { orpc, queryClient },
   {{/if}}
@@ -32621,6 +32930,13 @@ export const variables = defineEnvVars({
 	// Read at runtime and only needed by the checkout page, so builds work without it.
 	PUBLIC_STRIPE_PUBLISHABLE_KEY: { public: true, schema: (value) => value ?? "" },
 {{/if}}
+{{#if (includes observability "sentry")}}
+	// Optional and read at runtime: an empty DSN keeps Sentry off.
+	PUBLIC_SENTRY_DSN: { public: true, schema: (value) => value ?? "" },
+{{#if (eq backend "self")}}
+	SENTRY_DSN: { schema: (value) => value ?? "" },
+{{/if}}
+{{/if}}
 });
 `],
   ["frontend/svelte/src/lib/index.ts", `// place files you want to import through the \`#lib\` alias in this folder.
@@ -32832,6 +33148,9 @@ import adapter from "@sveltejs/adapter-vercel";
 {{else}}
 import adapter from "@sveltejs/adapter-auto";
 {{/if}}
+{{#if (includes observability "sentry")}}
+import { sentrySvelteKit } from "@sentry/sveltekit/vite";
+{{/if}}
 import { sveltekit } from "@sveltejs/kit/vite";
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "{{#if (includes addons "vite-plus")}}vite-plus{{else}}vite{{/if}}";
@@ -32845,6 +33164,11 @@ const alchemyConfigPath = fileURLToPath(new URL("./.alchemy/local/wrangler.jsonc
 export default defineConfig({
   plugins: [
     tailwindcss(),
+{{#if (includes observability "sentry")}}
+    // Required on SvelteKit 3, where the browser SDK would otherwise import the removed \`$app/stores\`.
+    // To upload source maps, set org, project and authToken and remove \`autoUploadSourceMaps\`.
+    sentrySvelteKit({ autoUploadSourceMaps: false, autoInstrument: false, telemetry: false }),
+{{/if}}
     sveltekit({
 {{#if (or (includes addons "electrobun") (includes addons "tauri"))}}
       // adapter-static emits files Electrobun and Tauri can bundle directly.
@@ -32915,6 +33239,310 @@ export default defineNuxtPlugin(() => {
     trackVitals: true,
   });
 });
+`],
+  ["observability/sentry/api-error.ts.hbs", `{{#if (eq api "orpc")}}
+import { ORPCError } from "@orpc/server";
+{{/if}}
+import * as Sentry from "{{sentryServerPackage}}";
+{{#if (eq api "trpc")}}
+import type { TRPCError } from "@trpc/server";
+import { getHTTPStatusCodeFromError } from "@trpc/server/http";
+{{/if}}
+
+{{#if (eq api "orpc")}}
+/** oRPC turns errors into responses, so the framework never sees them. Expected 4xx are skipped. */
+export function captureApiError(error: unknown): void {
+  if (error instanceof ORPCError && error.status < 500) return;
+  Sentry.captureException(error, { mechanism: { type: "orpc", handled: false } });
+}
+{{else}}
+/** tRPC turns errors into responses, so the framework never sees them. Expected 4xx are skipped. */
+export function captureApiError(error: TRPCError): void {
+  if (getHTTPStatusCodeFromError(error) < 500) return;
+  Sentry.captureException(error.cause ?? error, { mechanism: { type: "trpc", handled: false } });
+}
+{{/if}}
+`],
+  ["observability/sentry/astro/sentry.client.config.ts.hbs", `import * as Sentry from "@sentry/astro";
+import { PUBLIC_SENTRY_DSN } from "astro:env/client";
+
+import { sentryOptions } from "./src/lib/sentry-options";
+
+Sentry.init({ ...sentryOptions, dsn: PUBLIC_SENTRY_DSN });
+`],
+  ["observability/sentry/astro/sentry.server.config.ts.hbs", `import * as Sentry from "@sentry/astro";
+{{#if (eq backend "self")}}
+import { SENTRY_DSN } from "astro:env/server";
+{{else}}
+import { PUBLIC_SENTRY_DSN } from "astro:env/client";
+{{/if}}
+
+import { sentryOptions } from "./src/lib/sentry-options";
+
+Sentry.init({ ...sentryOptions, dsn: {{#if (eq backend "self")}}SENTRY_DSN{{else}}PUBLIC_SENTRY_DSN{{/if}} });
+`],
+  ["observability/sentry/next/global-error.tsx.hbs", `"use client";
+
+import * as Sentry from "@sentry/nextjs";
+import NextError from "next/error";
+import { useEffect } from "react";
+
+export default function GlobalError({ error }: { error: Error & { digest?: string } }) {
+  useEffect(() => {
+    Sentry.captureException(error);
+  }, [error]);
+
+  return (
+    <html lang="en">
+      <body>
+        <NextError statusCode={500} />
+      </body>
+    </html>
+  );
+}
+`],
+  ["observability/sentry/next/instrumentation-client.ts.hbs", `import * as Sentry from "@sentry/nextjs";
+import { env } from "{{packageScope}}/env/web";
+
+import { sentryOptions } from "@/lib/sentry-options";
+
+Sentry.init({ ...sentryOptions, dsn: env.NEXT_PUBLIC_SENTRY_DSN });
+
+export const onRouterTransitionStart = Sentry.captureRouterTransitionStart;
+`],
+  ["observability/sentry/next/instrumentation.ts.hbs", `import * as Sentry from "@sentry/nextjs";
+
+export async function register() {
+  if (process.env.NEXT_RUNTIME === "nodejs") {
+    await import("./sentry.server.config");
+  }
+}
+
+export const onRequestError = Sentry.captureRequestError;
+`],
+  ["observability/sentry/next/sentry.server.config.ts.hbs", `import * as Sentry from "@sentry/nextjs";
+{{#if (eq backend "self")}}
+import { env } from "{{packageScope}}/env/server";
+{{else}}
+import { env } from "{{packageScope}}/env/web";
+{{/if}}
+
+import { sentryOptions } from "@/lib/sentry-options";
+
+Sentry.init({ ...sentryOptions, dsn: env.{{#if (eq backend "self")}}SENTRY_DSN{{else}}NEXT_PUBLIC_SENTRY_DSN{{/if}} });
+`],
+  ["observability/sentry/nuxt/sentry.client.config.ts.hbs", `import * as Sentry from "@sentry/nuxt";
+
+import { sentryOptions } from "./shared/utils/sentry-options";
+
+Sentry.init({ ...sentryOptions, dsn: useRuntimeConfig().public.sentryDsn });
+`],
+  ["observability/sentry/nuxt/sentry.server.config.ts.hbs", `import * as Sentry from "@sentry/nuxt";
+
+import { sentryOptions } from "./shared/utils/sentry-options";
+
+// Runs before Nuxt's runtime config exists, so the DSN comes straight from the environment.
+Sentry.init({
+  ...sentryOptions,
+  dsn: process.env.{{#if (eq backend "self")}}SENTRY_DSN{{else}}NUXT_PUBLIC_SENTRY_DSN{{/if}},
+});
+`],
+  ["observability/sentry/options.ts.hbs", `/** Release-health sessions, which the SDK would send even when nothing fails. */
+const SESSION_INTEGRATIONS = ["BrowserSession", "ProcessSession"];
+
+/**
+ * Shared by every \`Sentry.init()\` in this app: errors only (no tracing, replay or profiling)
+ * and no personal data. The SDK collects everything \`dataCollection\` does not turn off.
+ * https://docs.sentry.io/platforms/javascript/configuration/options/#dataCollection
+ */
+export const sentryOptions = {
+  dataCollection: {
+    userInfo: false,
+    cookies: false,
+    httpHeaders: false,
+    httpBodies: [],
+    urlQueryParams: false,
+    graphQL: { document: false, variables: false },
+    genAI: { inputs: false, outputs: false },
+    mcp: { inputs: false, outputs: false },
+    databaseQueryData: false,
+    stackFrameVariables: false,
+  },
+  integrations: <T extends { name: string }>(defaults: T[]) =>
+    defaults.filter(({ name }) => !SESSION_INTEGRATIONS.includes(name)),
+};
+`],
+  ["observability/sentry/react-root.ts.hbs", `import { reactErrorHandler } from "{{sentryWebPackage}}";
+import { isNotFound } from "@tanstack/react-router";
+
+const captureCaughtError = reactErrorHandler();
+
+/** The router catches render errors itself, so they never reach the global error handler. */
+export const onCaughtError: typeof captureCaughtError = (error, errorInfo) => {
+  if (isNotFound(error)) return;
+  // React only logs these errors when no handler is set.
+  console.error(error);
+  captureCaughtError(error, errorInfo);
+};
+`],
+  ["observability/sentry/react-router/entry.client.tsx.hbs", `import * as Sentry from "@sentry/react-router";
+import { env } from "{{packageScope}}/env/web";
+import { type ComponentProps, StrictMode, startTransition } from "react";
+import { hydrateRoot } from "react-dom/client";
+import { isRouteErrorResponse } from "react-router";
+import { HydratedRouter } from "react-router/dom";
+
+import { sentryOptions } from "@/lib/sentry-options";
+
+Sentry.init({ ...sentryOptions, dsn: env.VITE_SENTRY_DSN });
+
+const onError: ComponentProps<typeof HydratedRouter>["onError"] = (error, info) => {
+  if (isRouteErrorResponse(error) && error.status < 500) return;
+  Sentry.sentryOnError(error, info);
+};
+
+startTransition(() => {
+  hydrateRoot(
+    document,
+    <StrictMode>
+      <HydratedRouter onError={onError} />
+    </StrictMode>,
+  );
+});
+`],
+  ["observability/sentry/react-router/entry.server.tsx.hbs", `import "./instrument.server";
+
+import { createReadableStreamFromReadable } from "@react-router/node";
+import * as Sentry from "@sentry/react-router";
+import { renderToPipeableStream } from "react-dom/server";
+import { type HandleErrorFunction, isRouteErrorResponse, ServerRouter } from "react-router";
+
+export default Sentry.createSentryHandleRequest({
+  ServerRouter,
+  renderToPipeableStream,
+  createReadableStreamFromReadable,
+});
+
+const captureError = Sentry.createSentryHandleError({ logErrors: true });
+
+export const handleError: HandleErrorFunction = (error, args) => {
+  // Unmatched routes and thrown 4xx responses are expected.
+  if (isRouteErrorResponse(error) && error.status < 500) return;
+  return captureError(error, args);
+};
+`],
+  ["observability/sentry/react-router/instrument.server.ts.hbs", `import * as Sentry from "@sentry/react-router";
+import { env } from "{{packageScope}}/env/web";
+
+import { sentryOptions } from "@/lib/sentry-options";
+
+Sentry.init({ ...sentryOptions, dsn: env.VITE_SENTRY_DSN });
+`],
+  ["observability/sentry/server/instrument.ts.hbs", `import * as Sentry from "{{sentryServerPackage}}";
+import { env } from "{{packageScope}}/env/server";
+import { sentryOptions } from "./lib/sentry-options";
+
+// The dev and start scripts preload this file, so Sentry is ready before the framework loads.
+// \`index.ts\` imports it too, for hosts that start the app without those scripts.
+if (!Sentry.isInitialized()) {
+  Sentry.init({ ...sentryOptions, dsn: env.SENTRY_DSN });
+}
+`],
+  ["observability/sentry/spa/instrument.ts.hbs", `import * as Sentry from "{{sentryWebPackage}}";
+import { env } from "{{packageScope}}/env/web";
+
+import { sentryOptions } from "@/lib/sentry-options";
+
+Sentry.init({ ...sentryOptions, dsn: env.VITE_SENTRY_DSN });
+`],
+  ["observability/sentry/svelte/hooks.client.ts.hbs", `import * as Sentry from "@sentry/sveltekit";
+import { PUBLIC_SENTRY_DSN } from "$app/env/public";
+import { sentryOptions } from "#lib/sentry-options.ts";
+
+Sentry.init({ ...sentryOptions, dsn: PUBLIC_SENTRY_DSN });
+
+export const handleError = Sentry.handleErrorWithSentry();
+`],
+  ["observability/sentry/svelte/hooks.server.ts.hbs", `import "./instrument.server.ts";
+
+import * as Sentry from "@sentry/sveltekit";
+
+export const handleError = Sentry.handleErrorWithSentry();
+`],
+  ["observability/sentry/svelte/instrument.server.ts.hbs", `import * as Sentry from "@sentry/sveltekit";
+{{#if (eq backend "self")}}
+import { SENTRY_DSN } from "$app/env/private";
+{{else}}
+import { PUBLIC_SENTRY_DSN } from "$app/env/public";
+{{/if}}
+import { sentryOptions } from "#lib/sentry-options.ts";
+
+Sentry.init({ ...sentryOptions, dsn: {{#if (eq backend "self")}}SENTRY_DSN{{else}}PUBLIC_SENTRY_DSN{{/if}} });
+`],
+  ["observability/sentry/tanstack-start/client.tsx.hbs", `import "./instrument.client";
+
+import { StartClient } from "@tanstack/react-start/client";
+import { StrictMode, startTransition } from "react";
+import { hydrateRoot } from "react-dom/client";
+
+import { onCaughtError } from "@/lib/on-caught-error";
+
+startTransition(() => {
+  hydrateRoot(
+    document,
+    <StrictMode>
+      <StartClient />
+    </StrictMode>,
+    { onCaughtError },
+  );
+});
+`],
+  ["observability/sentry/tanstack-start/instrument.server.ts.hbs", `import * as Sentry from "@sentry/tanstackstart-react";
+import { isNotFound } from "@tanstack/react-router";
+{{#if (eq backend "self")}}
+import { env } from "{{packageScope}}/env/server";
+{{else}}
+import { env } from "{{packageScope}}/env/web";
+{{/if}}
+
+import { sentryOptions } from "@/lib/sentry-options";
+
+/** Redirects, not-found pages and 4xx responses are thrown too, but they are expected. */
+const isExpected = (thrown: unknown): boolean =>
+  isNotFound(thrown) || (thrown instanceof Response && thrown.status < 500);
+
+Sentry.init({
+  ...sentryOptions,
+  dsn: env.{{#if (eq backend "self")}}SENTRY_DSN{{else}}VITE_SENTRY_DSN{{/if}},
+  beforeSend: (event, { originalException }) => (isExpected(originalException) ? null : event),
+});
+`],
+  ["observability/sentry/tanstack-start/server.ts.hbs", `import "./instrument.server";
+
+import { wrapFetchWithSentry } from "@sentry/tanstackstart-react";
+import handler, { createServerEntry, type ServerEntry } from "@tanstack/react-start/server-entry";
+
+const serverEntry: ServerEntry = wrapFetchWithSentry({
+  fetch: (request, options) => handler.fetch(request, options),
+});
+
+export default createServerEntry(serverEntry);
+`],
+  ["observability/sentry/tanstack-start/start.ts.hbs", `import {
+  sentryGlobalFunctionMiddleware,
+  sentryGlobalRequestMiddleware,
+} from "@sentry/tanstackstart-react";
+import { createCsrfMiddleware, createStart } from "@tanstack/react-start";
+
+// TanStack Start only adds its CSRF check by itself when this file does not exist.
+const csrfMiddleware = createCsrfMiddleware({
+  filter: (context) => context.handlerType === "serverFn",
+});
+
+export const startInstance = createStart(() => ({
+  requestMiddleware: [sentryGlobalRequestMiddleware, csrfMiddleware],
+  functionMiddleware: [sentryGlobalFunctionMiddleware],
+}));
 `],
   ["packages/arara/package.json.hbs", `{
   "name": "{{packageScope}}/arara",
@@ -33320,6 +33948,10 @@ export const env = createEnv({
 		STRIPE_PRICE_ID: z.string().min(1),
 		STRIPE_WEBHOOK_SECRET: z.string().min(1),
 {{/if}}
+{{#if (includes observability "sentry")}}
+		// Optional: without it Sentry stays off.
+		SENTRY_DSN: z.url().optional(),
+{{/if}}
 		CORS_ORIGIN: z.url(),
 		NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
 	{{#if (includes communication "millionsend")}}
@@ -33392,6 +34024,9 @@ export const env = createEnv({
 {{#if (includes payments "stripe")}}
 		NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: z.string().min(1),
 {{/if}}
+{{#if (includes observability "sentry")}}
+		NEXT_PUBLIC_SENTRY_DSN: z.url().optional(),
+{{/if}}
 	},
 	runtimeEnv: {
 		NEXT_PUBLIC_CONVEX_URL: process.env.NEXT_PUBLIC_CONVEX_URL,
@@ -33404,12 +34039,18 @@ export const env = createEnv({
 	{{#if (includes payments "stripe")}}
 		NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY,
 	{{/if}}
+{{#if (includes observability "sentry")}}
+		NEXT_PUBLIC_SENTRY_DSN: process.env.NEXT_PUBLIC_SENTRY_DSN,
+{{/if}}
 	},
 {{else if (includes frontend "nuxt")}}
 	client: {
 		NUXT_PUBLIC_CONVEX_URL: convexUrlSchema("example.convex.cloud"),
 {{#if (includes payments "stripe")}}
 		NUXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: z.string().min(1),
+{{/if}}
+{{#if (includes observability "sentry")}}
+		NUXT_PUBLIC_SENTRY_DSN: z.url().optional(),
 {{/if}}
 	},
 {{else if (or (includes frontend "svelte") (includes frontend "astro"))}}
@@ -33418,6 +34059,9 @@ export const env = createEnv({
 		PUBLIC_CONVEX_URL: convexUrlSchema("example.convex.cloud"),
 {{#if (includes payments "stripe")}}
 		PUBLIC_STRIPE_PUBLISHABLE_KEY: z.string().min(1),
+{{/if}}
+{{#if (includes observability "sentry")}}
+		PUBLIC_SENTRY_DSN: z.url().optional(),
 {{/if}}
 	},
 	runtimeEnv: (import.meta as any).env,
@@ -33434,6 +34078,9 @@ export const env = createEnv({
 {{#if (includes payments "stripe")}}
 		VITE_STRIPE_PUBLISHABLE_KEY: z.string().min(1),
 {{/if}}
+{{#if (includes observability "sentry")}}
+		VITE_SENTRY_DSN: z.url().optional(),
+{{/if}}
 	},
 	runtimeEnv: (import.meta as any).env,
 {{/if}}
@@ -33446,6 +34093,9 @@ export const env = createEnv({
 {{#if (includes payments "stripe")}}
 		NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: z.string().min(1),
 {{/if}}
+{{#if (includes observability "sentry")}}
+		NEXT_PUBLIC_SENTRY_DSN: z.url().optional(),
+{{/if}}
 	},
 	runtimeEnv: {
 {{#if (eq auth "clerk")}}
@@ -33454,13 +34104,28 @@ export const env = createEnv({
 	{{#if (includes payments "stripe")}}
 		NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY,
 	{{/if}}
+{{#if (includes observability "sentry")}}
+		NEXT_PUBLIC_SENTRY_DSN: process.env.NEXT_PUBLIC_SENTRY_DSN,
+{{/if}}
 	},
 {{else if (includes frontend "nuxt")}}
 	client: {
 {{#if (includes payments "stripe")}}
 		NUXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: z.string().min(1),
 {{/if}}
+{{#if (includes observability "sentry")}}
+		NUXT_PUBLIC_SENTRY_DSN: z.url().optional(),
+{{/if}}
 	},
+{{else if (and (includes observability "sentry") (or (includes frontend "svelte") (includes frontend "astro")))}}
+	clientPrefix: "PUBLIC_",
+	client: {
+{{#if (includes payments "stripe")}}
+		PUBLIC_STRIPE_PUBLISHABLE_KEY: z.string().min(1),
+{{/if}}
+		PUBLIC_SENTRY_DSN: z.url().optional(),
+	},
+	runtimeEnv: (import.meta as any).env,
 {{else}}
 	clientPrefix: "VITE_",
 	client: {
@@ -33469,6 +34134,9 @@ export const env = createEnv({
 {{/if}}
 {{#if (includes payments "stripe")}}
 		VITE_STRIPE_PUBLISHABLE_KEY: z.string().min(1),
+{{/if}}
+{{#if (includes observability "sentry")}}
+		VITE_SENTRY_DSN: z.url().optional(),
 {{/if}}
 	},
 	runtimeEnv: (import.meta as any).env,
@@ -33483,6 +34151,9 @@ export const env = createEnv({
 	{{#if (includes payments "stripe")}}
 		NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: z.string().min(1),
 	{{/if}}
+{{#if (includes observability "sentry")}}
+		NEXT_PUBLIC_SENTRY_DSN: z.url().optional(),
+{{/if}}
 	},
 	runtimeEnv: {
 		NEXT_PUBLIC_SERVER_URL: process.env.NEXT_PUBLIC_SERVER_URL,
@@ -33492,6 +34163,9 @@ export const env = createEnv({
 	{{#if (includes payments "stripe")}}
 		NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY,
 	{{/if}}
+{{#if (includes observability "sentry")}}
+		NEXT_PUBLIC_SENTRY_DSN: process.env.NEXT_PUBLIC_SENTRY_DSN,
+{{/if}}
 	},
 {{else if (includes frontend "nuxt")}}
 	client: {
@@ -33499,6 +34173,9 @@ export const env = createEnv({
 	{{#if (includes payments "stripe")}}
 		NUXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: z.string().min(1),
 	{{/if}}
+{{#if (includes observability "sentry")}}
+		NUXT_PUBLIC_SENTRY_DSN: z.url().optional(),
+{{/if}}
 	},
 {{else if (or (includes frontend "svelte") (includes frontend "astro"))}}
 	clientPrefix: "PUBLIC_",
@@ -33507,6 +34184,9 @@ export const env = createEnv({
 	{{#if (includes payments "stripe")}}
 		PUBLIC_STRIPE_PUBLISHABLE_KEY: z.string().min(1),
 	{{/if}}
+{{#if (includes observability "sentry")}}
+		PUBLIC_SENTRY_DSN: z.url().optional(),
+{{/if}}
 	},
 	runtimeEnv: (import.meta as any).env,
 {{else}}
@@ -33519,6 +34199,9 @@ export const env = createEnv({
 	{{#if (includes payments "stripe")}}
 		VITE_STRIPE_PUBLISHABLE_KEY: z.string().min(1),
 	{{/if}}
+{{#if (includes observability "sentry")}}
+		VITE_SENTRY_DSN: z.url().optional(),
+{{/if}}
 	},
 	runtimeEnv: (import.meta as any).env,
 {{/if}}
@@ -33596,6 +34279,9 @@ export const server = await Worker("server", {
     DATABASE_URL: alchemy.secret.env.DATABASE_URL!,
     {{/if}}
     CORS_ORIGIN: alchemy.env.CORS_ORIGIN!,
+    {{#if (includes observability "sentry")}}
+    SENTRY_DSN: alchemy.env.SENTRY_DSN ?? "",
+    {{/if}}
     {{#if (includes communication "millionsend")}}
     MILLIONSEND_API_KEY: alchemy.secret.env.MILLIONSEND_API_KEY!,
     MILLIONSEND_BASE_URL: alchemy.env.MILLIONSEND_BASE_URL ?? "https://api.millionsend.com",
@@ -37934,4 +38620,4 @@ export default defineConfig({
 `]
 ]);
 
-export const TEMPLATE_COUNT = 630;
+export const TEMPLATE_COUNT = 653;

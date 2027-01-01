@@ -1,0 +1,10 @@
+import "./instrument.server";
+
+import { wrapFetchWithSentry } from "@sentry/tanstackstart-react";
+import handler, { createServerEntry, type ServerEntry } from "@tanstack/react-start/server-entry";
+
+const serverEntry: ServerEntry = wrapFetchWithSentry({
+  fetch: (request, options) => handler.fetch(request, options),
+});
+
+export default createServerEntry(serverEntry);

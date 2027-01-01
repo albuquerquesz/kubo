@@ -14,13 +14,10 @@ export function processObservabilityTemplates(
     for (const artifact of entry.artifacts) {
       if (!matchesObservabilityTarget(artifact.target, vfs, config)) continue;
 
-      processSingleTemplate(
-        vfs,
-        templates,
-        artifact.templatePath,
-        artifact.destinationPath(config),
-        config,
-      );
+      const destinationPath = artifact.destinationPath(config);
+      if (artifact.skipIfExists && vfs.exists(destinationPath)) continue;
+
+      processSingleTemplate(vfs, templates, artifact.templatePath, destinationPath, config);
     }
   }
 }

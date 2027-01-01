@@ -13,6 +13,8 @@ import { getSchemaResult, SchemaNameSchema } from "../src/index";
 describe("Input schemas", () => {
   it("rejects the removed GetMonitor observability provider", () => {
     expect(ObservabilitySchema.safeParse("himetrica").success).toBe(true);
+    expect(ObservabilitySchema.safeParse("sentry").success).toBe(true);
+    expect(ObservabilitySchema.safeParse(["himetrica", "sentry"]).success).toBe(true);
     expect(ObservabilitySchema.safeParse("getmonitor").success).toBe(false);
     expect(
       CreateInputSchema.safeParse({ projectName: "app", observability: "getmonitor" }).success,

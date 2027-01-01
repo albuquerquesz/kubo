@@ -1,4 +1,5 @@
 import { describe, expect, it } from "bun:test";
+import { dirname, join } from "node:path";
 
 import {
   EMBEDDED_TEMPLATES,
@@ -152,6 +153,200 @@ describe("Himetrica observability", () => {
     expect(layout.match(/<KuboHimetricaProvider>/g)?.length).toBe(1);
     expect(layout.match(/<\/KuboHimetricaProvider>/g)?.length).toBe(1);
     expect(webEnv).toContain("NEXT_PUBLIC_HIMETRICA_API_KEY=");
+  });
+});
+
+describe("Sentry observability", () => {
+  type Stack = Partial<Parameters<typeof createVirtual>[0]>;
+
+  async function generateFiles(stack: Stack): Promise<Map<string, string>> {
+    const result = await createVirtual({
+      projectName: "sentry-app",
+      frontend: ["tanstack-router"],
+      backend: "hono",
+      runtime: "bun",
+      database: "none",
+      orm: "none",
+      auth: "none",
+      payments: "none",
+      observability: "sentry",
+      addons: ["none"],
+      examples: ["none"],
+      dbSetup: "none",
+      api: "trpc",
+      webDeploy: "none",
+      serverDeploy: "none",
+      ...stack,
+    });
+    if (result.isErr()) throw result.error;
+    return collectFiles(result.value.root, "/virtual");
+  }
+
+  const read = (files: Map<string, string>, path: string): string => {
+    const content = files.get(path);
+    if (content === undefined) throw new Error(`Missing ${path}`);
+    return content;
+  };
+
+  const dependencies = (files: Map<string, string>, app: string): string[] =>
+    Object.keys(JSON.parse(read(files, `apps/${app}/package.json`)).dependencies).filter((name) =>
+      name.startsWith("@sentry/"),
+    );
+
+  const WEB_CASES = [
+    ["next", "@sentry/nextjs", "src/instrumentation-client.ts", "NEXT_PUBLIC_SENTRY_DSN"],
+    ["nuxt", "@sentry/nuxt", "sentry.client.config.ts", "NUXT_PUBLIC_SENTRY_DSN"],
+    ["svelte", "@sentry/sveltekit", "src/hooks.client.ts", "PUBLIC_SENTRY_DSN"],
+    ["astro", "@sentry/astro", "sentry.client.config.ts", "PUBLIC_SENTRY_DSN"],
+    ["react-router", "@sentry/react-router", "src/entry.client.tsx", "VITE_SENTRY_DSN"],
+    ["tanstack-router", "@sentry/react", "src/instrument.ts", "VITE_SENTRY_DSN"],
+    [
+      "tanstack-start",
+      "@sentry/tanstackstart-react",
+      "src/instrument.client.ts",
+      "VITE_SENTRY_DSN",
+    ],
+    ["solid", "@sentry/solid", "src/instrument.ts", "VITE_SENTRY_DSN"],
+  ] as const;
+
+  it.each(WEB_CASES)("sets up %s with its official SDK", async (frontend, sdk, init, dsn) => {
+    const files = await generateFiles({
+      frontend: [frontend],
+      api: "orpc",
+    });
+
+    expect(dependencies(files, "web")).toEqual([sdk]);
+    expect(read(files, `apps/web/${init}`)).toContain("Sentry.init({");
+    expect(read(files, "apps/web/.env")).toMatch(new RegExp(`^${dsn}=$`, "m"));
+  });
+
+  const SERVER_CASES = [
+    ["hono", "bun", "@sentry/bun", "Sentry.honoMiddleware(app)"],
+    ["express", "node", "@sentry/node", "captureServerError"],
+    ["fastify", "node", "@sentry/node", 'import "./instrument";'],
+    ["elysia", "bun", "@sentry/elysia", "Sentry.withElysia("],
+    ["nestjs", "node", "@sentry/nestjs", 'import "./instrument";'],
+  ] as const;
+
+  it.each(SERVER_CASES)(
+    "loads Sentry before %s in dev, start and the bundle",
+    async (backend, runtime, sdk, capture) => {
+      const files = await generateFiles({ backend, runtime, api: "none" });
+      const { scripts } = JSON.parse(read(files, "apps/server/package.json"));
+      const flag = runtime === "bun" ? "--preload" : "--import";
+
+      expect(dependencies(files, "server")).toEqual([sdk]);
+      expect(scripts.dev).toMatch(new RegExp(`${flag} \\./(src|dist)/instrument\\.m?[jt]s`));
+      expect(scripts.start).toContain(`${flag} ./dist/instrument.mjs`);
+      expect(read(files, "apps/server/tsdown.config.ts")).toContain("./src/instrument.ts");
+      expect(read(files, "apps/server/src/index.ts")).toContain(capture);
+      expect(read(files, "apps/server/.env")).toMatch(/^SENTRY_DSN=$/m);
+      expect(read(files, "packages/env/src/server.ts")).toMatch(/SENTRY_DSN: .*optional\(\)/);
+    },
+  );
+
+  it("uses the Cloudflare SDK on Workers, without a preload", async () => {
+    const files = await generateFiles({
+      runtime: "workers",
+      serverDeploy: "cloudflare",
+      webDeploy: "cloudflare",
+    });
+
+    expect(dependencies(files, "server")).toEqual(["@sentry/cloudflare"]);
+    expect(read(files, "apps/server/src/index.ts")).toContain("Sentry.withSentry(");
+    expect(files.has("apps/server/src/instrument.ts")).toBe(false);
+  });
+
+  it("skips expected 4xx where the SDK would report them", async () => {
+    const elysia = await generateFiles({ backend: "elysia", runtime: "node", api: "none" });
+    expect(read(elysia, "apps/server/src/index.ts")).toContain("shouldHandleError: (context) =>");
+
+    const start = await generateFiles({ frontend: ["tanstack-start"] });
+    expect(read(start, "apps/web/src/instrument.server.ts")).toContain("beforeSend:");
+    expect(read(start, "apps/web/src/start.ts")).toContain("createCsrfMiddleware");
+  });
+
+  it("reports render errors the routers catch before the global handler", async () => {
+    const spa = await generateFiles({});
+    expect(read(spa, "apps/web/src/main.tsx")).toContain("{ onCaughtError }");
+
+    const start = await generateFiles({ frontend: ["tanstack-start"] });
+    expect(read(start, "apps/web/src/client.tsx")).toContain("{ onCaughtError }");
+
+    const solid = await generateFiles({ frontend: ["solid"], api: "orpc" });
+    expect(read(solid, "apps/web/src/main.tsx")).toContain("defaultErrorComponent: ErrorComponent");
+  });
+
+  it("registers the Vite plugin the browser SDK needs on SvelteKit 3", async () => {
+    const files = await generateFiles({ frontend: ["svelte"], api: "orpc" });
+    expect(read(files, "apps/web/vite.config.ts")).toMatch(/sentrySvelteKit\([\s\S]*sveltekit\(/);
+  });
+
+  it("imports the API error helper from a path that exists in every fullstack app", async () => {
+    for (const frontend of ["next", "nuxt", "svelte", "astro", "tanstack-start"] as const) {
+      const files = await generateFiles({
+        frontend: [frontend],
+        backend: "self",
+        runtime: "none",
+        api: "orpc",
+      });
+      const route = [...files].find(
+        ([path, content]) => path.includes("rpc") && content.includes("captureApiError("),
+      );
+      if (!route) throw new Error(`No RPC route captures errors in ${frontend}`);
+
+      const [path, content] = route;
+      const specifier = content.match(/from "([^"]*capture-api-error[^"]*)"/)?.[1] ?? "";
+      const target = specifier.startsWith(".")
+        ? join(dirname(path), specifier)
+        : specifier.replace(/^(@|#(?=lib))\/?/, "apps/web/src/");
+      expect(files.has(target.replace(/(\.ts)?$/, ".ts"))).toBe(true);
+    }
+  });
+
+  it("captures API errors inside fullstack apps with a private DSN", async () => {
+    const files = await generateFiles({ frontend: ["next"], backend: "self", runtime: "none" });
+
+    expect(read(files, "apps/web/src/app/api/trpc/[trpc]/route.ts")).toContain("captureApiError");
+    expect(read(files, "apps/web/src/sentry.server.config.ts")).toContain("env.SENTRY_DSN");
+    expect(read(files, "apps/web/.env")).toMatch(/^SENTRY_DSN=$/m);
+  });
+
+  it("collects no personal data and ships no DSN, tracing or replay", async () => {
+    const files = await generateFiles({ frontend: ["next"] });
+    const options = read(files, "apps/web/src/lib/sentry-options.ts");
+
+    expect(options).toContain("userInfo: false");
+    expect(options).toContain("httpBodies: []");
+    for (const [path, content] of files) {
+      expect(`${path}: ${content}`).not.toMatch(
+        /ingest\.[a-z.]*sentry\.io|tracesSampleRate|replayIntegration|replaysSession/i,
+      );
+    }
+  });
+
+  it("explains the setup and source maps in the README", async () => {
+    const readme = read(await generateFiles({ frontend: ["next"] }), "README.md");
+
+    expect(readme).toContain("## Sentry Setup");
+    expect(readme).toContain("SENTRY_AUTH_TOKEN");
+  });
+
+  it("works together with Himetrica", async () => {
+    const files = await generateFiles({ observability: ["himetrica", "sentry"] });
+    const entry = read(files, "apps/web/src/main.tsx");
+
+    expect(entry).toContain('import "./lib/himetrica";');
+    expect(entry).toContain('import "./instrument";');
+  });
+
+  it("rejects stacks Sentry cannot cover with a clear message", async () => {
+    await expect(generateFiles({ frontend: ["next"], webDeploy: "cloudflare" })).rejects.toThrow(
+      "Sentry is not supported with '--web-deploy cloudflare'",
+    );
+    await expect(
+      generateFiles({ frontend: ["native-bare"], backend: "none", runtime: "none", api: "none" }),
+    ).rejects.toThrow("Sentry requires a web frontend or a dedicated server backend");
   });
 });
 

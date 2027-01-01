@@ -11,6 +11,7 @@ import {
   isNativeFrontend,
   isWebFrontend,
 } from "./frontend";
+import { getObservabilityCompatibilityIssue, isObservabilityProvider } from "./observability";
 import { getPaymentCompatibilityIssue, isPaymentProvider } from "./payments";
 import type {
   Addons,
@@ -77,7 +78,8 @@ export type CompatibilityIssueCode =
   | "example-ai-frontend"
   | "example-ai-backend"
   | "communication"
-  | "payment";
+  | "payment"
+  | "observability";
 
 export type CompatibilityIssue = {
   readonly code: CompatibilityIssueCode;
@@ -589,6 +591,16 @@ function getProviderIssues(config: CompatibilityConfig): CompatibilityIssue[] {
       orm: config.orm,
     });
     if (paymentIssue) issues.push(issue("payment", ["payments"]));
+  }
+  for (const provider of config.observability ?? []) {
+    if (!isObservabilityProvider(provider)) continue;
+    const observabilityIssue = getObservabilityCompatibilityIssue({
+      provider,
+      backend: config.backend,
+      frontends: config.frontend,
+      webDeploy: config.webDeploy,
+    });
+    if (observabilityIssue) issues.push(issue("observability", ["observability"]));
   }
   return issues;
 }

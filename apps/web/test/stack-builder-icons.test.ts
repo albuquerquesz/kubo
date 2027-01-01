@@ -32,7 +32,7 @@ describe("stack builder technology icons", () => {
   });
 
   test("no longer offers GetMonitor and has no default observability option", () => {
-    expect(TECH_OPTIONS.observability.map((option) => option.id)).toEqual(["himetrica"]);
+    expect(TECH_OPTIONS.observability.map((option) => option.id)).toEqual(["himetrica", "sentry"]);
     expect(TECH_OPTIONS.observability.some((option) => option.default)).toBe(false);
   });
 

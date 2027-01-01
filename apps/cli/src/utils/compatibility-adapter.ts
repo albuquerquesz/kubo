@@ -6,6 +6,7 @@ import {
   COMMUNICATION_PRODUCT_NAMES,
   getCommunicationCompatibilityIssue,
   getPaymentCompatibilityIssue,
+  getObservabilityCompatibilityIssue,
   isCommunicationProvider,
   normalizeCommunication,
   type CompatibilityIssue,
@@ -43,6 +44,7 @@ const FIELD_FLAGS: Partial<Record<CompatibilityField, string>> = {
   serverDeploy: "--server-deploy",
   communication: "--communication",
   payments: "--payments",
+  observability: "--observability",
 };
 
 function validationErr(
@@ -368,6 +370,20 @@ function getCompatibilityMessage(
       return "AbacatePay payments v1 requires a SQL database with Drizzle or Prisma. MongoDB and Mongoose are not supported.";
     }
     return `${label} payments is not compatible with the selected project configuration.`;
+  }
+  if (issue.code === "observability") {
+    const isServerless = (config.observability ?? []).some(
+      (provider) =>
+        getObservabilityCompatibilityIssue({
+          provider,
+          backend: config.backend,
+          frontends: config.frontend,
+          webDeploy: config.webDeploy,
+        }) === "cloudflare-ssr-unsupported",
+    );
+    return isServerless
+      ? "Sentry is not supported with '--web-deploy cloudflare' on server-rendered frontends (next, nuxt, svelte, astro, react-router, tanstack-start) yet. Use another web deployment, or tanstack-router or solid."
+      : "Sentry requires a web frontend or a dedicated server backend. Native apps and Convex functions are not instrumented. Please add one or use '--observability none'.";
   }
   return "The selected project configuration is not compatible.";
 }

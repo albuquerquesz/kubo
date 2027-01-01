@@ -1,3 +1,6 @@
+{{#if (includes observability "sentry")}}
+import "./instrument";
+{{/if}}
 import { env } from "{{packageScope}}/env/server";
 import Fastify from "fastify";
 import fastifyCors from "@fastify/cors";
@@ -9,6 +12,9 @@ import fastifyRawBody from "fastify-raw-body";
 import { fastifyTRPCPlugin, type FastifyTRPCPluginOptions } from "@trpc/server/adapters/fastify";
 import { createContext } from "{{packageScope}}/api/context";
 import { appRouter, type AppRouter } from "{{packageScope}}/api/routers/index";
+{{#if (includes observability "sentry")}}
+import { captureApiError } from "./lib/capture-api-error";
+{{/if}}
 {{/if}}
 
 {{#if (eq api "orpc")}}
@@ -19,6 +25,9 @@ import { RPCHandler } from "@orpc/server/fastify";
 import { onError } from "@orpc/server";
 import { createContext } from "{{packageScope}}/api/context";
 import { appRouter } from "{{packageScope}}/api/routers/index";
+{{#if (includes observability "sentry")}}
+import { captureApiError } from "./lib/capture-api-error";
+{{/if}}
 {{/if}}
 
 {{#if (includes examples "ai")}}
@@ -60,6 +69,9 @@ const rpcHandler = new RPCHandler(appRouter, {
 	interceptors: [
 		onError((error) => {
 			console.error(error);
+{{#if (includes observability "sentry")}}
+			captureApiError(error);
+{{/if}}
 		}),
 	],
 });
@@ -73,6 +85,9 @@ const apiHandler = new OpenAPIHandler(appRouter, {
 	interceptors: [
 		onError((error) => {
 			console.error(error);
+{{#if (includes observability "sentry")}}
+			captureApiError(error);
+{{/if}}
 		}),
 	],
 });
@@ -227,6 +242,9 @@ fastify.register(fastifyTRPCPlugin, {
 		createContext,
 		onError({ path, error }) {
 			console.error(`Error in tRPC handler on path '${path}':`, error);
+{{#if (includes observability "sentry")}}
+			captureApiError(error);
+{{/if}}
 		},
 	} satisfies FastifyTRPCPluginOptions<AppRouter>["trpcOptions"],
 });

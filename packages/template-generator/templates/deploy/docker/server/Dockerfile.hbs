@@ -32,7 +32,7 @@ EXPOSE 3000
 
 WORKDIR /app/{{layoutPath "app:server"}}
 {{#if (eq runtime "bun")}}
-CMD ["bun", "dist/index.mjs"]
+CMD ["bun", {{#if (includes observability "sentry")}}"--preload", "./dist/instrument.mjs", {{/if}}"dist/index.mjs"]
 {{else}}
-CMD ["node", "dist/index.mjs"]
+CMD ["node", {{#if (includes observability "sentry")}}"--import", "./dist/instrument.mjs", {{/if}}"dist/index.mjs"]
 {{/if}}

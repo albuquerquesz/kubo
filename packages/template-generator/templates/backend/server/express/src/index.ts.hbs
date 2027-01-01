@@ -1,8 +1,17 @@
+{{#if (includes observability "sentry")}}
+import "./instrument";
+{{/if}}
 import { env } from "{{packageScope}}/env/server";
+{{#if (includes observability "sentry")}}
+import * as Sentry from "{{sentryServerPackage}}";
+{{/if}}
 {{#if (eq api "trpc")}}
 import { createExpressMiddleware } from "@trpc/server/adapters/express";
 import { createContext } from "{{packageScope}}/api/context";
 import { appRouter } from "{{packageScope}}/api/routers/index";
+{{#if (includes observability "sentry")}}
+import { captureApiError } from "./lib/capture-api-error";
+{{/if}}
 {{/if}}
 {{#if (eq api "orpc")}}
 import { OpenAPIHandler } from "@orpc/openapi/node";
@@ -12,9 +21,12 @@ import { RPCHandler } from "@orpc/server/node";
 import { onError } from "@orpc/server";
 import { appRouter } from "{{packageScope}}/api/routers/index";
 import { createContext } from "{{packageScope}}/api/context";
+{{#if (includes observability "sentry")}}
+import { captureApiError } from "./lib/capture-api-error";
+{{/if}}
 {{/if}}
 import cors from "cors";
-import express from "express";
+import express{{#if (includes observability "sentry")}}, { type ErrorRequestHandler }{{/if}} from "express";
 {{#if (includes examples "ai")}}
 import { pipeUIMessageStreamToResponse, streamText, toUIMessageStream, type UIMessage, convertToModelMessages } from "ai";
 import { google } from "@ai-sdk/google";
@@ -128,6 +140,9 @@ app.use(
 	createExpressMiddleware({
 		router: appRouter,
 		createContext,
+{{#if (includes observability "sentry")}}
+		onError: ({ error }) => captureApiError(error),
+{{/if}}
 	})
 );
 {{/if}}
@@ -137,6 +152,9 @@ const rpcHandler = new RPCHandler(appRouter, {
 	interceptors: [
 		onError((error) => {
 			console.error(error);
+{{#if (includes observability "sentry")}}
+			captureApiError(error);
+{{/if}}
 		}),
 	],
 });
@@ -149,6 +167,9 @@ const apiHandler = new OpenAPIHandler(appRouter, {
 	interceptors: [
 		onError((error) => {
 			console.error(error);
+{{#if (includes observability "sentry")}}
+			captureApiError(error);
+{{/if}}
 		}),
 	],
 });
@@ -206,6 +227,15 @@ app.get("/", (_req, res) => {
 	res.status(200).send("OK");
 });
 
+{{#if (includes observability "sentry")}}
+// Reports unhandled errors, then leaves the response to Express. Expected 4xx are skipped.
+const captureServerError: ErrorRequestHandler = (error, _req, _res, next) => {
+	if ((error?.status ?? error?.statusCode ?? 500) >= 500) Sentry.captureException(error);
+	next(error);
+};
+app.use(captureServerError);
+
+{{/if}}
 app.listen(3000, () => {
 	console.log("Server is running on http://localhost:3000");
 });

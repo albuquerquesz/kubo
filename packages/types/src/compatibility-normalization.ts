@@ -14,6 +14,7 @@ import {
   CONVEX_BETTER_AUTH_SUPPORTED_FRONTENDS,
   isWebFrontend,
 } from "./frontend";
+import { getObservabilityCompatibilityIssue } from "./observability";
 import { getPaymentCompatibilityIssue } from "./payments";
 import type { Frontend, ProjectConfigDraft, Runtime } from "./types";
 
@@ -376,6 +377,22 @@ function normalizeCommunicationProviders(
   setField(config, adjustments, "communication", compatible, "communication");
 }
 
+function normalizeObservabilityProviders(
+  config: ProjectConfigDraft,
+  adjustments: CompatibilityAdjustment[],
+): void {
+  const compatible = config.observability.filter(
+    (provider) =>
+      getObservabilityCompatibilityIssue({
+        provider,
+        backend: config.backend,
+        frontends: config.frontend,
+        webDeploy: config.webDeploy,
+      }) === null,
+  );
+  setField(config, adjustments, "observability", compatible, "observability");
+}
+
 function normalizeAddons(config: ProjectConfigDraft, adjustments: CompatibilityAdjustment[]): void {
   const webFrontends = getWebFrontends(config.frontend);
   let addons = config.addons.filter((addon) => {
@@ -517,6 +534,7 @@ export function normalizeCompatibility(input: ProjectConfigDraft): Compatibility
     normalizeDeployments(config, adjustments);
     // After deployments: a Workers runtime may have just switched serverDeploy to cloudflare.
     normalizeCommunicationProviders(config, adjustments);
+    normalizeObservabilityProviders(config, adjustments);
     if (adjustments.length === count) break;
   }
 

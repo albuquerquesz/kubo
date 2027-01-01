@@ -1,0 +1,6 @@
+import * as Sentry from "{{sentryWebPackage}}";
+import { env } from "{{packageScope}}/env/web";
+
+import { sentryOptions } from "@/lib/sentry-options";
+
+Sentry.init({ ...sentryOptions, dsn: env.VITE_SENTRY_DSN });

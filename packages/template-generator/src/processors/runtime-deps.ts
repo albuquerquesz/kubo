@@ -1,8 +1,8 @@
 import type { ProjectConfig } from "@kubojs/types";
 
 import type { VirtualFileSystem } from "../core/virtual-fs";
-import { addPackageDependency } from "../utils/add-deps";
 import { appFile } from "../layout-paths";
+import { addPackageDependency } from "../utils/add-deps";
 
 type PackageJson = {
   scripts?: Record<string, string>;
@@ -21,10 +21,13 @@ export function processRuntimeDeps(vfs: VirtualFileSystem, config: ProjectConfig
   if (!pkgJson) return;
 
   pkgJson.scripts = pkgJson.scripts || {};
+  // Sentry has to load before the framework it instruments.
+  const preload = (flag: string, file: string) =>
+    config.observability.includes("sentry") ? `${flag} ${file} ` : "";
 
   if (runtime === "bun") {
-    pkgJson.scripts.dev = "bun run --hot src/index.ts";
-    pkgJson.scripts.start = "bun run dist/index.mjs";
+    pkgJson.scripts.dev = `bun run --hot ${preload("--preload", "./src/instrument.ts")}src/index.ts`;
+    pkgJson.scripts.start = `bun run ${preload("--preload", "./dist/instrument.mjs")}dist/index.mjs`;
 
     addPackageDependency({
       vfs,
@@ -32,8 +35,8 @@ export function processRuntimeDeps(vfs: VirtualFileSystem, config: ProjectConfig
       devDependencies: ["@types/bun"],
     });
   } else if (runtime === "node") {
-    pkgJson.scripts.dev = "tsx watch src/index.ts";
-    pkgJson.scripts.start = "node dist/index.mjs";
+    pkgJson.scripts.dev = `tsx watch ${preload("--import", "./src/instrument.ts")}src/index.ts`;
+    pkgJson.scripts.start = `node ${preload("--import", "./dist/instrument.mjs")}dist/index.mjs`;
 
     addPackageDependency({
       vfs,

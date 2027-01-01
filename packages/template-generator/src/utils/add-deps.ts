@@ -189,6 +189,20 @@ export const dependencyVersionMap = {
 
   "@himetrica/tracker-js": "^0.1.36",
 
+  "@sentry/astro": "^11.30.0",
+  "@sentry/bun": "^11.30.0",
+  "@sentry/cloudflare": "^11.30.0",
+  "@sentry/elysia": "^11.30.0",
+  "@sentry/nestjs": "^11.30.0",
+  "@sentry/nextjs": "^11.30.0",
+  "@sentry/node": "^11.30.0",
+  "@sentry/nuxt": "^11.30.0",
+  "@sentry/react": "^11.30.0",
+  "@sentry/react-router": "^11.30.0",
+  "@sentry/solid": "^11.30.0",
+  "@sentry/sveltekit": "^11.30.0",
+  "@sentry/tanstackstart-react": "^11.30.0",
+
   resend: "^6.19.0",
   millionsend: "^0.10.0",
   "@ararahq/sdk": "^1.9.0",

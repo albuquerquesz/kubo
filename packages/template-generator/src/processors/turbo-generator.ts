@@ -165,6 +165,11 @@ function getBuildEnv(config: ProjectConfig): string[] {
     buildEnv.add("ABACATEPAY_COMPLETION_URL");
   }
 
+  if (config.observability.includes("sentry")) {
+    // Only read once source map uploads are turned on.
+    buildEnv.add("SENTRY_AUTH_TOKEN");
+  }
+
   return [...buildEnv].sort();
 }
 

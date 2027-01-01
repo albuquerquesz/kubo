@@ -1,3 +1,7 @@
+{{#if (includes observability "sentry")}}
+import "./instrument";
+import { onCaughtError } from "./lib/on-caught-error";
+{{/if}}
 import { RouterProvider, createRouter } from "@tanstack/react-router";
 import ReactDOM from "react-dom/client";
 {{#if (and (eq auth "clerk") (ne backend "convex") (ne api "none"))}}
@@ -145,6 +149,6 @@ if (!rootElement) {
 }
 
 if (!rootElement.innerHTML) {
-  const root = ReactDOM.createRoot(rootElement);
+  const root = ReactDOM.createRoot(rootElement{{#if (includes observability "sentry")}}, { onCaughtError }{{/if}});
   root.render(<RouterProvider router={router} />);
 }

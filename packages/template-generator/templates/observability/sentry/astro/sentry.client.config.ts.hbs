@@ -1,0 +1,6 @@
+import * as Sentry from "@sentry/astro";
+import { PUBLIC_SENTRY_DSN } from "astro:env/client";
+
+import { sentryOptions } from "./src/lib/sentry-options";
+
+Sentry.init({ ...sentryOptions, dsn: PUBLIC_SENTRY_DSN });

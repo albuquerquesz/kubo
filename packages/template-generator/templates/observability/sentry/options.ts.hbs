@@ -1,0 +1,24 @@
+/** Release-health sessions, which the SDK would send even when nothing fails. */
+const SESSION_INTEGRATIONS = ["BrowserSession", "ProcessSession"];
+
+/**
+ * Shared by every `Sentry.init()` in this app: errors only (no tracing, replay or profiling)
+ * and no personal data. The SDK collects everything `dataCollection` does not turn off.
+ * https://docs.sentry.io/platforms/javascript/configuration/options/#dataCollection
+ */
+export const sentryOptions = {
+  dataCollection: {
+    userInfo: false,
+    cookies: false,
+    httpHeaders: false,
+    httpBodies: [],
+    urlQueryParams: false,
+    graphQL: { document: false, variables: false },
+    genAI: { inputs: false, outputs: false },
+    mcp: { inputs: false, outputs: false },
+    databaseQueryData: false,
+    stackFrameVariables: false,
+  },
+  integrations: <T extends { name: string }>(defaults: T[]) =>
+    defaults.filter(({ name }) => !SESSION_INTEGRATIONS.includes(name)),
+};
