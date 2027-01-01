@@ -80,6 +80,33 @@ describe("SQLite server bundle", () => {
   });
 });
 
+describe("Node dev script", () => {
+  const packageJson = async (config: Partial<ProjectConfig>) =>
+    JSON.parse(await generateFile({ runtime: "node", ...config }, "apps/server/package.json"));
+
+  // tsx drops the decorator metadata that NestJS reads for injection and validation.
+  it("runs NestJS through tsdown", async () => {
+    const { scripts, devDependencies } = await packageJson({
+      backend: "nestjs",
+      database: "postgres",
+      orm: "prisma",
+      api: "none",
+    });
+    expect(scripts.dev).toBe('tsdown --watch --on-success "node dist/index.mjs"');
+    expect(devDependencies).toHaveProperty("tsdown");
+    expect(devDependencies).not.toHaveProperty("tsx");
+  });
+
+  it.each(["hono", "express", "fastify", "elysia"] as const)(
+    "keeps tsx with %s",
+    async (backend) => {
+      const { scripts, devDependencies } = await packageJson({ backend });
+      expect(scripts.dev).toBe("tsx watch src/index.ts");
+      expect(devDependencies).toHaveProperty("tsx");
+    },
+  );
+});
+
 describe("generated code under noUnusedLocals and vue-tsc", () => {
   it("names the Elysia app only when something uses it", async () => {
     const entry = "apps/server/src/index.ts";
