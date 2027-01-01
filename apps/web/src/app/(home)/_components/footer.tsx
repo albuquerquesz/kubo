@@ -4,51 +4,54 @@ import Link from "next/link";
 
 import { CookiePreferencesButton } from "@/components/consent/cookie-consent-card";
 import { NewsletterForm } from "@/components/newsletter-form";
+import { defaultLocale, type Locale } from "@/i18n/config";
+import { getDictionary } from "@/i18n/get-dictionary";
 import { cn } from "@/lib/utils";
 
 import FinalCtaDotMatrix from "./final-cta-dot-matrix";
 
-const footerGroups = [
-  {
-    label: "Criar",
-    links: [
-      { label: "Builder", href: "/new" },
-      { label: "Docs", href: "/docs" },
-    ],
-  },
-  {
-    label: "Explorar",
-    links: [
-      { label: "Blog", href: "/blog" },
-      { label: "Pacote NPM", href: "https://www.npmjs.com/package/create-kubojs" },
-    ],
-  },
-  {
-    label: "Comunidade",
-    links: [
-      { label: "Discord", href: "https://discord.gg/ZYsbjpDaM5" },
-      {
-        label: "GitHub",
-        href: "https://github.com/albuquerquesz/kubo",
-      },
-    ],
-  },
-] as const;
+export default function Footer({ locale = defaultLocale }: { locale?: Locale }) {
+  const { footer } = getDictionary(locale);
+  const footerGroups = [
+    {
+      label: footer.create,
+      links: [
+        { label: footer.builder, href: "/new" },
+        { label: footer.docs, href: "/docs" },
+      ],
+    },
+    {
+      label: footer.explore,
+      links: [
+        { label: footer.blog, href: "/blog" },
+        { label: footer.npm, href: "https://www.npmjs.com/package/create-kubojs" },
+      ],
+    },
+    {
+      label: footer.community,
+      links: [
+        { label: footer.discord, href: "https://discord.gg/ZYsbjpDaM5" },
+        { label: footer.github, href: "https://github.com/albuquerquesz/kubo" },
+      ],
+    },
+  ];
 
-export default function Footer() {
   return (
     <footer>
-      <FinalCtaDotMatrix />
+      <FinalCtaDotMatrix locale={locale} />
 
-      <nav
-        aria-label="Navegação do rodapé"
-        className="grid border-rule sm:grid-cols-2 lg:grid-cols-4"
-      >
+      <nav aria-label={footer.navAria} className="grid border-rule sm:grid-cols-2 lg:grid-cols-4">
         <div className="border-rule p-6 sm:p-8 lg:px-4 lg:py-20">
           <p id="newsletter-title" className="ui-kicker text-primary">
-            Newsletter
+            {footer.newsletter}
           </p>
-          <NewsletterForm id="footer-newsletter-email" className="mt-8" />
+          <NewsletterForm
+            id="footer-newsletter-email"
+            className="mt-8"
+            label={footer.emailLabel}
+            placeholder={footer.emailPlaceholder}
+            submitLabel={footer.subscribe}
+          />
         </div>
 
         {footerGroups.map((group, index) => (
@@ -89,7 +92,7 @@ export default function Footer() {
         </p>
         <div className="ui-kicker flex min-h-16 items-center gap-6 border-rule px-5 text-muted-foreground sm:justify-end sm:border-l sm:px-8">
           <Link href="/docs/privacy" className="transition-colors hover:text-foreground">
-            Privacidade
+            {footer.privacy}
           </Link>
           <CookiePreferencesButton className="ui-kicker cursor-pointer transition-colors hover:text-foreground" />
         </div>

@@ -1,9 +1,11 @@
-import { RootProvider } from "fumadocs-ui/provider/next";
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import type { ReactNode } from "react";
 
 import Providers from "@/components/providers";
+import { defaultLocale } from "@/i18n/config";
+import { LocaleDocument } from "@/i18n/locale-document";
+import { siteMetadata } from "@/i18n/site-metadata";
 
 import "./global.css";
 import { cn } from "@/lib/utils";
@@ -42,34 +44,8 @@ const spaceGrotesk = localFont({
   variable: "--font-space-grotesk",
 });
 
-const ogImage = "https://kubojs.dev/assets/kubo-social.jpg";
-
 export const metadata: Metadata = {
-  title: "kubojs — crie projetos TypeScript type-safe",
-  description:
-    "CLI moderna para criar projetos TypeScript end-to-end com type safety, boas práticas e configurações personalizáveis",
-  keywords: [
-    "TypeScript",
-    "scaffolding de projetos",
-    "boilerplate",
-    "type safety",
-    "criar projetos",
-    "Drizzle",
-    "Prisma",
-    "hono",
-    "elysia",
-    "turborepo",
-    "trpc",
-    "orpc",
-    "turso",
-    "neon",
-    "Better-Auth",
-    "convex",
-    "monorepo",
-    "CLI",
-    "kubojs",
-  ],
-  authors: [{ name: "Equipe kubojs" }],
+  ...siteMetadata(defaultLocale),
   creator: "kubojs",
   publisher: "kubojs",
   formatDetection: {
@@ -77,31 +53,6 @@ export const metadata: Metadata = {
     telephone: false,
   },
   metadataBase: new URL("https://kubojs.dev"),
-  openGraph: {
-    title: "kubojs — crie projetos TypeScript type-safe",
-    description:
-      "CLI moderna para criar projetos TypeScript end-to-end com type safety, boas práticas e configurações personalizáveis",
-    url: "https://kubojs.dev",
-    siteName: "kubojs",
-    images: [
-      {
-        url: ogImage,
-        width: 1670,
-        height: 942,
-        type: "image/jpeg",
-        alt: "kubojs — CLI para projetos TypeScript type-safe",
-      },
-    ],
-    locale: "pt_BR",
-    type: "website",
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "kubojs — crie projetos TypeScript type-safe",
-    description:
-      "CLI moderna para criar projetos TypeScript end-to-end com type safety, boas práticas e configurações personalizáveis",
-    images: [ogImage],
-  },
   robots: {
     index: true,
     follow: true,
@@ -113,7 +64,6 @@ export const metadata: Metadata = {
       "max-snippet": -1,
     },
   },
-  category: "Tecnologia",
   icons: {
     icon: [
       { url: "/favicon/favicon-96x96.png", sizes: "96x96", type: "image/png" },
@@ -131,8 +81,7 @@ export const viewport: Viewport = {
 
 export default function Layout({ children }: { children: ReactNode }) {
   return (
-    <html
-      lang="pt-BR"
+    <LocaleDocument
       className={cn(
         archivo.variable,
         ibmPlexMono.variable,
@@ -141,40 +90,8 @@ export default function Layout({ children }: { children: ReactNode }) {
         spaceGrotesk.variable,
         "dark font-sans",
       )}
-      data-scroll-behavior="smooth"
-      suppressHydrationWarning
     >
-      <body>
-        <RootProvider
-          search={{
-            options: {
-              type: "static",
-            },
-          }}
-          i18n={{
-            locale: "pt-BR",
-            translations: {
-              search: "Buscar",
-              searchNoResult: "Nenhum resultado encontrado",
-              toc: "Nesta página",
-              tocNoHeadings: "Sem cabeçalhos",
-              lastUpdate: "Última atualização em",
-              chooseLanguage: "Escolher idioma",
-              nextPage: "Próxima página",
-              previousPage: "Página anterior",
-              editOnGithub: "Editar no GitHub",
-            },
-          }}
-          // Site is forced dark via <html className="dark">. Disabling next-themes
-          // avoids its client-side <script> injection, which React 19 warns about
-          // ("Encountered a script tag while rendering React component").
-          theme={{
-            enabled: false,
-          }}
-        >
-          <Providers>{children}</Providers>
-        </RootProvider>
-      </body>
-    </html>
+      <Providers>{children}</Providers>
+    </LocaleDocument>
   );
 }

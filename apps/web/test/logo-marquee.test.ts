@@ -113,8 +113,8 @@ describe("normalizeMarqueeOffset", () => {
 
 describe("shipped markup + assets", () => {
   test("home page mounts LogoMarquee after hero", () => {
-    const page = readFileSync(join(webRoot, "src/app/(home)/page.tsx"), "utf8");
-    expect(page).toContain('import LogoMarquee from "./_components/logo-marquee"');
+    const page = readFileSync(join(webRoot, "src/app/(home)/_components/home-page.tsx"), "utf8");
+    expect(page).toContain('import LogoMarquee from "./logo-marquee"');
     expect(page).toMatch(/<HeroSection \/>\s*<LogoMarquee \/>/);
   });
 

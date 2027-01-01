@@ -3,12 +3,16 @@
 import { ChevronRight } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 
+import { formatMessage } from "@/i18n/format-message";
+import { useDictionary } from "@/i18n/locale-document";
 import { onReducedMotionChange, prefersReducedMotion } from "@/lib/motion/reduced-motion";
 import {
   getStackFlowTerminalState,
   KUBO_CLI_BANNER,
   KUBO_TITLE_GRADIENT,
   PROJECT_TYPE_OPTIONS,
+  STACK_FLOW_TERMINAL_COMMAND,
+  STACK_FLOW_TERMINAL_PROJECT_NAME,
   WEB_OPTIONS,
   type TerminalOption,
 } from "@/lib/stack-flow-terminal";
@@ -90,10 +94,14 @@ function PromptBlock({
 }
 
 function AccessibleTranscript() {
+  const { stackFlow } = useDictionary();
+
   return (
     <p className="sr-only">
-      Demonstração animada do Create Path do Kubo. O comando bun create kubojs@latest seleciona o
-      projeto my-kubo-app com TanStack Router.
+      {formatMessage(stackFlow.terminalDescription, {
+        command: STACK_FLOW_TERMINAL_COMMAND,
+        project: STACK_FLOW_TERMINAL_PROJECT_NAME,
+      })}
     </p>
   );
 }

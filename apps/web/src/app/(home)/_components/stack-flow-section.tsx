@@ -4,10 +4,13 @@ import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 
 import { buttonVariants } from "@/components/ui/button";
+import { useDictionary } from "@/i18n/locale-document";
 
 import KuboCliTerminal from "./kubo-cli-terminal";
 
 export default function StackFlowSection() {
+  const { stackFlow } = useDictionary();
+
   return (
     <div className="mx-auto my-12 w-[1200px] max-w-full sm:my-16">
       <div className="mb-8 flex flex-wrap items-center justify-between gap-6 px-1 text-zinc-100">
@@ -16,11 +19,11 @@ export default function StackFlowSection() {
             id="stack-flow-title"
             className="text-balance text-4xl font-semibold tracking-[-0.04em] sm:text-5xl"
           >
-            Monte sua stack em minutos.
+            {stackFlow.title}
           </h2>
         </div>
         <Link href="/new" className={buttonVariants({ variant: "cta", size: "xl" })}>
-          Montar minha stack
+          {stackFlow.cta}
           <ArrowUpRight aria-hidden data-icon="inline-end" />
         </Link>
       </div>

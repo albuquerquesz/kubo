@@ -9,10 +9,15 @@ import {
 } from "lucide-react";
 import { Toaster as Sonner, type ToasterProps } from "sonner";
 
+import { useDictionary } from "@/i18n/locale-document";
+
 const Toaster = ({ ...props }: ToasterProps) => {
+  const { notifications } = useDictionary();
+
   return (
     <Sonner
       theme="dark"
+      containerAriaLabel={notifications.containerAriaLabel}
       className="toaster group"
       icons={{
         success: <CircleCheckIcon className="size-4" />,

@@ -12,6 +12,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useDictionary } from "@/i18n/locale-document";
 import { authClient } from "@/lib/auth-client";
 import { cn } from "@/lib/utils";
 
@@ -24,6 +25,7 @@ type HeaderAccountProps = {
 
 /** Signed out: "Entrar" + "Criar conta", both opening the auth modal. Signed in: account menu. */
 export function HeaderAccount({ className, ctaClassName }: HeaderAccountProps) {
+  const { header } = useDictionary();
   const { open } = useAuthModal();
   const { data: session, isPending } = authClient.useSession();
 
@@ -36,10 +38,10 @@ export function HeaderAccount({ className, ctaClassName }: HeaderAccountProps) {
     return (
       <>
         <button type="button" className={cn(className, "min-w-20")} onClick={() => open()}>
-          Entrar
+          {header.signIn}
         </button>
         <button type="button" className={ctaClassName} onClick={() => open()}>
-          Criar conta
+          {header.signUp}
         </button>
       </>
     );
@@ -47,7 +49,7 @@ export function HeaderAccount({ className, ctaClassName }: HeaderAccountProps) {
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className={className} aria-label="Abrir menu da conta">
+      <DropdownMenuTrigger className={className} aria-label={header.accountMenuAria}>
         <UserAvatar name={user.name} email={user.email} image={user.image} />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-56">
@@ -57,7 +59,7 @@ export function HeaderAccount({ className, ctaClassName }: HeaderAccountProps) {
         <DropdownMenuSeparator />
         <DropdownMenuItem onClick={() => void authClient.signOut()}>
           <LogOut />
-          Sair
+          {header.signOut}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

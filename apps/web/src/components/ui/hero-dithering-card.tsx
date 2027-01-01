@@ -8,6 +8,8 @@ import { KuboMarkMotion, type KuboMarkMotionHandle } from "@/components/brand/ku
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { useWebGLTelemetry } from "@/components/webgl-telemetry";
+import { formatMessage } from "@/i18n/format-message";
+import { useDictionary } from "@/i18n/locale-document";
 import { DEFAULT_PACKAGE_MANAGER, getCreateCommand } from "@/lib/create-commands";
 import { fireCtaConfetti } from "@/lib/motion/cta-confetti";
 import { onReducedMotionChange, prefersReducedMotion } from "@/lib/motion/reduced-motion";
@@ -21,7 +23,6 @@ import { cn } from "@/lib/utils";
 import "./hero-dithering-card.css";
 
 const PRIMARY_FALLBACK = "#c49314";
-const HERO_TITLE = "Construa sem começar do zero.";
 const GITHUB_REPOSITORY_URL = "https://github.com/albuquerquesz/kubo";
 
 void import("@paper-design/shaders-react");
@@ -129,6 +130,7 @@ export type CTASectionProps = {
 };
 
 export function CTASection({ className }: CTASectionProps) {
+  const { hero, copyCommand: copyText } = useDictionary();
   const [isHovered, setIsHovered] = useState(false);
   const [copied, setCopied] = useState(false);
   const [shaderReady, setShaderReady] = useState(false);
@@ -182,7 +184,7 @@ export function CTASection({ className }: CTASectionProps) {
         killIntro?.();
       };
     },
-    { scope: contentRef, dependencies: [HERO_TITLE] },
+    { scope: contentRef, dependencies: [hero.titleLine1] },
   );
 
   useEffect(() => {
@@ -228,7 +230,7 @@ export function CTASection({ className }: CTASectionProps) {
   return (
     <section
       id="top"
-      aria-label="Seção principal"
+      aria-label={hero.sectionAria}
       className={cn(
         "relative -mt-[var(--site-header-height)] flex h-svh min-h-svh w-full flex-col items-center justify-center overflow-hidden bg-background",
         className,
@@ -261,7 +263,7 @@ export function CTASection({ className }: CTASectionProps) {
         <div ref={badgeRef} className="mb-2 flex items-center justify-center">
           <Badge className="bg-yellow-400/15 text-accent">
             <Sparkles aria-hidden className="text-accent" />
-            <span className="leading-none">Stack Builder TypeScript</span>
+            <span className="leading-none">{hero.badge}</span>
           </Badge>
         </div>
 
@@ -272,17 +274,16 @@ export function CTASection({ className }: CTASectionProps) {
             "md:text-7xl lg:text-8xl",
           )}
         >
-          Construa sem
+          {hero.titleLine1}
           <br />
-          <span className="text-foreground/80">começar do zero.</span>
+          <span className="text-foreground/80">{hero.titleLine2}</span>
         </h1>
 
         <p
           ref={bodyRef}
           className="mb-10 max-w-2xl text-lg leading-relaxed text-foreground/80 md:text-xl"
         >
-          Escolha as ferramentas certas para sua ideia e comece a construir sem partir do zero.
-          Limpo, preciso e do seu jeito.
+          {hero.body}
         </p>
 
         <div ref={ctaRef} className="flex max-w-full flex-wrap items-center justify-center gap-3">
@@ -291,11 +292,11 @@ export function CTASection({ className }: CTASectionProps) {
             type="button"
             onClick={copyCommand}
             className={cn(buttonVariants({ variant: "cta", size: "xl" }), "relative")}
-            aria-label={copied ? "Comando copiado" : `Copiar comando: ${command}`}
-            title={copied ? "Copiado" : "Clique para copiar"}
+            aria-label={copied ? copyText.copied : formatMessage(copyText.aria, { command })}
+            title={copied ? copyText.copiedTitle : copyText.title}
           >
             <span className="sr-only" aria-live="polite">
-              {copied ? "Comando copiado" : "Copiar comando"}
+              {copied ? copyText.copied : copyText.label}
             </span>
             <code className="max-w-[min(100%,28rem)] truncate font-mono text-sm tracking-[0.04em] sm:text-base">
               {command}
@@ -311,8 +312,8 @@ export function CTASection({ className }: CTASectionProps) {
               "hover:scale-105 hover:bg-background/70 hover:ring-4 hover:ring-foreground/10 active:scale-95",
               "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
             )}
-            aria-label="Abrir o repositório Kubo no GitHub para dar uma estrela"
-            title="Dar uma estrela no GitHub"
+            aria-label={hero.starAria}
+            title={hero.starTitle}
           >
             <Star aria-hidden className="size-6" strokeWidth={1.8} />
           </a>

@@ -1,24 +1,28 @@
 import Image from "next/image";
 
+import type { Dictionary } from "@/i18n/dictionaries/en-US";
+import { useDictionary } from "@/i18n/locale-document";
 import { cn } from "@/lib/utils";
 
+type ShowcaseText = keyof Dictionary["auth"]["showcase"];
+
 type ShowcaseTile =
-  | { kind: "image"; src: string; alt: string; caption: string }
+  | { kind: "image"; src: string; altKey: ShowcaseText; captionKey: ShowcaseText }
   | { kind: "stack"; caption: string; icons: readonly string[] };
 
 const leftColumn: readonly ShowcaseTile[] = [
   {
     kind: "image",
     src: "/assets/kubo-templates.png",
-    alt: "Templates de stack do Kubo",
-    caption: "Templates",
+    altKey: "templatesAlt",
+    captionKey: "templates",
   },
   { kind: "stack", caption: "Next + Convex", icons: ["nextjs", "convex", "better-auth"] },
   {
     kind: "image",
     src: "/assets/kubo-bg-3.png",
-    alt: "Código gerado pelo Kubo",
-    caption: "Código gerado",
+    altKey: "generatedCodeAlt",
+    captionKey: "generatedCode",
   },
   { kind: "stack", caption: "Hono + Drizzle", icons: ["hono", "drizzle", "postgres"] },
 ];
@@ -27,15 +31,15 @@ const rightColumn: readonly ShowcaseTile[] = [
   {
     kind: "image",
     src: "/assets/kubo-bg-4.png",
-    alt: "Stack Builder do Kubo",
-    caption: "Stack Builder",
+    altKey: "stackBuilderAlt",
+    captionKey: "stackBuilder",
   },
   { kind: "stack", caption: "TanStack + Prisma", icons: ["tanstack", "prisma", "neon"] },
   {
     kind: "image",
     src: "/assets/kubo-bg.png",
-    alt: "Integrações disponíveis no Kubo",
-    caption: "Integrações",
+    altKey: "integrationsAlt",
+    captionKey: "integrations",
   },
   { kind: "stack", caption: "Turborepo + Bun", icons: ["turborepo", "bun", "biome"] },
 ];
@@ -52,6 +56,8 @@ const brazilianIntegrations = [
 ] as const;
 
 export function AuthModalShowcase({ className }: { className?: string }) {
+  const { showcase } = useDictionary().auth;
+
   return (
     <div
       aria-hidden="true"
@@ -66,7 +72,7 @@ export function AuthModalShowcase({ className }: { className?: string }) {
 
         <div className="border-rule border-t px-6 pt-5 pb-8">
           <p className="font-mono text-[0.6875rem] text-muted-foreground uppercase tracking-[0.12em]">
-            Integrações brasileiras
+            {showcase.brazilianIntegrations}
           </p>
           <div className="auth-showcase-marquee mt-9 overflow-hidden">
             <div className="auth-showcase-marquee__track flex w-max items-center">
@@ -99,7 +105,7 @@ function ShowcaseColumn({
     <div className="min-h-0 overflow-hidden">
       <div className="auth-showcase__track flex flex-col gap-3" data-direction={direction}>
         {[...tiles, ...tiles].map((tile, index) => (
-          <ShowcaseTileCard key={`${tile.caption}-${index}`} tile={tile} />
+          <ShowcaseTileCard key={index} tile={tile} />
         ))}
       </div>
     </div>
@@ -107,13 +113,15 @@ function ShowcaseColumn({
 }
 
 function ShowcaseTileCard({ tile }: { tile: ShowcaseTile }) {
+  const { showcase } = useDictionary().auth;
+
   return (
     <figure className="flex flex-col gap-2">
       {tile.kind === "image" ? (
         <div className="relative aspect-[16/10] overflow-hidden border border-rule bg-card">
           <Image
             src={tile.src}
-            alt={tile.alt}
+            alt={showcase[tile.altKey]}
             fill
             sizes="(min-width: 768px) 260px, 0px"
             className="object-cover"
@@ -132,7 +140,7 @@ function ShowcaseTileCard({ tile }: { tile: ShowcaseTile }) {
         </div>
       )}
       <figcaption className="font-mono text-[0.6875rem] text-muted-foreground tracking-[0.04em]">
-        {tile.caption}
+        {tile.kind === "image" ? showcase[tile.captionKey] : tile.caption}
       </figcaption>
     </figure>
   );

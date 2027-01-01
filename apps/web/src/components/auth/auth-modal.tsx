@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
+import { useDictionary } from "@/i18n/locale-document";
 import { authClient } from "@/lib/auth-client";
 import {
   emailSignInReducer,
@@ -40,6 +41,7 @@ export function AuthModal({ open, onOpenChange, reason, callbackURL }: AuthModal
 }
 
 function AuthModalForm({ reason, callbackURL }: Pick<AuthModalProps, "reason" | "callbackURL">) {
+  const { auth } = useDictionary();
   const [state, dispatch] = useReducer(emailSignInReducer, initialEmailSignInState);
   const [email, setEmail] = useState("");
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
@@ -54,7 +56,7 @@ function AuthModalForm({ reason, callbackURL }: Pick<AuthModalProps, "reason" | 
     });
     if (error) {
       dispatch({ type: "failed" });
-      toast.error(error.message ?? "Não foi possível enviar o link. Tente novamente.");
+      toast.error(error.message ?? auth.linkError);
       return;
     }
     dispatch({ type: "sent" });
@@ -64,7 +66,7 @@ function AuthModalForm({ reason, callbackURL }: Pick<AuthModalProps, "reason" | 
     event.preventDefault();
     const parsed = emailSchema.safeParse(email.trim());
     if (!parsed.success) {
-      toast.error("Digite um email válido.");
+      toast.error(auth.invalidEmail);
       return;
     }
     void sendMagicLink(parsed.data);
@@ -78,7 +80,7 @@ function AuthModalForm({ reason, callbackURL }: Pick<AuthModalProps, "reason" | 
     });
     if (error) {
       setIsGoogleLoading(false);
-      toast.error(error.message ?? "Não foi possível entrar com Google.");
+      toast.error(error.message ?? auth.googleError);
     }
   };
 
@@ -92,11 +94,12 @@ function AuthModalForm({ reason, callbackURL }: Pick<AuthModalProps, "reason" | 
         {state.status === "sent" ? (
           <>
             <DialogTitle className="mt-8 font-semibold text-2xl text-foreground tracking-[-0.03em]">
-              Verifique seu email
+              {auth.sentTitle}
             </DialogTitle>
             <DialogDescription className="mt-3 text-muted-foreground text-sm leading-relaxed">
-              Enviamos um link de acesso para <span className="text-foreground">{state.email}</span>
-              . Ele expira em 5 minutos.
+              {auth.sentBefore}
+              <span className="text-foreground">{state.email}</span>
+              {auth.sentAfter}
             </DialogDescription>
             <div className="mt-8 flex size-12 items-center justify-center border border-rule bg-muted text-primary">
               <MailCheck className="size-5" />
@@ -108,20 +111,20 @@ function AuthModalForm({ reason, callbackURL }: Pick<AuthModalProps, "reason" | 
                 className="w-full"
                 onClick={() => void sendMagicLink(state.email)}
               >
-                Reenviar link
+                {auth.resend}
               </Button>
               <Button variant="ghost" size="lg" onClick={() => dispatch({ type: "reset" })}>
-                Usar outro email
+                {auth.useAnotherEmail}
               </Button>
             </div>
           </>
         ) : (
           <>
             <DialogTitle className="mt-8 font-semibold text-2xl text-foreground tracking-[-0.03em] sm:text-[1.75rem]">
-              Crie sua conta grátis
+              {auth.title}
             </DialogTitle>
             <DialogDescription className="mt-3 text-muted-foreground text-sm leading-relaxed">
-              {reason ?? "Salve seus stacks, acompanhe projetos e volte de onde parou."}
+              {reason ?? auth.description}
             </DialogDescription>
 
             <form
@@ -130,7 +133,7 @@ function AuthModalForm({ reason, callbackURL }: Pick<AuthModalProps, "reason" | 
               noValidate
             >
               <label htmlFor="auth-modal-email" className="sr-only">
-                Email
+                {auth.emailLabel}
               </label>
               <Input
                 id="auth-modal-email"
@@ -138,7 +141,7 @@ function AuthModalForm({ reason, callbackURL }: Pick<AuthModalProps, "reason" | 
                 inputMode="email"
                 autoComplete="email"
                 autoFocus
-                placeholder="seu@email.com"
+                placeholder={auth.emailPlaceholder}
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
                 aria-invalid={state.status === "error" || undefined}
@@ -153,14 +156,14 @@ function AuthModalForm({ reason, callbackURL }: Pick<AuthModalProps, "reason" | 
                 disabled={isSending}
               >
                 {isSending ? <Spinner /> : null}
-                Continuar com email
+                {auth.continueWithEmail}
                 {isSending ? null : <ArrowRight data-icon="inline-end" />}
               </Button>
             </form>
 
             <div className="my-6 flex w-full items-center gap-3 font-mono text-[0.6875rem] text-muted-foreground uppercase tracking-[0.12em]">
               <span className="h-px flex-1 bg-rule" />
-              ou
+              {auth.or}
               <span className="h-px flex-1 bg-rule" />
             </div>
 
@@ -172,11 +175,11 @@ function AuthModalForm({ reason, callbackURL }: Pick<AuthModalProps, "reason" | 
               disabled={isGoogleLoading}
             >
               {isGoogleLoading ? <Spinner /> : <FcGoogle className="size-4.5" />}
-              Continuar com Google
+              {auth.continueWithGoogle}
             </Button>
 
             <p className="mt-8 max-w-xs text-muted-foreground text-xs leading-relaxed">
-              Navegar no Kubo continua livre. A conta só é usada para salvar o que é seu.
+              {auth.note}
             </p>
           </>
         )}
