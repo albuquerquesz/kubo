@@ -17,7 +17,7 @@ export function GET() {
     "- Repositório: https://github.com/albuquerquesz/kubo",
     "- Pacote: https://www.npmjs.com/package/create-kubojs",
     "- Comandos: `npm create kubojs@latest`, `pnpm create kubojs@latest`, `bun create kubojs@latest`.",
-    "- `npm create kubojs@latest --yes` pula os prompts e usa a configuração padrão do código: TanStack Router, Hono, runtime Bun, SQLite, Drizzle, tRPC, Better Auth, Turborepo e AraraHQ. O nome padrão da pasta é my-kubo-app. Git e instalação de dependências ficam ligados. O gerenciador de pacotes é o que chamou o comando.",
+    "- `npm create kubojs@latest -- --yes` pula os prompts e usa a configuração padrão do código: TanStack Router, Hono, runtime Bun, SQLite, Drizzle, tRPC, Better Auth, Turborepo e AraraHQ. O nome padrão da pasta é my-kubo-app. Git e instalação de dependências ficam ligados. O gerenciador de pacotes é o que chamou o comando.",
     "- Sem `--yes`, a CLI pergunta cada peça e valida se a combinação existe.",
     "- Montar a stack na web: https://kubojs.dev/new",
     "- Abrir o mesmo builder no terminal: `npm create kubojs@latest builder`",

@@ -28,7 +28,7 @@ bun create kubojs@latest
 Para não responder prompt:
 
 ```bash
-npm create kubojs@latest --yes
+npm create kubojs@latest -- --yes
 ```
 
 Na web, a mesma escolha fica em [kubojs.dev/new](https://kubojs.dev/new). O terminal também abre esse builder com `npm create kubojs@latest builder`.
