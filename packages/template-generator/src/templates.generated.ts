@@ -1386,7 +1386,7 @@ export abstract class AuthService {
   static privateData(ctx: Context): AuthModel.PrivateData {
     return {
       message: "This is private",
-      user: ctx.session?.user,
+      user: {{#if (eq auth "clerk")}}ctx.auth?.userId{{else}}ctx.session?.user{{/if}},
     };
   }
 }
@@ -2429,7 +2429,7 @@ export abstract class AuthService {
   static privateData(ctx: Context): AuthModel.PrivateData {
     return {
       message: "This is private",
-      user: ctx.session?.user,
+      user: {{#if (eq auth "clerk")}}ctx.auth?.userId{{else}}ctx.session?.user{{/if}},
     };
   }
 }

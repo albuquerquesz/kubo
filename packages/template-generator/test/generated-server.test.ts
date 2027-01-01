@@ -107,6 +107,19 @@ describe("Node dev script", () => {
   );
 });
 
+describe("private data service", () => {
+  // The Clerk context always has a null session, so session.user does not type-check.
+  it.each(["trpc", "orpc"] as const)(
+    "reads the user of each auth provider with %s",
+    async (api) => {
+      const path = "apps/api/src/modules/auth/service.ts";
+
+      expect(await generateFile({ api, auth: "clerk" }, path)).toContain("user: ctx.auth?.userId,");
+      expect(await generateFile({ api }, path)).toContain("user: ctx.session?.user,");
+    },
+  );
+});
+
 describe("generated code under noUnusedLocals and vue-tsc", () => {
   it("names the Elysia app only when something uses it", async () => {
     const entry = "apps/server/src/index.ts";
