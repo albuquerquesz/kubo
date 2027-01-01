@@ -146,6 +146,27 @@ describe("Next.js fullstack image", () => {
   });
 });
 
+describe("Stripe", () => {
+  const stripe: Partial<ProjectConfig> = { payments: ["stripe"] };
+
+  // The SDK types accept only the API version of the installed release.
+  it("pins the API version of the minimum SDK release", async () => {
+    const { dependencies } = JSON.parse(
+      await generateFile(stripe, "packages/payments/package.json"),
+    );
+    const client = await generateFile(stripe, "packages/payments/src/lib/stripe.ts");
+
+    expect(dependencies.stripe).toBe("^22.6.2");
+    expect(client).toContain('apiVersion: "2026-08-26.dahlia"');
+    expect(client).toContain("Promise<StripeWebhookResult>");
+  });
+
+  it("links the payments package to a web app with a separate server", async () => {
+    const web = JSON.parse(await generateFile(stripe, "apps/web/package.json"));
+    expect(web.dependencies).toHaveProperty("@generated/payments");
+  });
+});
+
 describe("generated code under noUnusedLocals and vue-tsc", () => {
   it("names the Elysia app only when something uses it", async () => {
     const entry = "apps/server/src/index.ts";
