@@ -24,7 +24,7 @@ export const dependencyVersionMap = {
   "@clerk/react": "^6.11.3",
   "@clerk/react-router": "^3.5.4",
   "@clerk/tanstack-react-start": "^1.4.12",
-  "@clerk/expo": "^3.6.5",
+  "@clerk/expo": "^4.13.0",
 
   "drizzle-orm": "^0.45.2",
   "drizzle-kit": "^0.31.10",

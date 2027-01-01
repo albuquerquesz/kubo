@@ -32,6 +32,10 @@ import { env } from "{{packageScope}}/env/native";
   {{/unless}}
 {{/if}}
 
+import FontAwesome from "@expo/vector-icons/FontAwesome";
+import Ionicons from "@expo/vector-icons/Ionicons";
+import MaterialIcons from "@expo/vector-icons/MaterialIcons";
+import { useFonts } from "expo-font";
 import { Stack } from "expo-router";
 import { DarkTheme, DefaultTheme, ThemeProvider } from "expo-router/react-navigation";
 import { StatusBar } from "expo-status-bar";
@@ -88,6 +92,8 @@ function ClerkApiAuthBridge() {
 {{/if}}
 
 export default function RootLayout() {
+  // Registers the icon fonts during static rendering, so the server HTML matches on hydration.
+  useFonts({ ...FontAwesome.font, ...Ionicons.font, ...MaterialIcons.font });
   const { isDarkColorScheme } = useColorScheme();
 
   return (
@@ -99,7 +105,7 @@ export default function RootLayout() {
               <ThemeProvider value={isDarkColorScheme ? DARK_THEME : LIGHT_THEME}>
                 <StatusBar style={isDarkColorScheme ? "light" : "dark"} />
                 <GestureHandlerRootView style={styles.container}>
-                  <Stack>
+                  <Stack screenOptions=\{{ headerTransparent: false }}>
                     <Stack.Screen name="(drawer)" options=\{{ headerShown: false }} />
                     <Stack.Screen name="(auth)" options=\{{ headerShown: false }} />
                     <Stack.Screen name="modal" options=\{{ title: "Modal", presentation: "modal" }} />
@@ -113,7 +119,7 @@ export default function RootLayout() {
             <ThemeProvider value={isDarkColorScheme ? DARK_THEME : LIGHT_THEME}>
               <StatusBar style={isDarkColorScheme ? "light" : "dark"} />
               <GestureHandlerRootView style={styles.container}>
-                <Stack>
+                <Stack screenOptions=\{{ headerTransparent: false }}>
                   <Stack.Screen name="(drawer)" options=\{{ headerShown: false }} />
                   <Stack.Screen name="modal" options=\{{ title: "Modal", presentation: "modal" }} />
                 </Stack>
@@ -125,7 +131,7 @@ export default function RootLayout() {
             <ThemeProvider value={isDarkColorScheme ? DARK_THEME : LIGHT_THEME}>
               <StatusBar style={isDarkColorScheme ? "light" : "dark"} />
               <GestureHandlerRootView style={styles.container}>
-                <Stack>
+                <Stack screenOptions=\{{ headerTransparent: false }}>
                   <Stack.Screen name="(drawer)" options=\{{ headerShown: false }} />
                   <Stack.Screen name="modal" options=\{{ title: "Modal", presentation: "modal" }} />
                 </Stack>
@@ -142,7 +148,7 @@ export default function RootLayout() {
                 <ThemeProvider value={isDarkColorScheme ? DARK_THEME : LIGHT_THEME}>
                   <StatusBar style={isDarkColorScheme ? "light" : "dark"} />
                   <GestureHandlerRootView style={styles.container}>
-                    <Stack>
+                    <Stack screenOptions=\{{ headerTransparent: false }}>
                       <Stack.Screen name="(drawer)" options=\{{ headerShown: false }} />
                       <Stack.Screen name="(auth)" options=\{{ headerShown: false }} />
                       <Stack.Screen name="modal" options=\{{ title: "Modal", presentation: "modal" }} />
@@ -154,7 +160,7 @@ export default function RootLayout() {
               <ThemeProvider value={isDarkColorScheme ? DARK_THEME : LIGHT_THEME}>
                 <StatusBar style={isDarkColorScheme ? "light" : "dark"} />
                 <GestureHandlerRootView style={styles.container}>
-                  <Stack>
+                  <Stack screenOptions=\{{ headerTransparent: false }}>
                     <Stack.Screen name="(drawer)" options=\{{ headerShown: false }} />
                     <Stack.Screen name="(auth)" options=\{{ headerShown: false }} />
                     <Stack.Screen name="modal" options=\{{ title: "Modal", presentation: "modal" }} />
@@ -169,7 +175,7 @@ export default function RootLayout() {
               <ThemeProvider value={isDarkColorScheme ? DARK_THEME : LIGHT_THEME}>
                 <StatusBar style={isDarkColorScheme ? "light" : "dark"} />
                 <GestureHandlerRootView style={styles.container}>
-                  <Stack>
+                  <Stack screenOptions=\{{ headerTransparent: false }}>
                     <Stack.Screen name="(drawer)" options=\{{ headerShown: false }} />
                     <Stack.Screen name="modal" options=\{{ title: "Modal", presentation: "modal" }} />
                   </Stack>
@@ -180,7 +186,7 @@ export default function RootLayout() {
             <ThemeProvider value={isDarkColorScheme ? DARK_THEME : LIGHT_THEME}>
               <StatusBar style={isDarkColorScheme ? "light" : "dark"} />
               <GestureHandlerRootView style={styles.container}>
-                <Stack>
+                <Stack screenOptions=\{{ headerTransparent: false }}>
                   <Stack.Screen name="(drawer)" options=\{{ headerShown: false }} />
                   <Stack.Screen name="modal" options=\{{ title: "Modal", presentation: "modal" }} />
                 </Stack>

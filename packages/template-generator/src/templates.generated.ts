@@ -3710,7 +3710,7 @@ const styles = StyleSheet.create((theme) => ({
   ["auth/better-auth/convex/native/uniwind/components/sign-in.tsx.hbs", `import { authClient } from "@/lib/auth-client";
 import { useForm } from "@tanstack/react-form";
 import { useRef } from "react";
-import { Text, TextInput, View } from "react-native";
+import { Text, type TextInputInstance, View } from "react-native";
 import { Button, FieldError, Input, Label, Spinner, Surface, TextField, useToast } from "heroui-native";
 import z from "zod";
 
@@ -3754,7 +3754,7 @@ function getErrorMessage(error: unknown): string | null {
 }
 
 export function SignIn() {
-  const passwordInputRef = useRef<TextInput>(null);
+  const passwordInputRef = useRef<TextInputInstance>(null);
   const { toast } = useToast();
 
   const form = useForm({
@@ -3868,7 +3868,7 @@ export function SignIn() {
   ["auth/better-auth/convex/native/uniwind/components/sign-up.tsx.hbs", `import { authClient } from "@/lib/auth-client";
 import { useForm } from "@tanstack/react-form";
 import { useRef } from "react";
-import { Text, TextInput, View } from "react-native";
+import { Text, type TextInputInstance, View } from "react-native";
 import { Button, FieldError, Input, Label, Spinner, Surface, TextField, useToast } from "heroui-native";
 import z from "zod";
 
@@ -3917,8 +3917,8 @@ function getErrorMessage(error: unknown): string | null {
 }
 
 export function SignUp() {
-  const emailInputRef = useRef<TextInput>(null);
-  const passwordInputRef = useRef<TextInput>(null);
+  const emailInputRef = useRef<TextInputInstance>(null);
+  const passwordInputRef = useRef<TextInputInstance>(null);
   const { toast } = useToast();
 
   const form = useForm({
@@ -7376,7 +7376,7 @@ import { queryClient } from "@/utils/orpc";
 {{/if}}
 import { useForm } from "@tanstack/react-form";
 import { useRef } from "react";
-import { Text, TextInput, View } from "react-native";
+import { Text, type TextInputInstance, View } from "react-native";
 import { Button, FieldError, Input, Label, Spinner, Surface, TextField, useToast } from "heroui-native";
 import z from "zod";
 
@@ -7420,7 +7420,7 @@ function getErrorMessage(error: unknown): string | null {
 }
 
 function SignIn() {
-  const passwordInputRef = useRef<TextInput>(null);
+  const passwordInputRef = useRef<TextInputInstance>(null);
   const { toast } = useToast();
 
   const form = useForm({
@@ -7548,7 +7548,7 @@ import { queryClient } from "@/utils/orpc";
 {{/if}}
 import { useForm } from "@tanstack/react-form";
 import { useRef } from "react";
-import { Text, TextInput, View } from "react-native";
+import { Text, type TextInputInstance, View } from "react-native";
 import { Button, FieldError, Input, Label, Spinner, Surface, TextField, useToast } from "heroui-native";
 import z from "zod";
 
@@ -7597,8 +7597,8 @@ function getErrorMessage(error: unknown): string | null {
 }
 
 export function SignUp() {
-  const emailInputRef = useRef<TextInput>(null);
-  const passwordInputRef = useRef<TextInput>(null);
+  const emailInputRef = useRef<TextInputInstance>(null);
+  const passwordInputRef = useRef<TextInputInstance>(null);
   const { toast } = useToast();
 
   const form = useForm({
@@ -12263,7 +12263,7 @@ export default function AuthRoutesLayout() {
     return <Redirect href={"/"} />;
   }
 
-  return <Stack />;
+  return <Stack screenOptions=\\{{ headerTransparent: false }} />;
 }
 `],
   ["auth/clerk/convex/native/base/app/(auth)/sign-in.tsx.hbs", `import { useSignIn } from "@clerk/expo";
@@ -12954,7 +12954,7 @@ export default function AuthRoutesLayout() {
     return <Redirect href={"/"} />;
   }
 
-  return <Stack />;
+  return <Stack screenOptions=\\{{ headerTransparent: false }} />;
 }
 `],
   ["auth/clerk/native/base/app/(auth)/sign-in.tsx.hbs", `import { useSignIn } from "@clerk/expo";
@@ -17103,6 +17103,7 @@ import {
   TextInput,
   TouchableOpacity,
   ScrollView,
+  type ScrollViewInstance,
   KeyboardAvoidingView,
   Platform,
   StyleSheet,
@@ -17154,7 +17155,7 @@ export default function AIScreen() {
   const [input, setInput] = useState("");
   const [threadId, setThreadId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
-  const scrollViewRef = useRef<ScrollView>(null);
+  const scrollViewRef = useRef<ScrollViewInstance>(null);
 
   const createThread = useMutation(api.chat.createNewThread);
   const sendMessage = useMutation(api.chat.sendMessage);
@@ -17611,6 +17612,7 @@ import {
   TextInput,
   TouchableOpacity,
   ScrollView,
+  type ScrollViewInstance,
   KeyboardAvoidingView,
   Platform,
   StyleSheet,
@@ -17659,7 +17661,7 @@ export default function AIScreen() {
     }),
     onError: (error) => console.error(error, "AI Chat Error"),
   });
-  const scrollViewRef = useRef<ScrollView>(null);
+  const scrollViewRef = useRef<ScrollViewInstance>(null);
   const isBusy = status === "submitted" || status === "streaming";
   const hasMessages = messages.length > 0;
   const canSend = Boolean(input.trim()) && !isBusy;
@@ -18195,6 +18197,7 @@ import {
   TextInput,
   TouchableOpacity,
   ScrollView,
+  type ScrollViewInstance,
   KeyboardAvoidingView,
   Platform,
   ActivityIndicator,
@@ -18243,7 +18246,7 @@ export default function AIScreen() {
   const [input, setInput] = useState("");
   const [threadId, setThreadId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
-  const scrollViewRef = useRef<ScrollView>(null);
+  const scrollViewRef = useRef<ScrollViewInstance>(null);
 
   const createThread = useMutation(api.chat.createNewThread);
   const sendMessage = useMutation(api.chat.sendMessage);
@@ -18708,6 +18711,7 @@ import {
   TextInput,
   TouchableOpacity,
   ScrollView,
+  type ScrollViewInstance,
   KeyboardAvoidingView,
   Platform,
   ActivityIndicator,
@@ -18755,7 +18759,7 @@ export default function AIScreen() {
     onError: (error) => console.error(error, "AI Chat Error"),
   });
 
-  const scrollViewRef = useRef<ScrollView>(null);
+  const scrollViewRef = useRef<ScrollViewInstance>(null);
   const isBusy = status === "submitted" || status === "streaming";
   const hasMessages = messages.length > 0;
   const canSend = Boolean(input.trim()) && !isBusy;
@@ -19282,6 +19286,7 @@ import {
   View,
   Text,
   ScrollView,
+  type ScrollViewInstance,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -19326,7 +19331,7 @@ export default function AIScreen() {
   const [input, setInput] = useState("");
   const [threadId, setThreadId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
-  const scrollViewRef = useRef<ScrollView>(null);
+  const scrollViewRef = useRef<ScrollViewInstance>(null);
   const mutedColor = useThemeColor("muted");
   const foregroundColor = useThemeColor("foreground");
 
@@ -19551,6 +19556,7 @@ import {
   View,
   Text,
   ScrollView,
+  type ScrollViewInstance,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -19596,7 +19602,7 @@ export default function AIScreen() {
     }),
     onError: (error) => console.error(error, "AI Chat Error"),
   });
-  const scrollViewRef = useRef<ScrollView>(null);
+  const scrollViewRef = useRef<ScrollViewInstance>(null);
   const foregroundColor = useThemeColor("foreground");
   const mutedColor = useThemeColor("muted");
   const isBusy = status === "submitted" || status === "streaming";
@@ -26055,6 +26061,10 @@ import { env } from "{{packageScope}}/env/native";
   {{/unless}}
 {{/if}}
 
+import FontAwesome from "@expo/vector-icons/FontAwesome";
+import Ionicons from "@expo/vector-icons/Ionicons";
+import MaterialIcons from "@expo/vector-icons/MaterialIcons";
+import { useFonts } from "expo-font";
 import { Stack } from "expo-router";
 import { DarkTheme, DefaultTheme, ThemeProvider } from "expo-router/react-navigation";
 import { StatusBar } from "expo-status-bar";
@@ -26111,6 +26121,8 @@ function ClerkApiAuthBridge() {
 {{/if}}
 
 export default function RootLayout() {
+  // Registers the icon fonts during static rendering, so the server HTML matches on hydration.
+  useFonts({ ...FontAwesome.font, ...Ionicons.font, ...MaterialIcons.font });
   const { isDarkColorScheme } = useColorScheme();
 
   return (
@@ -26122,7 +26134,7 @@ export default function RootLayout() {
               <ThemeProvider value={isDarkColorScheme ? DARK_THEME : LIGHT_THEME}>
                 <StatusBar style={isDarkColorScheme ? "light" : "dark"} />
                 <GestureHandlerRootView style={styles.container}>
-                  <Stack>
+                  <Stack screenOptions=\\{{ headerTransparent: false }}>
                     <Stack.Screen name="(drawer)" options=\\{{ headerShown: false }} />
                     <Stack.Screen name="(auth)" options=\\{{ headerShown: false }} />
                     <Stack.Screen name="modal" options=\\{{ title: "Modal", presentation: "modal" }} />
@@ -26136,7 +26148,7 @@ export default function RootLayout() {
             <ThemeProvider value={isDarkColorScheme ? DARK_THEME : LIGHT_THEME}>
               <StatusBar style={isDarkColorScheme ? "light" : "dark"} />
               <GestureHandlerRootView style={styles.container}>
-                <Stack>
+                <Stack screenOptions=\\{{ headerTransparent: false }}>
                   <Stack.Screen name="(drawer)" options=\\{{ headerShown: false }} />
                   <Stack.Screen name="modal" options=\\{{ title: "Modal", presentation: "modal" }} />
                 </Stack>
@@ -26148,7 +26160,7 @@ export default function RootLayout() {
             <ThemeProvider value={isDarkColorScheme ? DARK_THEME : LIGHT_THEME}>
               <StatusBar style={isDarkColorScheme ? "light" : "dark"} />
               <GestureHandlerRootView style={styles.container}>
-                <Stack>
+                <Stack screenOptions=\\{{ headerTransparent: false }}>
                   <Stack.Screen name="(drawer)" options=\\{{ headerShown: false }} />
                   <Stack.Screen name="modal" options=\\{{ title: "Modal", presentation: "modal" }} />
                 </Stack>
@@ -26165,7 +26177,7 @@ export default function RootLayout() {
                 <ThemeProvider value={isDarkColorScheme ? DARK_THEME : LIGHT_THEME}>
                   <StatusBar style={isDarkColorScheme ? "light" : "dark"} />
                   <GestureHandlerRootView style={styles.container}>
-                    <Stack>
+                    <Stack screenOptions=\\{{ headerTransparent: false }}>
                       <Stack.Screen name="(drawer)" options=\\{{ headerShown: false }} />
                       <Stack.Screen name="(auth)" options=\\{{ headerShown: false }} />
                       <Stack.Screen name="modal" options=\\{{ title: "Modal", presentation: "modal" }} />
@@ -26177,7 +26189,7 @@ export default function RootLayout() {
               <ThemeProvider value={isDarkColorScheme ? DARK_THEME : LIGHT_THEME}>
                 <StatusBar style={isDarkColorScheme ? "light" : "dark"} />
                 <GestureHandlerRootView style={styles.container}>
-                  <Stack>
+                  <Stack screenOptions=\\{{ headerTransparent: false }}>
                     <Stack.Screen name="(drawer)" options=\\{{ headerShown: false }} />
                     <Stack.Screen name="(auth)" options=\\{{ headerShown: false }} />
                     <Stack.Screen name="modal" options=\\{{ title: "Modal", presentation: "modal" }} />
@@ -26192,7 +26204,7 @@ export default function RootLayout() {
               <ThemeProvider value={isDarkColorScheme ? DARK_THEME : LIGHT_THEME}>
                 <StatusBar style={isDarkColorScheme ? "light" : "dark"} />
                 <GestureHandlerRootView style={styles.container}>
-                  <Stack>
+                  <Stack screenOptions=\\{{ headerTransparent: false }}>
                     <Stack.Screen name="(drawer)" options=\\{{ headerShown: false }} />
                     <Stack.Screen name="modal" options=\\{{ title: "Modal", presentation: "modal" }} />
                   </Stack>
@@ -26203,7 +26215,7 @@ export default function RootLayout() {
             <ThemeProvider value={isDarkColorScheme ? DARK_THEME : LIGHT_THEME}>
               <StatusBar style={isDarkColorScheme ? "light" : "dark"} />
               <GestureHandlerRootView style={styles.container}>
-                <Stack>
+                <Stack screenOptions=\\{{ headerTransparent: false }}>
                   <Stack.Screen name="(drawer)" options=\\{{ headerShown: false }} />
                   <Stack.Screen name="modal" options=\\{{ title: "Modal", presentation: "modal" }} />
                 </Stack>
@@ -26253,7 +26265,7 @@ const DrawerLayout = () => {
           headerTitle: "Home",
           drawerLabel: "Home",
           drawerIcon: ({ size, color }) => (
-            <Ionicons name="home-outline" size={size} color={color} />
+            <Ionicons name="home-outline" size={size} style=\\{{ color }} />
           ),
         }}
       />
@@ -26263,7 +26275,7 @@ const DrawerLayout = () => {
           headerTitle: "Tabs",
           drawerLabel: "Tabs",
           drawerIcon: ({ size, color }) => (
-            <MaterialIcons name="border-bottom" size={size} color={color} />
+            <MaterialIcons name="border-bottom" size={size} style=\\{{ color }} />
           ),
           headerRight: () => (
             <Link href="/modal" asChild>
@@ -26279,7 +26291,7 @@ const DrawerLayout = () => {
           headerTitle: "Todos",
           drawerLabel: "Todos",
           drawerIcon: ({ size, color }) => (
-            <Ionicons name="checkbox-outline" size={size} color={color} />
+            <Ionicons name="checkbox-outline" size={size} style=\\{{ color }} />
           ),
         }}
       />
@@ -26294,7 +26306,7 @@ const DrawerLayout = () => {
             <Ionicons
               name="chatbubble-ellipses-outline"
               size={size}
-              color={color}
+              style=\\{{ color }}
             />
           ),
         }}
@@ -26914,12 +26926,12 @@ const styles = StyleSheet.create({
 `],
   ["frontend/native/bare/components/header-button.tsx.hbs", `import FontAwesome from "@expo/vector-icons/FontAwesome";
 import { forwardRef } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, type ViewInstance } from "react-native";
 import { useColorScheme } from "@/lib/use-color-scheme";
 import { NAV_THEME } from "@/lib/constants";
 
 export const HeaderButton = forwardRef<
-  View,
+  ViewInstance,
   { onPress?: () => void }
 >(({ onPress }, ref) => {
   const { colorScheme } = useColorScheme();
@@ -26961,14 +26973,18 @@ const styles = StyleSheet.create({
 
 `],
   ["frontend/native/bare/components/tabbar-icon.tsx.hbs", `import FontAwesome from "@expo/vector-icons/FontAwesome";
+import type { ColorValue } from "react-native";
 
 type FontAwesomeProps = React.ComponentProps<typeof FontAwesome>;
 
-export const TabBarIcon = (props: {
+export const TabBarIcon = ({
+  name,
+  color,
+}: {
   name: FontAwesomeProps["name"];
-  color: FontAwesomeProps["color"];
+  color: ColorValue;
 }) => {
-  return <FontAwesome size={24} style=\\{{ marginBottom: -3 }} {...props} />;
+  return <FontAwesome name={name} size={24} style=\\{{ marginBottom: -3, color }} />;
 };
 `],
   ["frontend/native/bare/lib/constants.ts.hbs", `export const NAV_THEME = {
@@ -27042,37 +27058,37 @@ module.exports = config;
     "check-types": "tsc --noEmit"
   },
   "dependencies": {
-    "@expo/ui": "~57.0.1",
+    "@expo/ui": "~58.2.1",
     "@expo/vector-icons": "^15.1.1",
     "@tanstack/react-query": "^5.101.2",
     {{#if (includes examples "ai")}}
     "@stardazed/streams-text-encoding": "^1.0.2",
     "@ungap/structured-clone": "^1.3.2",
     {{/if}}
-    "expo": "~57.0.1",
-    "expo-constants": "~57.0.2",
-    "expo-crypto": "~57.0.0",
-    "expo-font": "~57.0.0",
-    "expo-linking": "~57.0.1",
-    "expo-network": "~57.0.0",
-    "expo-router": "~57.0.2",
-    "expo-secure-store": "~57.0.0",
-    "expo-splash-screen": "~57.0.1",
-    "expo-status-bar": "~57.0.0",
-    "expo-system-ui": "~57.0.0",
-    "expo-web-browser": "~57.0.0",
-    "react": "19.2.3",
-    "react-dom": "19.2.3",
-    "react-native": "0.86.0",
-    "react-native-gesture-handler": "~2.32.0",
-    "react-native-reanimated": "4.5.0",
-    "react-native-safe-area-context": "~5.7.0",
-    "react-native-screens": "4.25.2",
-    "react-native-web": "~0.21.0",
-    "react-native-worklets": "0.10.0"
+    "expo": "~58.1.5",
+    "expo-constants": "~58.0.16",
+    "expo-crypto": "~58.0.9",
+    "expo-font": "~58.0.12",
+    "expo-linking": "~58.0.18",
+    "expo-network": "~58.0.6",
+    "expo-router": "~58.1.2",
+    "expo-secure-store": "~58.0.4",
+    "expo-splash-screen": "~58.0.16",
+    "expo-status-bar": "~58.0.6",
+    "expo-system-ui": "~58.0.7",
+    "expo-web-browser": "~58.1.0",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "react-native": "0.88.2",
+    "react-native-gesture-handler": "~3.3.0",
+    "react-native-reanimated": "4.7.1",
+    "react-native-safe-area-context": "~5.11.1",
+    "react-native-screens": "~4.31.0",
+    "react-native-web": "~0.21.4",
+    "react-native-worklets": "0.13.3"
   },
   "devDependencies": {
-    "@types/react": "~19.2.17",
+    "@types/react": "~19.3.0",
     "typescript": "~6.0.3"
   },
   "private": true
@@ -27211,6 +27227,10 @@ import { tokenCache } from "@clerk/expo/token-cache";
 import { QueryClientProvider } from "@tanstack/react-query";
   {{/unless}}
 {{/if}}
+import FontAwesome from "@expo/vector-icons/FontAwesome";
+import Ionicons from "@expo/vector-icons/Ionicons";
+import MaterialIcons from "@expo/vector-icons/MaterialIcons";
+import { useFonts } from "expo-font";
 import { Stack } from "expo-router";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { useUnistyles } from "react-native-unistyles";
@@ -27243,6 +27263,8 @@ function ClerkApiAuthBridge() {
 {{/if}}
 
 export default function RootLayout() {
+  // Registers the icon fonts during static rendering, so the server HTML matches on hydration.
+  useFonts({ ...FontAwesome.font, ...Ionicons.font, ...MaterialIcons.font });
   const { theme } = useUnistyles();
 
   return (
@@ -27459,7 +27481,7 @@ const DrawerLayout = () => {
           headerTitle: "Home",
           drawerLabel: "Home",
           drawerIcon: ({ size, color }) => (
-            <Ionicons name="home-outline" size={size} color={color} />
+            <Ionicons name="home-outline" size={size} style=\\{{ color }} />
           ),
         }}
       />
@@ -27469,7 +27491,7 @@ const DrawerLayout = () => {
           headerTitle: "Tabs",
           drawerLabel: "Tabs",
           drawerIcon: ({ size, color }) => (
-            <MaterialIcons name="border-bottom" size={size} color={color} />
+            <MaterialIcons name="border-bottom" size={size} style=\\{{ color }} />
           ),
           headerRight: () => (
             <Link href="/modal" asChild>
@@ -27485,7 +27507,7 @@ const DrawerLayout = () => {
           headerTitle: "Todos",
           drawerLabel: "Todos",
           drawerIcon: ({ size, color }) => (
-            <Ionicons name="checkbox-outline" size={size} color={color} />
+            <Ionicons name="checkbox-outline" size={size} style=\\{{ color }} />
           ),
         }}
       />
@@ -27500,7 +27522,7 @@ const DrawerLayout = () => {
             <Ionicons
               name="chatbubble-ellipses-outline"
               size={size}
-              color={color}
+              style=\\{{ color }}
             />
           ),
         }}
@@ -28010,7 +28032,7 @@ const styles = StyleSheet.create((theme) => ({
   },
 }));
 `],
-  ["frontend/native/unistyles/app/+html.tsx.hbs", `import { ScrollViewStyleReset } from "expo-router/html";
+  ["frontend/native/unistyles/app/+html.tsx.hbs", `import { ScrollViewStyleReset, useServerDocumentContext } from "expo-router/html";
 import { type PropsWithChildren } from "react";
 
 import "../unistyles";
@@ -28020,8 +28042,10 @@ import "../unistyles";
 // The contents of this function only run in Node.js environments and
 // do not have access to the DOM or browser APIs.
 export default function Root({ children }: PropsWithChildren) {
+  const { headNodes, bodyNodes, htmlAttributes, bodyAttributes } = useServerDocumentContext();
+
   return (
-    <html lang="en">
+    <html lang="en" {...htmlAttributes}>
       <head>
         <meta charSet="utf-8" />
         <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
@@ -28037,8 +28061,12 @@ export default function Root({ children }: PropsWithChildren) {
         <ScrollViewStyleReset />
 
         {/* Add any additional <head> elements that you want globally available on web... */}
+        {headNodes}
       </head>
-      <body>{children}</body>
+      <body {...bodyAttributes}>
+        {children}
+        {bodyNodes}
+      </body>
     </html>
   );
 }
@@ -28147,28 +28175,6 @@ const styles = StyleSheet.create((theme) => ({
   },
 }));
 `],
-  ["frontend/native/unistyles/babel.config.js.hbs", `module.exports = (api) => {
-	api.cache(true);
-	const plugins = [];
-
-	plugins.push([
-		"react-native-unistyles/plugin",
-		{
-			root: "src",
-			autoProcessRoot: "app",
-			autoProcessImports: ["@/components"],
-		},
-	]);
-
-	plugins.push("react-native-worklets/plugin");
-
-	return {
-		presets: ["babel-preset-expo"],
-
-		plugins,
-	};
-};
-`],
   ["frontend/native/unistyles/breakpoints.ts.hbs", `export const breakpoints = {
   xs: 0,
   sm: 576,
@@ -28237,20 +28243,25 @@ const styles = StyleSheet.create((theme) => ({
 }));
 `],
   ["frontend/native/unistyles/components/tabbar-icon.tsx.hbs", `import FontAwesome from "@expo/vector-icons/FontAwesome";
+import type { ColorValue } from "react-native";
 
 type FontAwesomeProps = React.ComponentProps<typeof FontAwesome>;
 
-export const TabBarIcon = (props: {
+export const TabBarIcon = ({
+  name,
+  color,
+}: {
   name: FontAwesomeProps["name"];
-  color: FontAwesomeProps["color"];
+  color: ColorValue;
 }) => {
-  return <FontAwesome size={24} style=\\{{ marginBottom: -3 }} {...props} />;
+  return <FontAwesome name={name} size={24} style=\\{{ marginBottom: -3, color }} />;
 };
 `],
   ["frontend/native/unistyles/index.js.hbs", `import './unistyles';
 import 'expo-router/entry';
 `],
   ["frontend/native/unistyles/metro.config.js.hbs", `const { getDefaultConfig } = require("expo/metro-config");
+const { withUnistylesConfig } = require("react-native-unistyles/metro");
 
 const config = getDefaultConfig(__dirname);
 {{#if (or (eq webDeploy "cloudflare") (eq serverDeploy "cloudflare"))}}
@@ -28264,7 +28275,7 @@ config.resolver.blockList = [
 ];
 {{/if}}
 
-module.exports = config;
+module.exports = withUnistylesConfig(config);
 `],
   ["frontend/native/unistyles/package.json.hbs", `{
   "name": "native",
@@ -28284,36 +28295,34 @@ module.exports = config;
     "@stardazed/streams-text-encoding": "^1.0.2",
     "@ungap/structured-clone": "^1.3.2",
     {{/if}}
-    "babel-preset-expo": "~57.0.1",
-    "expo": "~57.0.1",
-    "expo-constants": "~57.0.2",
-    "expo-crypto": "~57.0.0",
-    "expo-dev-client": "~57.0.3",
-    "expo-font": "~57.0.0",
-    "expo-linking": "~57.0.1",
-    "expo-network": "~57.0.0",
-    "expo-router": "~57.0.2",
-    "expo-secure-store": "~57.0.0",
-    "expo-splash-screen": "~57.0.1",
-    "expo-status-bar": "~57.0.0",
-    "expo-system-ui": "~57.0.0",
-    "expo-web-browser": "~57.0.0",
-    "react": "19.2.3",
-    "react-dom": "19.2.3",
-    "react-native": "0.86.0",
-    "react-native-gesture-handler": "~2.32.0",
-    "react-native-nitro-modules": "0.36.1",
-    "react-native-reanimated": "4.5.0",
-    "react-native-safe-area-context": "~5.7.0",
-    "react-native-screens": "4.25.2",
-    "react-native-unistyles": "^3.2.5",
-    "react-native-web": "~0.21.0",
-    "react-native-worklets": "0.10.0"
+    "expo": "~58.1.5",
+    "expo-constants": "~58.0.16",
+    "expo-crypto": "~58.0.9",
+    "expo-dev-client": "~58.0.23",
+    "expo-font": "~58.0.12",
+    "expo-linking": "~58.0.18",
+    "expo-network": "~58.0.6",
+    "expo-router": "~58.1.2",
+    "expo-secure-store": "~58.0.4",
+    "expo-splash-screen": "~58.0.16",
+    "expo-status-bar": "~58.0.6",
+    "expo-system-ui": "~58.0.7",
+    "expo-web-browser": "~58.1.0",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "react-native": "0.88.2",
+    "react-native-gesture-handler": "~3.3.0",
+    "react-native-nitro-modules": "0.37.2",
+    "react-native-reanimated": "4.7.1",
+    "react-native-safe-area-context": "~5.11.1",
+    "react-native-screens": "~4.31.0",
+    "react-native-unistyles": "^3.9.2",
+    "react-native-web": "~0.21.4",
+    "react-native-worklets": "0.13.3"
   },
   "devDependencies": {
     "ajv": "^8.20.0",
-    "@babel/core": "^7.29.7",
-    "@types/react": "~19.2.17",
+    "@types/react": "~19.3.0",
     "typescript": "~6.0.3"
   }
 }
@@ -28486,7 +28495,8 @@ uniwind-types.d.ts
     "userInterfaceStyle": "automatic",
     "orientation": "default",
     "web": {
-      "bundler": "metro"
+      "bundler": "metro",
+      "output": "single"
     },
     "name": "{{projectName}}",
     "slug": "{{projectName}}",
@@ -28722,7 +28732,7 @@ function DrawerLayout() {
             <Text style=\\{{ color: focused ? color : themeColorForeground }}>Home</Text>
           ),
           drawerIcon: ({ size, color, focused }) => (
-            <Ionicons name="home-outline" size={size} color={focused ? color : themeColorForeground} />
+            <Ionicons name="home-outline" size={size} style=\\{{ color: focused ? color : themeColorForeground }} />
           ),
         }}
       />
@@ -28734,7 +28744,7 @@ function DrawerLayout() {
             <Text style=\\{{ color: focused ? color : themeColorForeground }}>Tabs</Text>
           ),
           drawerIcon: ({ size, color, focused }) => (
-            <MaterialIcons name="border-bottom" size={size} color={focused ? color : themeColorForeground} />
+            <MaterialIcons name="border-bottom" size={size} style=\\{{ color: focused ? color : themeColorForeground }} />
           ),
           headerRight: () => (
             <Link href="/modal" asChild>
@@ -28754,7 +28764,7 @@ function DrawerLayout() {
             <Text style=\\{{ color: focused ? color : themeColorForeground }}>Todos</Text>
           ),
           drawerIcon: ({ size, color, focused }) => (
-            <Ionicons name="checkbox-outline" size={size} color={focused ? color : themeColorForeground} />
+            <Ionicons name="checkbox-outline" size={size} style=\\{{ color: focused ? color : themeColorForeground }} />
           ),
         }}
       />
@@ -28768,7 +28778,7 @@ function DrawerLayout() {
             <Text style=\\{{ color: focused ? color : themeColorForeground }}>AI</Text>
           ),
           drawerIcon: ({ size, color, focused }) => (
-            <Ionicons name="chatbubble-ellipses-outline" size={size} color={focused ? color : themeColorForeground} />
+            <Ionicons name="chatbubble-ellipses-outline" size={size} style=\\{{ color: focused ? color : themeColorForeground }} />
           ),
         }}
       />
@@ -28808,7 +28818,7 @@ export default function TabLayout() {
 				options=\\{{
 					title: "Home",
 					tabBarIcon: ({ color, size }) => (
-						<Ionicons name="home" size={size} color={color} />
+						<Ionicons name="home" size={size} style=\\{{ color }} />
 					),
 				}}
 			/>
@@ -28817,7 +28827,7 @@ export default function TabLayout() {
 				options=\\{{
 					title: "Explore",
 					tabBarIcon: ({ color, size }) => (
-						<Ionicons name="compass" size={size} color={color} />
+						<Ionicons name="compass" size={size} style=\\{{ color }} />
 					),
 				}}
 			/>
@@ -29347,43 +29357,43 @@ module.exports = uniwindConfig;
     "check-types": "tsc --noEmit"
   },
   "dependencies": {
-    "@expo/metro-runtime": "~57.0.2",
+    "@expo/metro-runtime": "~58.0.19",
     "@expo/vector-icons": "^15.1.1",
     "@gorhom/bottom-sheet": "^5.2.14",
     {{#if (includes examples "ai")}}
     "@stardazed/streams-text-encoding": "^1.0.2",
     "@ungap/structured-clone": "^1.3.2",
     {{/if}}
-    "expo": "~57.0.1",
-    "expo-constants": "~57.0.2",
-    "expo-font": "~57.0.0",
-    "expo-haptics": "~57.0.0",
-    "expo-linking": "~57.0.1",
-    "expo-network": "~57.0.0",
-    "expo-router": "~57.0.2",
-    "expo-secure-store": "~57.0.0",
-    "expo-status-bar": "~57.0.0",
-    "expo-web-browser": "~57.0.0",
-    "heroui-native": "^1.0.5",
-    "react": "19.2.3",
-    "react-dom": "19.2.3",
-    "react-native": "0.86.0",
-    "react-native-gesture-handler": "~2.32.0",
-    "react-native-keyboard-controller": "1.21.9",
-    "react-native-reanimated": "4.5.0",
-    "react-native-safe-area-context": "~5.7.0",
-    "react-native-screens": "4.25.2",
-    "react-native-svg": "15.15.4",
-    "react-native-web": "~0.21.0",
-    "react-native-worklets": "0.10.0",
+    "expo": "~58.1.5",
+    "expo-constants": "~58.0.16",
+    "expo-font": "~58.0.12",
+    "expo-haptics": "~58.0.8",
+    "expo-linking": "~58.0.18",
+    "expo-network": "~58.0.6",
+    "expo-router": "~58.1.2",
+    "expo-secure-store": "~58.0.4",
+    "expo-status-bar": "~58.0.6",
+    "expo-web-browser": "~58.1.0",
+    "heroui-native": "^1.1.2",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "react-native": "0.88.2",
+    "react-native-gesture-handler": "~3.3.0",
+    "react-native-keyboard-controller": "1.22.7",
+    "react-native-reanimated": "4.7.1",
+    "react-native-safe-area-context": "~5.11.1",
+    "react-native-screens": "~4.31.0",
+    "react-native-svg": "15.16.0",
+    "react-native-web": "~0.21.4",
+    "react-native-worklets": "0.13.3",
     "tailwind-merge": "^3.6.0",
     "tailwind-variants": "^3.2.2",
     "tailwindcss": "^4.3.2",
-    "uniwind": "^1.10.0"
+    "uniwind": "^1.14.1"
   },
   "devDependencies": {
     "@types/node": "^26.0.1",
-    "@types/react": "~19.2.17",
+    "@types/react": "~19.3.0",
     "typescript": "~6.0.3"
   }
 }
@@ -33115,7 +33125,20 @@ export const env = createEnv({
 		EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY: z.string().min(1),
 {{/if}}
 	},
-	runtimeEnv: process.env,
+	// Expo only inlines direct EXPO_PUBLIC_ references in production bundles.
+	runtimeEnv: {
+{{#if (eq backend "convex")}}
+		EXPO_PUBLIC_CONVEX_URL: process.env.EXPO_PUBLIC_CONVEX_URL,
+{{#if (eq auth "better-auth")}}
+		EXPO_PUBLIC_CONVEX_SITE_URL: process.env.EXPO_PUBLIC_CONVEX_SITE_URL,
+{{/if}}
+{{else}}
+		EXPO_PUBLIC_SERVER_URL: process.env.EXPO_PUBLIC_SERVER_URL,
+{{/if}}
+{{#if (eq auth "clerk")}}
+		EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY: process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY,
+{{/if}}
+	},
 	emptyStringAsUndefined: true,
 });
 `],
@@ -37905,4 +37928,4 @@ export default defineConfig({
 `]
 ]);
 
-export const TEMPLATE_COUNT = 631;
+export const TEMPLATE_COUNT = 630;
