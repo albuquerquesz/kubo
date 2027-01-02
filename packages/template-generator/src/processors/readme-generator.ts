@@ -1,4 +1,5 @@
 import {
+  getPublicEnvKey,
   getWebPort,
   hasAnyFrontend,
   hasNativeFrontend,
@@ -362,8 +363,9 @@ function generateAbacatePaySetup(
   const envPath = backend === "self" ? "apps/web/.env" : "apps/server/.env";
   const localBaseUrl = backend === "self" ? `http://localhost:${webPort}` : "http://localhost:3000";
   const setupSteps = [
-    `1. Configure these variables in \`${envPath}\`:\n- \`ABACATEPAY_API_KEY\`: your AbacatePay API key for server-to-server checkout creation\n- \`ABACATEPAY_WEBHOOK_SECRET\`: shared secret used in the webhook URL query string\n- \`ABACATEPAY_PUBLIC_KEY\`: public key used to verify \`X-Webhook-Signature\`\n- \`ABACATEPAY_RETURN_URL\`: where AbacatePay sends users when they leave checkout\n- \`ABACATEPAY_COMPLETION_URL\`: success page that reads local checkout status after webhook reconciliation`,
+    `1. Configure these variables in \`${envPath}\`:\n- \`ABACATEPAY_API_KEY\`: your AbacatePay API key for server-to-server checkout creation\n- \`ABACATEPAY_WEBHOOK_SECRET\`: shared secret used in the webhook URL query string\n- \`ABACATEPAY_PUBLIC_KEY\`: public key used to verify \`X-Webhook-Signature\`\n- \`ABACATEPAY_RETURN_URL\`: where AbacatePay sends users when they leave checkout\n- \`ABACATEPAY_COMPLETION_URL\`: success page that reads local checkout status after webhook reconciliation. The server adds the \`order_id\` of each checkout to it`,
   ];
+  const dockerStep = getDockerPublishStep(config);
 
   if (database !== "none" && dbSetup === "none") {
     setupSteps.push(
@@ -394,11 +396,30 @@ function generateAbacatePaySetup(
 This project includes a sample hosted-checkout integration for AbacatePay.
 
 ${setupSteps.join("\n\n")}
-
+${dockerStep ? `\n${dockerStep} The return and completion URLs of AbacatePay also follow \`APP_URL\`.\n` : ""}
 ### Production note
 
 The scaffold keeps a placeholder \`prod_your_product_id\` in \`packages/payments/src/lib/abacatepay.ts\`. Replace that hardcoded product ID in code before using this integration for real transactions.
 `;
+}
+
+/** Docker Compose reads the public addresses and the build-time keys from the root `.env`. */
+function getDockerPublishStep(config: ProjectConfig): string {
+  if (config.webDeploy !== "docker") return "";
+
+  const usesSeparateServer = !["self", "convex", "none"].includes(config.backend);
+  const serverUrl = usesSeparateServer ? " and `SERVER_URL` to the public address of the API" : "";
+
+  return `With Docker Compose, set \`APP_URL\` in the \`.env\` file at the **project root** to the public address of the web app${serverUrl}. Docker Compose then ignores \`CORS_ORIGIN\` and the other localhost addresses in the app \`.env\` files. Rebuild the images after changing them.`;
+}
+
+function getStripePublishableKeyStep(config: ProjectConfig): string {
+  const key = getPublicEnvKey(config.frontend, "STRIPE_PUBLISHABLE_KEY");
+  const isReadAtRuntime = config.frontend.some((value) => value === "nuxt" || value === "svelte");
+  const step = `\`${key}\` in \`apps/web/.env\`: the publishable key (\`pk_...\`).`;
+  if (config.webDeploy !== "docker" || isReadAtRuntime) return step;
+
+  return `${step} Docker Compose does not read it from there: set it in the \`.env\` file at the **project root** too, and rebuild the image, because the key is baked into the browser code.`;
 }
 
 function generateStripeSetup(
@@ -411,6 +432,7 @@ function generateStripeSetup(
   const envPath = config.backend === "self" ? "apps/web/.env" : "apps/server/.env";
   const localBaseUrl =
     config.backend === "self" ? `http://localhost:${webPort}` : "http://localhost:3000";
+  const dockerStep = getDockerPublishStep(config);
 
   return `
 ## Stripe Setup
@@ -421,8 +443,9 @@ This project includes Stripe Embedded Checkout and a signature-verified webhook 
    - \`STRIPE_SECRET_KEY\`: use a restricted server-side key (\`rk_...\`) whenever possible.
    - \`STRIPE_PRICE_ID\`: the one-time Price ID configured in Stripe Dashboard.
    - \`STRIPE_WEBHOOK_SECRET\`: the signing secret for the webhook endpoint (\`whsec_...\`).
-   - \`NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY\`, \`NUXT_PUBLIC_STRIPE_PUBLISHABLE_KEY\`, \`PUBLIC_STRIPE_PUBLISHABLE_KEY\` or \`VITE_STRIPE_PUBLISHABLE_KEY\`: the publishable key matching your frontend.
-2. Build after configuring the environment:
+   - \`CORS_ORIGIN\`: the public address of the web app. Stripe sends customers back to it after the payment.
+   - ${getStripePublishableKeyStep(config)}
+${dockerStep ? `\n${dockerStep}\n\n` : ""}2. Build after configuring the environment:
 \`\`\`bash
 ${packageManagerRunCmd} build
 \`\`\`

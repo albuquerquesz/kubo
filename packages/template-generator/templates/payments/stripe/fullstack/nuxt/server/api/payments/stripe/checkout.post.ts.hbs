@@ -1,2 +1,2 @@
 import { createStripeEmbeddedCheckout } from '{{packageScope}}/payments/lib/stripe';
-export default defineEventHandler((event) => createStripeEmbeddedCheckout(getRequestURL(event).toString()).then((data) => ({ data, success: true, error: null })));
+export default defineEventHandler(() => createStripeEmbeddedCheckout().then((data) => ({ data, success: true, error: null })));

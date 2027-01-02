@@ -10,20 +10,20 @@ type CheckoutStatus = {
 export const Route = createFileRoute("/success")({
 	component: SuccessPage,
 	validateSearch: (search) => ({
-		checkout_id: search.checkout_id as string,
+		order_id: search.order_id as string,
 	}),
 });
 
 function SuccessPage() {
-	const { checkout_id } = useSearch({ from: "/success" });
+	const { order_id: orderId } = useSearch({ from: "/success" });
 	const [checkout, setCheckout] = useState<CheckoutStatus | null>(null);
 
 	useEffect(() => {
-		if (!checkout_id) return;
+		if (!orderId) return;
 
 		const controller = new AbortController();
 		const baseUrl = {{#if (eq backend "self")}}""{{else}}env.VITE_SERVER_URL{{/if}};
-		void fetch(`${baseUrl}/api/payments/abacatepay/checkout/${checkout_id}`, {
+		void fetch(`${baseUrl}/api/payments/abacatepay/checkout/${encodeURIComponent(orderId)}`, {
 			signal: controller.signal,
 		})
 			.then(async (response) => {
@@ -36,12 +36,12 @@ function SuccessPage() {
 			});
 
 		return () => controller.abort();
-	}, [checkout_id]);
+	}, [orderId]);
 
 	return (
 		<div className="container mx-auto px-4 py-8">
 			<h1>Checkout Status</h1>
-			{checkout_id ? <p>Checkout ID: {checkout_id}</p> : <p>Missing checkout_id.</p>}
+			{orderId ? <p>Order ID: {orderId}</p> : <p>Missing order_id.</p>}
 			{checkout ? <p>Status: {checkout.status}</p> : <p>Waiting for local confirmation.</p>}
 		</div>
 	);

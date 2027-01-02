@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { createStripeEmbeddedCheckout } from "{{packageScope}}/payments/lib/stripe";
 
-export async function POST(request: Request) {
-	return NextResponse.json({ data: await createStripeEmbeddedCheckout(request.url), success: true, error: null });
+export async function POST() {
+	return NextResponse.json({ data: await createStripeEmbeddedCheckout(), success: true, error: null });
 }
