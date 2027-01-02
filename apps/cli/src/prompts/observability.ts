@@ -33,6 +33,9 @@ export async function getObservabilityChoice(
       getObservabilityCompatibilityIssue({ provider: value, backend, frontends }) === null,
   );
 
+  // A prompt without options crashes.
+  if (compatibleOptions.length === 0) return [];
+
   const response = await navigableMultiselect<ObservabilityProvider>({
     message: "Select observability providers",
     options: compatibleOptions,

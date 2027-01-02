@@ -68,6 +68,18 @@ describe("non-interactive config", () => {
     expect(config.testing).toEqual([]);
   });
 
+  it.each([
+    ["next", "trpc"],
+    ["angular", "orpc"],
+    ["solid", "orpc"],
+  ] as const)("defaults the API of %s to %s without a TTY", async (frontend, api) => {
+    const config = await gatherConfig({ frontend: [frontend] }, "my-app", "/tmp/my-app", "my-app", {
+      isTTY: false,
+    });
+
+    expect(config.api).toBe(api);
+  });
+
   it("creates the project without --testing when stdin is closed", async () => {
     const cwd = await mkdtemp(path.join(tmpdir(), "kubo-non-interactive-"));
     try {

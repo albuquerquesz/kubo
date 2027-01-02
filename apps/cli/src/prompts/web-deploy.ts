@@ -39,6 +39,30 @@ function getDeploymentDisplay(deployment: WebDeploy): {
   );
 }
 
+const WEB_DEPLOYMENTS = [
+  "cloudflare",
+  "docker",
+  "vercel",
+  "railway",
+  "guaracloud",
+  "none",
+] as const satisfies readonly WebDeploy[];
+
+/** Leaves out only what the target itself rules out; the final validation judges the rest. */
+export function getAvailableWebDeployments(
+  observability: Observability,
+  backend: Backend | undefined,
+  frontends: Frontend[],
+) {
+  return WEB_DEPLOYMENTS.filter((webDeploy) =>
+    observability.every(
+      (provider) =>
+        getObservabilityCompatibilityIssue({ provider, backend, frontends, webDeploy }) !==
+        "cloudflare-ssr-unsupported",
+    ),
+  );
+}
+
 export async function getDeploymentChoice(
   deployment?: WebDeploy,
   _runtime?: Runtime,
@@ -57,35 +81,18 @@ export async function getDeploymentChoice(
     return "cloudflare";
   }
 
-  const availableDeployments = [
-    "cloudflare",
-    "docker",
-    "vercel",
-    "railway",
-    "guaracloud",
-    "none",
-  ] as const satisfies readonly WebDeploy[];
-
-  const options: DeploymentOption[] = availableDeployments
-    .filter((webDeploy) =>
-      observability.every(
-        (provider) =>
-          getObservabilityCompatibilityIssue({
-            provider,
-            backend,
-            frontends: frontend,
-            webDeploy,
-          }) === null,
-      ),
-    )
-    .map((deploy) => {
-      const { label, hint } = getDeploymentDisplay(deploy);
-      return {
-        value: deploy,
-        label,
-        hint,
-      };
-    });
+  const options: DeploymentOption[] = getAvailableWebDeployments(
+    observability,
+    backend,
+    frontend,
+  ).map((deploy) => {
+    const { label, hint } = getDeploymentDisplay(deploy);
+    return {
+      value: deploy,
+      label,
+      hint,
+    };
+  });
 
   const response = await navigableSelect<WebDeploy>({
     message: "Select web deployment",
