@@ -1,0 +1,23 @@
+import * as Sentry from "@sentry/tanstackstart-react";
+import { isNotFound } from "@tanstack/react-router";
+{{#if (eq backend "self")}}
+import { env } from "{{packageScope}}/env/server";
+{{else}}
+import { env } from "{{packageScope}}/env/web";
+{{/if}}
+
+import { sentryOptions } from "@/lib/sentry-options";
+
+/** Redirects, not-found pages and 4xx responses are thrown too, but they are expected. */
+const isExpected = (thrown: unknown): boolean =>
+  isNotFound(thrown) || (thrown instanceof Response && thrown.status < 500);
+
+const dsn = env.{{#if (eq backend "self")}}SENTRY_DSN{{else}}VITE_SENTRY_DSN{{/if}};
+if (dsn) {
+  Sentry.init({
+    ...sentryOptions,
+    dsn,
+    beforeSend: (event, hint) =>
+      isExpected(hint.originalException) ? null : sentryOptions.beforeSend(event, hint),
+  });
+}

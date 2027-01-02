@@ -104,6 +104,9 @@ export const server = await Worker("server", {
     DATABASE_URL: alchemy.secret.env.DATABASE_URL!,
     {{/if}}
     CORS_ORIGIN: alchemy.env.CORS_ORIGIN!,
+    {{#if (includes observability "sentry")}}
+    SENTRY_DSN: alchemy.env.SENTRY_DSN ?? "",
+    {{/if}}
     {{#if (includes communication "millionsend")}}
     MILLIONSEND_API_KEY: alchemy.secret.env.MILLIONSEND_API_KEY!,
     MILLIONSEND_BASE_URL: alchemy.env.MILLIONSEND_BASE_URL ?? "https://api.millionsend.com",

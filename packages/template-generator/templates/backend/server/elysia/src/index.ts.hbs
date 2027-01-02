@@ -1,8 +1,14 @@
+{{#if (includes observability "sentry")}}
+import "./instrument";
+{{/if}}
 import { env } from "{{packageScope}}/env/server";
+{{#if (includes observability "sentry")}}
+import * as Sentry from "{{sentryServerPackage}}";
+{{/if}}
 {{#if (eq runtime "node")}}
 import { node } from "@elysiajs/node";
 {{/if}}
-import { Elysia } from "elysia";
+import { Elysia{{#if (includes observability "sentry")}}, ElysiaCustomStatusResponse{{/if}} } from "elysia";
 import { cors } from "@elysiajs/cors";
 {{#if (includes examples "ai")}}
 import { google } from "@ai-sdk/google";
@@ -12,6 +18,9 @@ import { convertToModelMessages, createUIMessageStreamResponse, streamText, toUI
 import { createContext } from "{{packageScope}}/api/context";
 import { appRouter } from "{{packageScope}}/api/routers/index";
 import { fetchRequestHandler } from "@trpc/server/adapters/fetch";
+{{#if (includes observability "sentry")}}
+import { captureApiError } from "./lib/capture-api-error";
+{{/if}}
 {{/if}}
 {{#if (eq api "orpc")}}
 import { OpenAPIHandler } from "@orpc/openapi/fetch";
@@ -21,6 +30,9 @@ import { RPCHandler } from "@orpc/server/fetch";
 import { onError } from "@orpc/server";
 import { appRouter } from "{{packageScope}}/api/routers/index";
 import { createContext } from "{{packageScope}}/api/context";
+{{#if (includes observability "sentry")}}
+import { captureApiError } from "./lib/capture-api-error";
+{{/if}}
 {{/if}}
 {{#if (eq auth "better-auth")}}
 import { auth } from "{{packageScope}}/auth";
@@ -41,6 +53,9 @@ const rpcHandler = new RPCHandler(appRouter, {
 	interceptors: [
 		onError((error) => {
 			console.error(error);
+{{#if (includes observability "sentry")}}
+			captureApiError(error);
+{{/if}}
 		}),
 	],
 });
@@ -53,12 +68,29 @@ const apiHandler = new OpenAPIHandler(appRouter, {
 	interceptors: [
 		onError((error) => {
 			console.error(error);
+{{#if (includes observability "sentry")}}
+			captureApiError(error);
+{{/if}}
 		}),
 	],
 });
 {{/if}}
 
-{{#if (eq serverDeploy "vercel")}}const app = {{/if}}{{#if (eq runtime "node")}}new Elysia({ adapter: node() }){{else}}new Elysia(){{/if}}
+{{#if (includes observability "sentry")}}
+// Sentry makes Elysia read every body, so routes that read `request` themselves need `parse: "none"`.
+{{/if}}
+{{#if (eq serverDeploy "vercel")}}const app = {{/if}}{{#if (includes observability "sentry")}}Sentry.withElysia({{/if}}{{#if (eq runtime "node")}}new Elysia({ adapter: node() }){{else}}new Elysia(){{/if}}{{#if (includes observability "sentry")}}, {
+	// Expected 4xx are skipped. The SDK misses some of them, such as unknown routes on Node.
+	shouldHandleError: (context) => {
+		const error = "error" in context && context.error;
+		const thrownStatus =
+			error instanceof ElysiaCustomStatusResponse
+				? error.code
+				: error instanceof Error && "status" in error && error.status;
+		const status = Number(thrownStatus || context.set.status);
+		return !(status >= 300 && status < 500);
+	},
+}){{/if}}
 	.use(
 		cors({
 			origin: env.CORS_ORIGIN,
@@ -79,7 +111,7 @@ const apiHandler = new OpenAPIHandler(appRouter, {
 			return auth.handler(request);
 		}
 		return status(405)
-	})
+	}{{#if (includes observability "sentry")}}, { parse: "none" }{{/if}})
 {{/if}}
 {{#if (includes payments "abacatepay")}}
 	.post("/api/payments/abacatepay/checkout", async ({{#if (eq auth "better-auth")}}{ request }{{/if}}) => {
@@ -95,7 +127,7 @@ const apiHandler = new OpenAPIHandler(appRouter, {
 		const checkout = await createAbacatePayHostedCheckout();
 		{{/if}}
 		return { data: checkout, success: true, error: null };
-	})
+	}{{#if (includes observability "sentry")}}, { parse: "none" }{{/if}})
 	.post("/api/payments/abacatepay/webhook", async ({ request, status }) => {
 		const requestUrl = new URL(request.url);
 		if (requestUrl.searchParams.get("webhookSecret") !== env.ABACATEPAY_WEBHOOK_SECRET) {
@@ -110,7 +142,7 @@ const apiHandler = new OpenAPIHandler(appRouter, {
 		const rawBody = await request.text();
 		const result = await processAbacatePayWebhook(rawBody, signature);
 		return status(result.status, result.body);
-	})
+	}{{#if (includes observability "sentry")}}, { parse: "none" }{{/if}})
 	.get("/api/payments/abacatepay/checkout/:checkoutId", async ({ params, status }) => {
 		const checkout = await getStoredAbacatePayCheckout(params.checkoutId);
 		if (!checkout) {
@@ -155,9 +187,12 @@ const apiHandler = new OpenAPIHandler(appRouter, {
 			router: appRouter,
 			req: context.request,
 			createContext: () => createContext({ context }),
+{{#if (includes observability "sentry")}}
+			onError: ({ error }) => captureApiError(error),
+{{/if}}
 		});
 		return res;
-	})
+	}{{#if (includes observability "sentry")}}, { parse: "none" }{{/if}})
 {{/if}}
 {{#if (includes examples "ai")}}
 	.post("/ai", async (context) => {
@@ -171,7 +206,7 @@ const apiHandler = new OpenAPIHandler(appRouter, {
 		return createUIMessageStreamResponse({
 			stream: toUIMessageStream({ stream: result.stream }),
 		});
-	})
+	}{{#if (includes observability "sentry")}}, { parse: "none" }{{/if}})
 {{/if}}
 {{#if (includes payments "stripe")}}
 	.post("/api/payments/stripe/checkout", async () => ({ data: await createStripeEmbeddedCheckout(), success: true, error: null }))
@@ -180,7 +215,7 @@ const apiHandler = new OpenAPIHandler(appRouter, {
 		if (!signature) return status(400, { error: "Missing Stripe-Signature" });
 		const result = await processStripeWebhook(await request.text(), signature);
 		return status(result.status, result.body);
-	})
+	}{{#if (includes observability "sentry")}}, { parse: "none" }{{/if}})
 	.get("/api/payments/stripe/checkout/:sessionId", async ({ params, status }) => {
 		try { return { data: await getStripeCheckoutSession(params.sessionId), success: true, error: null }; }
 		catch { return status(404, { error: "Checkout session not found" }); }

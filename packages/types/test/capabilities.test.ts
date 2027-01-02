@@ -161,6 +161,7 @@ describe("normalizeObservability", () => {
       expect(normalizeObservability(provider)).toEqual([provider]);
     }
     expect(normalizeObservability(["none", "himetrica", "none"])).toEqual(["himetrica"]);
+    expect(normalizeObservability(["himetrica", "sentry"])).toEqual(["himetrica", "sentry"]);
     expect(normalizeObservability([])).toEqual([]);
   });
 

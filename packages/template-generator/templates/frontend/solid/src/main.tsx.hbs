@@ -1,4 +1,8 @@
-import { RouterProvider, createRouter } from "@tanstack/solid-router";
+{{#if (includes observability "sentry")}}
+import "./instrument";
+import * as Sentry from "@sentry/solid";
+{{/if}}
+import { {{#if (includes observability "sentry")}}ErrorComponent, {{/if}}RouterProvider, createRouter } from "@tanstack/solid-router";
 import { render } from "solid-js/web";
 import { routeTree } from "./routeTree.gen";
 import "./styles.css";
@@ -15,6 +19,12 @@ const router = createRouter({
   defaultPreload: "intent",
   scrollRestoration: true,
   defaultPreloadStaleTime: 0,
+{{#if (includes observability "sentry")}}
+  // The router catches these itself, so they never reach the global error handler.
+  // It only calls `defaultOnCatch` next to an error component; this one is its own default.
+  defaultErrorComponent: ErrorComponent,
+  defaultOnCatch: (error) => Sentry.captureException(error),
+{{/if}}
   {{#if (eq api "orpc")}}
   context: { orpc, queryClient },
   {{/if}}

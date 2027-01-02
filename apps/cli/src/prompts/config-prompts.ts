@@ -147,8 +147,13 @@ export async function gatherConfig(
           results.frontend,
           previousAnswer,
         ),
-      observability: ({ previousAnswer }) =>
-        getObservabilityChoice(flags.observability, previousAnswer),
+      observability: ({ results, previousAnswer }) =>
+        getObservabilityChoice(
+          flags.observability,
+          previousAnswer,
+          results.frontend,
+          results.backend,
+        ),
       communication: ({ results, previousAnswer }) =>
         getCommunicationChoice(flags.communication, results.backend, previousAnswer),
       testing: ({ results, previousAnswer }) =>
@@ -188,6 +193,7 @@ export async function gatherConfig(
           results.frontend,
           results.dbSetup,
           previousAnswer,
+          results.observability,
         ),
       serverDeploy: ({ results, previousAnswer }) =>
         getServerDeploymentChoice(

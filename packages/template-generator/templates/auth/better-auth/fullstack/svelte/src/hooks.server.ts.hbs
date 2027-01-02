@@ -1,3 +1,7 @@
+{{#if (includes observability "sentry")}}
+import "./instrument.server.ts";
+import * as Sentry from "@sentry/sveltekit";
+{{/if}}
 {{#if (eq api "orpc")}}
 import "./lib/orpc.server";
 {{/if}}
@@ -35,3 +39,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 		building,
 	});
 };
+{{#if (includes observability "sentry")}}
+
+export const handleError = Sentry.handleErrorWithSentry();
+{{/if}}

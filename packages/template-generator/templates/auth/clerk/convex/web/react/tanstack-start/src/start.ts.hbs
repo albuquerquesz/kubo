@@ -1,8 +1,19 @@
 import { clerkMiddleware } from '@clerk/tanstack-react-start/server'
 import { createStart } from '@tanstack/react-start'
+{{#if (includes observability "sentry")}}
+import {
+	sentryGlobalFunctionMiddleware,
+	sentryGlobalRequestMiddleware,
+} from '@sentry/tanstackstart-react'
+{{/if}}
 
 export const startInstance = createStart(() => {
 	return {
+{{#if (includes observability "sentry")}}
+		requestMiddleware: [sentryGlobalRequestMiddleware, clerkMiddleware()],
+		functionMiddleware: [sentryGlobalFunctionMiddleware],
+{{else}}
 		requestMiddleware: [clerkMiddleware()],
+{{/if}}
 	}
 })

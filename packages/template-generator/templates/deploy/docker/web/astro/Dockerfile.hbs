@@ -45,6 +45,10 @@ ENV PUBLIC_STRIPE_PUBLISHABLE_KEY=${PUBLIC_STRIPE_PUBLISHABLE_KEY}
 # astro.config.mjs turns it into the only domain trusted behind a proxy
 ARG CORS_ORIGIN
 {{/if}}
+{{#if (includes observability "sentry")}}
+ARG {{publicEnvKey frontend "SENTRY_DSN"}}
+ENV {{publicEnvKey frontend "SENTRY_DSN"}}=${{publicEnvKey frontend "SENTRY_DSN"}}
+{{/if}}
 ENV NODE_ENV=production
 RUN cd {{layoutPath "app:web"}} && {{packageManager}} run build
 ENV SKIP_ENV_VALIDATION=

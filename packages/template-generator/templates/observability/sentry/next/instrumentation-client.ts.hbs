@@ -1,0 +1,9 @@
+import * as Sentry from "@sentry/nextjs";
+import { env } from "{{packageScope}}/env/web";
+
+import { sentryOptions } from "@/lib/sentry-options";
+
+const dsn = env.NEXT_PUBLIC_SENTRY_DSN;
+if (dsn) Sentry.init({ ...sentryOptions, dsn });
+
+export const onRouterTransitionStart = Sentry.captureRouterTransitionStart;

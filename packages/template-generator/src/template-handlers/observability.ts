@@ -14,12 +14,15 @@ export function processObservabilityTemplates(
     for (const artifact of entry.artifacts) {
       if (!matchesObservabilityTarget(artifact.target, vfs, config)) continue;
 
+      if (artifact.isOwnedElsewhere?.(config)) continue;
+
       processSingleTemplate(
         vfs,
         templates,
         artifact.templatePath,
         artifact.destinationPath(config),
         config,
+        artifact.variables?.(config),
       );
     }
   }

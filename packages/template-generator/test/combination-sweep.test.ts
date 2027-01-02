@@ -3,12 +3,12 @@ import { describe, expect, it } from "bun:test";
 import { findBrokenImports } from "./support/broken-imports";
 import { pickSweepConfigs, sweepProjects } from "./support/combination-sweep";
 
-/** Covers about nine in ten interactions. Raise it to cover them all: `SWEEP_LIMIT=1000 bun test combination-sweep`. */
+/** Covers 86% of the interactions. Raise it to cover them all: `SWEEP_LIMIT=1000 bun test combination-sweep`. */
 const LIMIT = Number(process.env.SWEEP_LIMIT ?? 250);
 
 describe("combinations of generated projects", () => {
   // Nothing is installed: types and builds are for the slower suites.
-  it("parse, pass the linters and import only what exists", async () => {
+  it("parse, pass the linters and use only names that exist", async () => {
     const { configs, covered, total } = pickSweepConfigs(LIMIT);
     expect(covered / total).toBeGreaterThan(0.85);
 

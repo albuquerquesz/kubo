@@ -1,5 +1,7 @@
+import { getObservabilityCompatibilityIssue } from "@kubojs/types";
+
 import { DEFAULT_CONFIG } from "../constants";
-import type { Backend, DatabaseSetup, Frontend, Runtime, WebDeploy } from "../types";
+import type { Backend, DatabaseSetup, Frontend, Observability, Runtime, WebDeploy } from "../types";
 import { WEB_FRAMEWORKS } from "../utils/compatibility";
 import { UserCancelledError } from "../utils/errors";
 import { isCancel, navigableSelect, preferValidInitial } from "./navigable";
@@ -44,6 +46,7 @@ export async function getDeploymentChoice(
   frontend: Frontend[] = [],
   dbSetup?: DatabaseSetup,
   previousValue?: WebDeploy,
+  observability: Observability = [],
 ) {
   if (deployment !== undefined) return deployment;
   if (!hasWebFrontend(frontend)) {
@@ -63,14 +66,26 @@ export async function getDeploymentChoice(
     "none",
   ] as const satisfies readonly WebDeploy[];
 
-  const options: DeploymentOption[] = availableDeployments.map((deploy) => {
-    const { label, hint } = getDeploymentDisplay(deploy);
-    return {
-      value: deploy,
-      label,
-      hint,
-    };
-  });
+  const options: DeploymentOption[] = availableDeployments
+    .filter((webDeploy) =>
+      observability.every(
+        (provider) =>
+          getObservabilityCompatibilityIssue({
+            provider,
+            backend,
+            frontends: frontend,
+            webDeploy,
+          }) === null,
+      ),
+    )
+    .map((deploy) => {
+      const { label, hint } = getDeploymentDisplay(deploy);
+      return {
+        value: deploy,
+        label,
+        hint,
+      };
+    });
 
   const response = await navigableSelect<WebDeploy>({
     message: "Select web deployment",

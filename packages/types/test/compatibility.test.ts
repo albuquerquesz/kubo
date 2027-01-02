@@ -208,3 +208,61 @@ describe("communication normalization", () => {
     ).toEqual(["arara"]);
   });
 });
+
+describe("Sentry compatibility", () => {
+  const SSR_FRONTENDS = [
+    "next",
+    "nuxt",
+    "svelte",
+    "astro",
+    "react-router",
+    "tanstack-start",
+  ] as const;
+  const sentry: Partial<ProjectConfigDraft> = { observability: ["sentry"] };
+
+  it("accepts every web frontend and every dedicated backend", () => {
+    for (const frontend of [...SSR_FRONTENDS, "tanstack-router", "solid"] as const) {
+      expect(codes({ ...sentry, frontend: [frontend] })).not.toContain("observability");
+    }
+    for (const backend of ["hono", "express", "fastify", "elysia", "nestjs"] as const) {
+      expect(codes({ ...sentry, frontend: [], backend })).not.toContain("observability");
+    }
+  });
+
+  it("requires a web frontend or a server of its own", () => {
+    for (const backend of ["convex", "none"] as const) {
+      expect(codes({ ...sentry, frontend: ["native-bare"], backend })).toContain("observability");
+      expect(codes({ ...sentry, backend })).not.toContain("observability");
+    }
+  });
+
+  it("blocks server-rendered frontends on Cloudflare, but not static ones or Himetrica", () => {
+    for (const frontend of SSR_FRONTENDS) {
+      const stack: Partial<ProjectConfigDraft> = { frontend: [frontend], webDeploy: "cloudflare" };
+      expect(codes({ ...stack, ...sentry })).toContain("observability");
+      expect(codes({ ...stack, observability: ["himetrica"] })).not.toContain("observability");
+    }
+    for (const frontend of ["tanstack-router", "solid"] as const) {
+      expect(codes({ ...sentry, frontend: [frontend], webDeploy: "cloudflare" })).not.toContain(
+        "observability",
+      );
+    }
+  });
+
+  it("drops only Sentry when normalizing a blocked stack", () => {
+    const { config, adjustments } = normalizeCompatibility({
+      ...validConfig,
+      frontend: ["next"],
+      webDeploy: "cloudflare",
+      observability: ["himetrica", "sentry"],
+    });
+
+    expect(config.observability).toEqual(["himetrica"]);
+    expect(adjustments).toContainEqual({
+      code: "observability",
+      field: "observability",
+      value: ["himetrica"],
+    });
+    expect(evaluate(config).issues).toEqual([]);
+  });
+});

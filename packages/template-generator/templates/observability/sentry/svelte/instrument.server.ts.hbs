@@ -1,0 +1,10 @@
+import * as Sentry from "@sentry/sveltekit";
+{{#if (eq backend "self")}}
+import { SENTRY_DSN } from "$app/env/private";
+{{else}}
+import { PUBLIC_SENTRY_DSN } from "$app/env/public";
+{{/if}}
+import { sentryOptions } from "#lib/sentry-options.ts";
+
+const dsn = {{#if (eq backend "self")}}SENTRY_DSN{{else}}PUBLIC_SENTRY_DSN{{/if}};
+if (dsn) Sentry.init({ ...sentryOptions, dsn });

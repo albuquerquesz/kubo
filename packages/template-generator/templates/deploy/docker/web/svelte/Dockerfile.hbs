@@ -37,6 +37,10 @@ ENV {{publicEnvKey frontend "HIMETRICA_API_KEY"}}=${{publicEnvKey frontend "HIME
 ARG PUBLIC_CONVEX_URL
 ENV PUBLIC_CONVEX_URL=${PUBLIC_CONVEX_URL}
 {{/if}}
+{{#if (includes observability "sentry")}}
+ARG {{publicEnvKey frontend "SENTRY_DSN"}}
+ENV {{publicEnvKey frontend "SENTRY_DSN"}}=${{publicEnvKey frontend "SENTRY_DSN"}}
+{{/if}}
 ENV NODE_ENV=production
 RUN cd {{layoutPath "app:web"}} && {{packageManager}} run build
 ENV SKIP_ENV_VALIDATION=

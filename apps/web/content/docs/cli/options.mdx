@@ -334,6 +334,27 @@ Provider de pagamentos:
 - `abacatepay`: Checkout hospedado e webhooks para pagamentos no Brasil
 - `stripe`: Embedded Checkout e webhook de fulfillment
 
+## Observabilidade
+
+### `--observability <providers...>`
+
+Providers de observabilidade (aceita mais de um, por exemplo `--observability himetrica sentry`):
+
+- `none`: Sem observabilidade
+- `himetrica`: Analytics, erros e Web Vitals no navegador
+- `sentry`: Erros não tratados do site e da API, com o SDK oficial de cada framework
+
+O `sentry` envia só erros: tracing, replay e profiling ficam desligados e respostas 4xx esperadas não são enviadas. Usuário, cabeçalhos, cookies, corpo e query strings não são coletados, e erros do banco vão sem a mensagem, só com tipo, código e pilha; no Drizzle, vai também o SQL da consulta, sem os parâmetros. Nos outros textos, o filtro remove o que reconhece, como e-mails e CPF formatado, mas não garante tudo: não coloque dados privados em mensagens de erro, caminhos de URL ou código-fonte. Sem DSN, o projeto funciona normalmente e nada é enviado. As variáveis são opcionais:
+
+- DSN pública do site, com o prefixo do framework: `VITE_SENTRY_DSN`, `NEXT_PUBLIC_SENTRY_DSN`, `NUXT_PUBLIC_SENTRY_DSN` ou `PUBLIC_SENTRY_DSN`
+- `SENTRY_DSN` no servidor
+
+**Compatibilidade do Sentry:**
+
+- exige um frontend web ou um backend com servidor próprio; apps nativos e funções do Convex não são cobertos
+- não é compatível com `--web-deploy cloudflare` em frontends com SSR (`next`, `nuxt`, `svelte`, `astro`, `react-router`, `tanstack-start`); `tanstack-router` e `solid` funcionam
+- com runtime `bun` no servidor, exige Bun 1.3.14 ou mais novo
+
 ## Addons
 
 ### `--addons <types...>`

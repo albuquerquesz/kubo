@@ -1,4 +1,8 @@
 import { Module } from "@nestjs/common";
+{{#if (includes observability "sentry")}}
+import { APP_FILTER } from "@nestjs/core";
+import { SentryGlobalFilter } from "@sentry/nestjs/setup";
+{{/if}}
 import { HealthModule } from "./health/health.module";
 {{#if (eq auth "better-auth")}}
 import { AuthModule } from "./auth/auth.module";
@@ -11,5 +15,9 @@ import { AuthModule } from "./auth/auth.module";
     AuthModule,
 {{/if}}
   ],
+{{#if (includes observability "sentry")}}
+  // Keep first: later filters would otherwise hide errors from Sentry.
+  providers: [{ provide: APP_FILTER, useClass: SentryGlobalFilter }],
+{{/if}}
 })
 export class AppModule {}

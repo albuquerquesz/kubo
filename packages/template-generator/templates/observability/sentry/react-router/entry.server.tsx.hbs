@@ -1,0 +1,20 @@
+import "./instrument.server";
+
+import { createReadableStreamFromReadable } from "@react-router/node";
+import * as Sentry from "@sentry/react-router";
+import { renderToPipeableStream } from "react-dom/server";
+import { type HandleErrorFunction, isRouteErrorResponse, ServerRouter } from "react-router";
+
+export default Sentry.createSentryHandleRequest({
+  ServerRouter,
+  renderToPipeableStream,
+  createReadableStreamFromReadable,
+});
+
+const captureError = Sentry.createSentryHandleError({ logErrors: true });
+
+export const handleError: HandleErrorFunction = (error, args) => {
+  // Unmatched routes and thrown 4xx responses are expected.
+  if (isRouteErrorResponse(error) && error.status < 500) return;
+  return captureError(error, args);
+};

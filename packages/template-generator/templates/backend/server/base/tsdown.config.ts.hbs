@@ -1,7 +1,11 @@
 import { defineConfig } from 'tsdown';
 
 export default defineConfig({
+{{#if (and (includes observability "sentry") (ne runtime "workers"))}}
+    entry: ['./src/index.ts', './src/instrument.ts'],
+{{else}}
     entry: './src/index.ts',
+{{/if}}
     format: 'esm',
     outDir: './dist',
     clean: true,

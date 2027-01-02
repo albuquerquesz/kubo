@@ -1,6 +1,7 @@
 import { getPublicEnvKey, hasWebFrontend, type ProjectConfig } from "@kubojs/types";
 
 import { appFile, scopedName } from "../layout-paths";
+import { getSentryServerPackage } from "../sentry-packages";
 
 type IntegrationSetup = {
   readonly enabled: (config: ProjectConfig) => boolean;
@@ -34,6 +35,98 @@ This project includes the [Himetrica TypeScript tracker](https://www.himetrica.c
 4. Add product events with the SDK's \`track\` method; do not send secrets, source code, or raw user input.
 
 The generated integration is browser-only. Keep Himetrica secret keys out of client projects and use the Himetrica Server API from a server-only module for trusted backend events.
+`;
+};
+
+const SOURCE_MAPS_OFF = "sourcemaps: { upload: false, injectDebugIds: false }";
+
+/** Frameworks whose generated config already holds the switch for source map uploads. */
+const SENTRY_SOURCE_MAP_CONFIGS = [
+  { frontend: "next", file: "next.config.ts", off: SOURCE_MAPS_OFF },
+  { frontend: "nuxt", file: "nuxt.config.ts", off: SOURCE_MAPS_OFF },
+  { frontend: "astro", file: "astro.config.mjs", off: SOURCE_MAPS_OFF },
+  { frontend: "svelte", file: "vite.config.ts", off: "autoUploadSourceMaps: false" },
+] as const;
+
+const generateSentrySetup = (config: ProjectConfig): string => {
+  const hasWeb = hasWebFrontend(config.frontend);
+  const hasServer = getSentryServerPackage(config) !== undefined;
+  const serverApp = config.backend === "self" ? "web" : "server";
+  const variables = [
+    ...(hasWeb
+      ? [
+          `- \`${getPublicEnvKey(config.frontend, "SENTRY_DSN")}\` in \`${appFile(config, "web", ".env")}\` (public, web app)`,
+        ]
+      : []),
+    ...(hasServer
+      ? [`- \`SENTRY_DSN\` in \`${appFile(config, serverApp, ".env")}\` (server)`]
+      : []),
+  ];
+  const sourceMapConfig = SENTRY_SOURCE_MAP_CONFIGS.find(({ frontend }) =>
+    config.frontend.includes(frontend),
+  );
+  const sourceMaps = sourceMapConfig
+    ? `In \`${appFile(config, "web", sourceMapConfig.file)}\`, set \`org\`, \`project\` and \`authToken: process.env.SENTRY_AUTH_TOKEN\` in the Sentry options and remove \`${sourceMapConfig.off}\`.`
+    : "Run `npx @sentry/wizard@latest -i sourcemaps` in the app you want to cover; it adds the upload step to that app's build.";
+  const runsOnBun = hasServer && config.backend !== "self" && config.runtime === "bun";
+  const bunNote =
+    config.backend === "nestjs"
+      ? "On Bun the SDK warns at startup that no diagnostics-channel injection was detected. Errors are still reported.\n"
+      : "The server SDK requires Bun 1.3.14 or newer.\n";
+  const webOptions = config.frontend.includes("nuxt")
+    ? "shared/utils/sentry-options.ts"
+    : "src/lib/sentry-options.ts";
+  const optionsFiles = [
+    ...(hasWeb ? [`\`${appFile(config, "web", webOptions)}\``] : []),
+    ...(hasServer && config.backend !== "self"
+      ? [`\`${appFile(config, "server", "src/lib/sentry-options.ts")}\``]
+      : []),
+  ].join(" and ");
+  const isStaticWeb = config.frontend.some(
+    (frontend) => frontend === "tanstack-router" || frontend === "solid",
+  );
+  const hasNodeServer = hasServer ? config.runtime !== "workers" : hasWeb && !isStaticWeb;
+  const notes = [
+    ...(config.frontend.includes("tanstack-start")
+      ? [
+          "TanStack Start: errors thrown on the server while rendering a page or running a route `loader` are not reported from there. Errors in server functions and server routes are.",
+        ]
+      : []),
+    ...(config.backend === "elysia"
+      ? [
+          'Elysia: Sentry makes Elysia read every request body. Give routes that read `request` themselves the `{ parse: "none" }` option, like the generated ones.',
+        ]
+      : []),
+    ...(hasNodeServer
+      ? [
+          "With a DSN set, an unhandled promise rejection on the server is reported and logged, but no longer ends the process. To keep the exit, set the [integration's `mode`](https://docs.sentry.io/platforms/javascript/guides/node/configuration/integrations/unhandledrejection/) to `strict`.",
+        ]
+      : []),
+  ].map((note) => `- ${note}`);
+  const uncovered = [
+    ...(config.backend === "convex" ? ["Convex functions"] : []),
+    ...(config.frontend.some((frontend) => frontend.startsWith("native-"))
+      ? ["the native app"]
+      : []),
+  ];
+
+  return `
+## Sentry Setup
+
+Unhandled errors are reported to [Sentry](https://docs.sentry.io/platforms/javascript/). Tracing, session replay and profiling are off. The options in ${optionsFiles} tell the SDK not to collect users, headers, cookies, bodies or query strings. Expected 4xx responses are not reported.
+
+Each event still has the error message, the URL path, the stack trace and the lines of code around the error. The same options send errors from the database as their type and code only, such as \`[database error 23505]\`, because their messages repeat the refused value. Drizzle errors also keep the SQL of the query, without its parameters. In other texts they shorten what is too long and remove what they recognize: query strings, email addresses, formatted CPF and CNPJ numbers, \`Bearer\` tokens, passwords in connection URLs, and the values that Drizzle, Prisma and JSON errors repeat. They cannot recognize other private data, such as names or numbers without punctuation, so keep it out of error messages, URL paths and source code.
+
+1. Create a Sentry project and copy its DSN.
+2. Set it where you want errors reported. Both the app and the build work without it, and nothing is sent:
+${variables.join("\n")}
+
+${runsOnBun ? bunNote : ""}${uncovered.length > 0 ? `Not covered by this setup: ${uncovered.join(" and ")}.\n` : ""}
+${notes.length > 0 ? `### Good to know\n\n${notes.join("\n")}\n\n` : ""}### Source maps
+
+Source maps are not uploaded by default, so production stack traces show built code. To turn the upload on, create an [organization token](https://docs.sentry.io/account/auth-tokens/), keep it in \`SENTRY_AUTH_TOKEN\` in your CI (never in the repository) and then:
+
+${sourceMaps}
 `;
 };
 
@@ -183,6 +276,10 @@ const INTEGRATION_SETUPS: readonly IntegrationSetup[] = [
     render: generateHimetricaSetup,
   },
   {
+    enabled: (config) => config.observability.includes("sentry"),
+    render: generateSentrySetup,
+  },
+  {
     enabled: (config) => config.communication.includes("millionsend"),
     render: generateMillionSendSetup,
   },
@@ -204,6 +301,10 @@ const INTEGRATION_FEATURES: readonly IntegrationFeature[] = [
   {
     enabled: (observability) => observability.includes("himetrica"),
     content: "- **Himetrica** - Browser analytics, error tracking, and Web Vitals",
+  },
+  {
+    enabled: (observability) => observability.includes("sentry"),
+    content: "- **Sentry** - Error monitoring for the web app and API",
   },
   {
     enabled: (_observability, communication) => communication.includes("millionsend"),

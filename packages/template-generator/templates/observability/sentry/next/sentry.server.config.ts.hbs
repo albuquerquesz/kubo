@@ -1,0 +1,11 @@
+import * as Sentry from "@sentry/nextjs";
+{{#if (eq backend "self")}}
+import { env } from "{{packageScope}}/env/server";
+{{else}}
+import { env } from "{{packageScope}}/env/web";
+{{/if}}
+
+import { sentryOptions } from "@/lib/sentry-options";
+
+const dsn = env.{{#if (eq backend "self")}}SENTRY_DSN{{else}}NEXT_PUBLIC_SENTRY_DSN{{/if}};
+if (dsn) Sentry.init({ ...sentryOptions, dsn });

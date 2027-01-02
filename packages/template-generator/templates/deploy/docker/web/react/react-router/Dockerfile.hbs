@@ -49,6 +49,10 @@ ENV VITE_CONVEX_SITE_URL=${VITE_CONVEX_SITE_URL}
 ARG VITE_STRIPE_PUBLISHABLE_KEY
 ENV VITE_STRIPE_PUBLISHABLE_KEY=${VITE_STRIPE_PUBLISHABLE_KEY}
 {{/if}}
+{{#if (includes observability "sentry")}}
+ARG {{publicEnvKey frontend "SENTRY_DSN"}}
+ENV {{publicEnvKey frontend "SENTRY_DSN"}}=${{publicEnvKey frontend "SENTRY_DSN"}}
+{{/if}}
 ENV NODE_ENV=production
 RUN cd {{layoutPath "app:web"}} && {{packageManager}} run build
 

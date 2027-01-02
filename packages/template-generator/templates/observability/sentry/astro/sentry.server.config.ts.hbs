@@ -1,0 +1,11 @@
+import * as Sentry from "@sentry/astro";
+{{#if (eq backend "self")}}
+import { SENTRY_DSN } from "astro:env/server";
+{{else}}
+import { PUBLIC_SENTRY_DSN } from "astro:env/client";
+{{/if}}
+
+import { sentryOptions } from "./src/lib/sentry-options";
+
+const dsn = {{#if (eq backend "self")}}SENTRY_DSN{{else}}PUBLIC_SENTRY_DSN{{/if}};
+if (dsn) Sentry.init({ ...sentryOptions, dsn });

@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, rm, symlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
-import type { Frontend, ProjectConfig } from "@kubojs/types";
+import { type Frontend, getPublicEnvKey, type ProjectConfig } from "@kubojs/types";
 
 import { generate } from "../src/generator";
 import { EMBEDDED_TEMPLATES } from "../src/templates.generated";
@@ -42,6 +42,8 @@ const frontends = [
   { frontend: "astro", key: "PUBLIC_SERVER_URL" },
 ] satisfies Array<{ frontend: Frontend; key: string }>;
 
+const fullStackFrontends: Frontend[] = ["tanstack-start", "svelte", "astro"];
+
 // Vite dev serves the file as it is, and the browser has no `process`.
 const browserGlobals = "globalThis.window = globalThis; delete globalThis.process;";
 
@@ -59,9 +61,10 @@ async function loadWebEnv(options: {
   key: string;
   env: Record<string, string>;
   setup: string;
+  config?: Partial<ProjectConfig>;
 }) {
   const result = await generate({
-    config: { ...baseConfig, frontend: [options.frontend] },
+    config: { ...baseConfig, ...options.config, frontend: [options.frontend] },
     templates: EMBEDDED_TEMPLATES,
   });
   if (result.isErr()) throw result.error;
@@ -109,6 +112,58 @@ describe("generated web environment", () => {
 
     expect(output).toContain("Invalid environment variables");
   });
+
+  it.each(frontends)("reads the Sentry DSN in the browser in $frontend", async ({ frontend }) => {
+    const key = getPublicEnvKey([frontend], "SENTRY_DSN");
+    const load = (dsn: string) =>
+      loadWebEnv({
+        frontend,
+        key,
+        env: { [key]: dsn },
+        setup: browserGlobals,
+        config: { backend: "none", runtime: "none", observability: ["sentry"] },
+      });
+
+    expect(await load("https://key@sentry.local/1")).toBe("loaded https://key@sentry.local/1\n");
+    expect(await load("")).toBe("loaded undefined\n");
+    expect(await load("invalid")).toContain("Invalid environment variables");
+  });
+
+  // Sentry is the only reason these projects have to validate anything in the web app.
+  it.each(fullStackFrontends)("reads the Sentry DSN in a full-stack %s app", async (frontend) => {
+    const key = getPublicEnvKey([frontend], "SENTRY_DSN");
+    const output = await loadWebEnv({
+      frontend,
+      key,
+      env: { [key]: "https://key@sentry.local/1" },
+      setup: "",
+      config: { backend: "self", runtime: "none", observability: ["sentry"] },
+    });
+
+    expect(output).toBe("loaded https://key@sentry.local/1\n");
+  });
+
+  // Their T3 Env packages are not installed in this repository, so the file cannot run here.
+  it.each(["next", "nuxt"] satisfies Frontend[])(
+    "imports zod for the Sentry DSN in a full-stack %s app",
+    async (frontend) => {
+      const result = await generate({
+        config: {
+          ...baseConfig,
+          frontend: [frontend],
+          backend: "self",
+          runtime: "none",
+          observability: ["sentry"],
+        },
+        templates: EMBEDDED_TEMPLATES,
+      });
+      if (result.isErr()) throw result.error;
+
+      const webEnv = readFile(result.value.root, "packages/env/src/web.ts");
+      expect(webEnv).toContain("z.url().optional()");
+      expect(webEnv).toContain('import { z } from "zod";');
+    },
+  );
 
   it.each(frontends)("keeps SKIP_ENV_VALIDATION on the server in $frontend", async (stack) => {
     const env = { [stack.key]: "invalid" };

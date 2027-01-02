@@ -193,6 +193,10 @@ export const env = createEnv({
 		STRIPE_PRICE_ID: z.string().min(1),
 		STRIPE_WEBHOOK_SECRET: z.string().min(1),
 {{/if}}
+{{#if (includes observability "sentry")}}
+		// Optional: without it Sentry stays off.
+		SENTRY_DSN: z.url().optional(),
+{{/if}}
 		CORS_ORIGIN: originSchema,
 		NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
 	{{#if (includes communication "millionsend")}}

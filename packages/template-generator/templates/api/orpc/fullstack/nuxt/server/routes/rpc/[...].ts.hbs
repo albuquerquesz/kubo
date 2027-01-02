@@ -5,12 +5,18 @@ import { onError } from "@orpc/server";
 import { BatchHandlerPlugin } from "@orpc/server/plugins";
 import { ZodToJsonSchemaConverter } from "@orpc/zod/zod4";
 import { appRouter } from "{{packageScope}}/api/routers/index";
+{{#if (includes observability "sentry")}}
+import { captureApiError } from "../../utils/capture-api-error";
+{{/if}}
 import { createContext } from "{{packageScope}}/api/context";
 
 const rpcHandler = new RPCHandler(appRouter, {
   interceptors: [
     onError((error) => {
       console.error(error);
+{{#if (includes observability "sentry")}}
+      captureApiError(error);
+{{/if}}
     }),
   ],
   plugins: [new BatchHandlerPlugin()],
@@ -25,6 +31,9 @@ const apiHandler = new OpenAPIHandler(appRouter, {
   interceptors: [
     onError((error) => {
       console.error(error);
+{{#if (includes observability "sentry")}}
+      captureApiError(error);
+{{/if}}
     }),
   ],
 });

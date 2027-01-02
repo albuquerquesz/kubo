@@ -1,0 +1,25 @@
+import * as Sentry from "@sentry/react-router";
+import { env } from "{{packageScope}}/env/web";
+import { type ComponentProps, StrictMode, startTransition } from "react";
+import { hydrateRoot } from "react-dom/client";
+import { isRouteErrorResponse } from "react-router";
+import { HydratedRouter } from "react-router/dom";
+
+import { sentryOptions } from "@/lib/sentry-options";
+
+const dsn = env.VITE_SENTRY_DSN;
+if (dsn) Sentry.init({ ...sentryOptions, dsn });
+
+const onError: ComponentProps<typeof HydratedRouter>["onError"] = (error, info) => {
+  if (isRouteErrorResponse(error) && error.status < 500) return;
+  Sentry.sentryOnError(error, info);
+};
+
+startTransition(() => {
+  hydrateRoot(
+    document,
+    <StrictMode>
+      <HydratedRouter onError={onError} />
+    </StrictMode>,
+  );
+});

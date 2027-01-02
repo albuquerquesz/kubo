@@ -1,6 +1,11 @@
 import type { ProjectConfig } from "@kubojs/types";
 
-import { processTemplateString, transformFilename, isBinaryFile } from "../core/template-processor";
+import {
+  processTemplateString,
+  transformFilename,
+  isBinaryFile,
+  type TemplateVariables,
+} from "../core/template-processor";
 import type { VirtualFileSystem } from "../core/virtual-fs";
 import { relocateLayoutFilePath } from "../layout-paths";
 
@@ -22,6 +27,7 @@ export function processSingleTemplate(
   templatePath: string,
   destPath: string,
   config: ProjectConfig,
+  variables?: TemplateVariables,
 ): void {
   const templateKey = templatePath.endsWith(".hbs") ? templatePath : `${templatePath}.hbs`;
   const content = templates.get(templateKey);
@@ -32,7 +38,7 @@ export function processSingleTemplate(
   if (isBinaryFile(templateKey)) {
     processedContent = "[Binary file]";
   } else if (templateKey.endsWith(".hbs")) {
-    processedContent = processTemplateString(content, config);
+    processedContent = processTemplateString(content, config, variables);
   } else {
     processedContent = content;
   }

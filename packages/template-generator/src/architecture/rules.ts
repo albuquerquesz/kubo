@@ -47,7 +47,8 @@ function webRole(rel: string, kind: WebKind): WebRole | undefined {
   if (/^(functions\/get-user|middleware\/auth)\.ts$/.test(rel) && kind === "react")
     return "auth-server";
   if (/^(utils|lib)\/(trpc|orpc)(\.server)?\.ts$/.test(rel)) return "api-client";
-  if (/^lib\/himetrica\.ts$/.test(rel)) return "observability";
+  if (/^lib\/(himetrica|sentry-options|capture-api-error|on-caught-error)\.ts$/.test(rel))
+    return "observability";
   if (/^components\/[^/]+\.(tsx|svelte|astro)$/.test(rel)) return "component";
   return undefined;
 }

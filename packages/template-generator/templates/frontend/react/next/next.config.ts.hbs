@@ -2,6 +2,9 @@ import "{{packageScope}}/env/web";
 {{#if (eq webDeploy "cloudflare")}}
 import { initOpenNextCloudflareForDev } from "@opennextjs/cloudflare";
 {{/if}}
+{{#if (includes observability "sentry")}}
+import { withSentryConfig } from "@sentry/nextjs/config";
+{{/if}}
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
@@ -20,7 +23,15 @@ const nextConfig: NextConfig = {
 	{{/if}}
 };
 
+{{#if (includes observability "sentry")}}
+// To upload source maps, set org, project and authToken and remove `sourcemaps`.
+export default withSentryConfig(nextConfig, {
+	sourcemaps: { upload: false, injectDebugIds: false },
+	telemetry: false,
+});
+{{else}}
 export default nextConfig;
+{{/if}}
 
 {{#if (eq webDeploy "cloudflare")}}
 initOpenNextCloudflareForDev();

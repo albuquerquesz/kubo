@@ -277,6 +277,15 @@ function buildClientVars(
     });
   }
 
+  if (observability.includes("sentry")) {
+    vars.push({
+      key: getPublicEnvKey(frontend, "SENTRY_DSN"),
+      value: "",
+      condition: true,
+      comment: "Sentry DSN of the web app — optional, empty keeps Sentry off",
+    });
+  }
+
   return vars;
 }
 
@@ -462,6 +471,7 @@ function buildServerVars(
   examples: ProjectConfig["examples"],
   communication: ProjectConfig["communication"],
   addons: ProjectConfig["addons"],
+  observability: ProjectConfig["observability"],
 ): EnvVariable[] {
   const hasReactRouter = frontend.includes("react-router");
   const hasSvelte = frontend.includes("svelte");
@@ -636,6 +646,12 @@ function buildServerVars(
       condition: payments.includes("stripe"),
       comment: "Stripe webhook signing secret (whsec_...)",
     },
+    {
+      key: "SENTRY_DSN",
+      value: "",
+      condition: observability.includes("sentry"),
+      comment: "Sentry DSN of the server — optional, empty keeps Sentry off",
+    },
   ];
 }
 
@@ -733,6 +749,12 @@ export function processEnvVariables(vfs: VirtualFileSystem, config: ProjectConfi
         condition: payments.includes("stripe") && !hasNuxt && !hasSvelte,
         comment: "Stripe publishable key (pk_...), baked into the web image at build time",
       },
+      {
+        key: getPublicEnvKey(frontend, "SENTRY_DSN"),
+        value: "",
+        condition: observability.includes("sentry") && !hasNuxt,
+        comment: "Baked into the web image at docker compose build time",
+      },
     ];
     if (rootComposeVars.some((v) => v.condition)) {
       writeEnvFile(vfs, ".env", rootComposeVars);
@@ -805,6 +827,7 @@ export function processEnvVariables(vfs: VirtualFileSystem, config: ProjectConfi
     examples,
     communication,
     addons,
+    observability,
   );
 
   if (backend === "self") {

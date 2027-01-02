@@ -1,0 +1,22 @@
+{{#if (eq api "orpc")}}
+import { ORPCError } from "@orpc/server";
+{{/if}}
+import * as Sentry from "{{sentryServerPackage}}";
+{{#if (eq api "trpc")}}
+import type { TRPCError } from "@trpc/server";
+import { getHTTPStatusCodeFromError } from "@trpc/server/http";
+{{/if}}
+
+{{#if (eq api "orpc")}}
+/** oRPC turns errors into responses, so the framework never sees them. Expected 4xx are skipped. */
+export function captureApiError(error: unknown): void {
+  if (error instanceof ORPCError && error.status < 500) return;
+  Sentry.captureException(error, { mechanism: { type: "orpc", handled: false } });
+}
+{{else}}
+/** tRPC turns errors into responses, so the framework never sees them. Expected 4xx are skipped. */
+export function captureApiError(error: TRPCError): void {
+  if (getHTTPStatusCodeFromError(error) < 500) return;
+  Sentry.captureException(error.cause ?? error, { mechanism: { type: "trpc", handled: false } });
+}
+{{/if}}

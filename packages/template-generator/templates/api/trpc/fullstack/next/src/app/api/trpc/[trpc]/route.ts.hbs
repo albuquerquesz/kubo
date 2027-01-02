@@ -1,5 +1,8 @@
 import { fetchRequestHandler } from "@trpc/server/adapters/fetch";
 import { appRouter } from "{{packageScope}}/api/routers/index";
+{{#if (includes observability "sentry")}}
+import { captureApiError } from "@/lib/capture-api-error";
+{{/if}}
 import { createContext } from "{{packageScope}}/api/context";
 import { NextRequest } from "next/server";
 
@@ -8,6 +11,9 @@ function handler(req: NextRequest) {
 		endpoint: "/api/trpc",
 		req,
 		router: appRouter,
+{{#if (includes observability "sentry")}}
+		onError: ({ error }) => captureApiError(error),
+{{/if}}
 		createContext: () => createContext(req),
 	});
 }

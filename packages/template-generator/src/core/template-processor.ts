@@ -9,6 +9,7 @@ import {
 import Handlebars from "handlebars";
 import isBinaryPath from "is-binary-path";
 
+import { getSentryServerPackage, getSentryWebPackage } from "../sentry-packages";
 import { registerLayoutHelpers } from "./layout-helpers";
 
 registerLayoutHelpers(Handlebars);
@@ -77,10 +78,23 @@ Handlebars.registerPartial(
   `{{#if (eq database "mysql")}}mysql://build:build@localhost:3306/build{{else if (eq database "mongodb")}}mongodb://localhost:27017/build{{else if (eq database "sqlite")}}:memory:{{else}}postgresql://build:build@localhost:5432/build{{/if}}`,
 );
 
+/** Values only one template needs, on top of the project config. */
+export type TemplateVariables = Readonly<Record<string, string | undefined>>;
+
 /** `{{packageScope}}` in templates: `layout.scope`, or `@<projectName>` by default. */
-export function processTemplateString(content: string, context: ProjectConfig): string {
+export function processTemplateString(
+  content: string,
+  context: ProjectConfig,
+  variables: TemplateVariables = {},
+): string {
   const packageScope = getLayoutPackageScope(context.layout, context.projectName);
-  return Handlebars.compile(content)({ ...context, packageScope });
+  return Handlebars.compile(content)({
+    ...context,
+    ...variables,
+    packageScope,
+    sentryWebPackage: () => getSentryWebPackage(context.frontend),
+    sentryServerPackage: () => getSentryServerPackage(context),
+  });
 }
 
 export function isBinaryFile(filePath: string): boolean {
