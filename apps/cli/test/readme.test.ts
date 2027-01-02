@@ -36,6 +36,21 @@ async function generateReadme(config: Parameters<typeof createVirtual>[0]): Prom
 }
 
 describe("README generation", () => {
+  it.each([
+    ["postgres", "drizzle"],
+    ["mysql", "prisma"],
+  ] as const)("starts the %s container before the schema is applied", async (database, orm) => {
+    const readme = await generateReadme({ database, orm, dbSetup: "docker" });
+    const setup = readme.slice(readme.indexOf("## Database Setup"));
+
+    expect(setup.indexOf("bun run db:start")).toBeGreaterThan(0);
+    expect(setup.indexOf("bun run db:start")).toBeLessThan(setup.indexOf("bun run db:push"));
+  });
+
+  it("does not mention a container without Docker", async () => {
+    expect(await generateReadme({ database: "mysql", orm: "drizzle" })).not.toContain("db:start");
+  });
+
   it("documents AbacatePay setup for self + next projects", async () => {
     const readme = await generateReadme({
       frontend: ["next"],

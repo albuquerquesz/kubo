@@ -21,6 +21,7 @@ export function createPrismaClient() {
 		user: url.username,
 		password: url.password,
 		database: url.pathname.slice(1),
+		allowPublicKeyRetrieval: url.searchParams.get("allowPublicKeyRetrieval") === "true",
 	};
 
 	const adapter = new PrismaMariaDb(connectionConfig);
@@ -54,6 +55,7 @@ export function createPrismaClient({{#if (and (eq backend "self") (eq webDeploy 
 		user: url.username,
 		password: url.password,
 		database: url.pathname.slice(1),
+		allowPublicKeyRetrieval: url.searchParams.get("allowPublicKeyRetrieval") === "true",
 	};
 
 	const adapter = new PrismaMariaDb(connectionConfig);

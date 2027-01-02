@@ -54,7 +54,9 @@ function getDatabaseUrl(database: Database, projectName: string) {
     case "postgres":
       return `postgresql://postgres:password@localhost:5432/${projectName}`;
     case "mysql":
-      return `mysql://user:password@localhost:3306/${projectName}`;
+      // MySQL 8.4 sends its public key to a client without TLS, and the drivers refuse the key by
+      // default. Only the URL of this local container accepts it, so remote databases stay protected.
+      return `mysql://user:password@localhost:3306/${projectName}?allowPublicKeyRetrieval=true`;
     case "mongodb":
       return `mongodb://root:password@localhost:27017/${projectName}?authSource=admin`;
     default:
