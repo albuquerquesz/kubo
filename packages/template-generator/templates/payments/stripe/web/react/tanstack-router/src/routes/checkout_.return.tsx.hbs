@@ -1,10 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-{{#if (ne backend "self")}}
 import { env } from "{{packageScope}}/env/web";
-{{/if}}
 
-export const Route = createFileRoute("/checkout/return")({ component: CheckoutReturnPage });
+export const Route = createFileRoute("/checkout_/return")({ component: CheckoutReturnPage });
 function CheckoutReturnPage() {
 	const [status, setStatus] = useState("pending");
 	useEffect(() => { const sessionId = new URLSearchParams(window.location.search).get("session_id"); if (!sessionId) return; const baseUrl = {{#if (eq backend "self")}}""{{else}}env.VITE_SERVER_URL{{/if}}; void fetch(`${baseUrl}/api/payments/stripe/checkout/${sessionId}`).then((response) => response.json()).then((payload: { data?: { paymentStatus?: string } }) => setStatus(payload.data?.paymentStatus ?? "pending")); }, []);

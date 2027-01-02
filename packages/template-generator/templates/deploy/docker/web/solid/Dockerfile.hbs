@@ -37,6 +37,10 @@ ENV {{publicEnvKey frontend "HIMETRICA_API_KEY"}}=${{publicEnvKey frontend "HIME
 ARG VITE_CONVEX_URL
 ENV VITE_CONVEX_URL=${VITE_CONVEX_URL}
 {{/if}}
+{{#if (includes payments "stripe")}}
+ARG VITE_STRIPE_PUBLISHABLE_KEY
+ENV VITE_STRIPE_PUBLISHABLE_KEY=${VITE_STRIPE_PUBLISHABLE_KEY}
+{{/if}}
 ENV NODE_ENV=production
 RUN cd {{layoutPath "app:web"}} && {{packageManager}} run build
 

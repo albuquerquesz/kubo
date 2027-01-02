@@ -40,7 +40,7 @@ const backends = [
 
 const webFrontends = FRONTEND_VALUES.filter(isWebFrontend);
 
-/** Where each framework reads the key, when it is not `lib/himetrica.ts` with the env package. */
+/** Where each framework reads the key, when it is not `import.meta.env` in `lib/himetrica.ts`. */
 const KEY_READERS = new Map([
   ["nuxt", { file: "app/plugins/himetrica.client.ts", code: "public.himetricaApiKey" }],
   ["next", { file: "src/components/himetrica.tsx", code: "env.NEXT_PUBLIC_HIMETRICA_API_KEY" }],
@@ -88,7 +88,7 @@ describe("Himetrica in generated projects", () => {
 
         const reader = KEY_READERS.get(frontend) ?? {
           file: "src/lib/himetrica.ts",
-          code: `env.${key}`,
+          code: `import.meta.env.${key}`,
         };
         expect(files.get(`apps/web/${reader.file}`)).toContain(reader.code);
       });
@@ -137,6 +137,17 @@ describe("Himetrica in generated projects", () => {
 
     expect(frontmatter).not.toContain("lib/himetrica");
     expect(markup).toMatch(/<script>\s*import "\.\.\/lib\/himetrica";\s*<\/script>/);
+  });
+
+  // `process` is not defined in the browser with `astro dev` and `react-router dev`.
+  it("keeps the env package, which reads `process`, out of the Vite tracker", async () => {
+    for (const frontend of webFrontends) {
+      for (const stack of backends) {
+        const files = await generateFiles({ frontend: [frontend], ...stack });
+        const tracker = files.get("apps/web/src/lib/himetrica.ts") ?? "";
+        expect(tracker).not.toMatch(/\/env\/web|process\./);
+      }
+    }
   });
 
   it("skips the setup section without a web app", async () => {

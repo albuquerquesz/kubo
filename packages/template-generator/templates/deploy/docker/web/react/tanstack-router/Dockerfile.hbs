@@ -41,6 +41,14 @@ ENV VITE_CONVEX_URL=${VITE_CONVEX_URL}
 ARG VITE_CLERK_PUBLISHABLE_KEY
 ENV VITE_CLERK_PUBLISHABLE_KEY=${VITE_CLERK_PUBLISHABLE_KEY}
 {{/if}}
+{{#if (and (eq backend "convex") (eq auth "better-auth"))}}
+ARG VITE_CONVEX_SITE_URL
+ENV VITE_CONVEX_SITE_URL=${VITE_CONVEX_SITE_URL}
+{{/if}}
+{{#if (includes payments "stripe")}}
+ARG VITE_STRIPE_PUBLISHABLE_KEY
+ENV VITE_STRIPE_PUBLISHABLE_KEY=${VITE_STRIPE_PUBLISHABLE_KEY}
+{{/if}}
 ENV NODE_ENV=production
 RUN cd {{layoutPath "app:web"}} && {{packageManager}} run build
 
