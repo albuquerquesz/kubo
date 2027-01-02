@@ -1,0 +1,11 @@
+node_modules
+.DS_Store
+.angular
+dist
+*.local
+.env
+.env.*
+
+.wrangler
+.alchemy
+.dev.vars*

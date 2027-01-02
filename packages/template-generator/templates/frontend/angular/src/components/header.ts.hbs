@@ -1,0 +1,41 @@
+import { Component } from "@angular/core";
+import { RouterLink, RouterLinkActive } from "@angular/router";
+{{#if (eq auth "better-auth")}}
+
+import { UserMenu } from "./user-menu";
+{{/if}}
+
+@Component({
+  selector: "app-header",
+  imports: [RouterLink, RouterLinkActive{{#if (eq auth "better-auth")}}, UserMenu{{/if}}],
+  template: `
+    <header class="flex h-14 items-center justify-between gap-4 border-b border-border px-4">
+      <nav class="flex gap-4 text-sm">
+        @for (link of links; track link.to) {
+          <a
+            [routerLink]="link.to"
+            routerLinkActive
+            [routerLinkActiveOptions]="{ exact: true }"
+            ariaCurrentWhenActive="page"
+            class="text-muted-foreground transition-colors hover:text-foreground aria-[current=page]:text-foreground"
+            >\{{ link.label }}</a
+          >
+        }
+      </nav>
+      {{#if (eq auth "better-auth")}}
+      <app-user-menu />
+      {{/if}}
+    </header>
+  `,
+})
+export class Header {
+  protected readonly links = [
+    { to: "/", label: "Home" },
+    {{#if (eq auth "better-auth")}}
+    { to: "/dashboard", label: "Dashboard" },
+    {{/if}}
+    {{#if (includes examples "todo")}}
+    { to: "/todos", label: "Todos" },
+    {{/if}}
+  ];
+}

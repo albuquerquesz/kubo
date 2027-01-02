@@ -1,0 +1,51 @@
+import { Component } from "@angular/core";
+{{#if (eq api "orpc")}}
+import { injectQuery } from "@tanstack/angular-query";
+
+import { orpc } from "@/utils/orpc";
+{{/if}}
+
+const TITLE_TEXT = `
+ ██████╗ ███████╗████████╗████████╗███████╗██████╗
+ ██╔══██╗██╔════╝╚══██╔══╝╚══██╔══╝██╔════╝██╔══██╗
+ ██████╔╝█████╗     ██║      ██║   █████╗  ██████╔╝
+ ██╔══██╗██╔══╝     ██║      ██║   ██╔══╝  ██╔══██╗
+ ██████╔╝███████╗   ██║      ██║   ███████╗██║  ██║
+ ╚═════╝ ╚══════╝   ╚═╝      ╚═╝   ╚══════╝╚═╝  ╚═╝
+
+ ████████╗    ███████╗████████╗ █████╗  ██████╗██╗  ██╗
+ ╚══██╔══╝    ██╔════╝╚══██╔══╝██╔══██╗██╔════╝██║ ██╔╝
+    ██║       ███████╗   ██║   ███████║██║     █████╔╝
+    ██║       ╚════██║   ██║   ██╔══██║██║     ██╔═██╗
+    ██║       ███████║   ██║   ██║  ██║╚██████╗██║  ██╗
+    ╚═╝       ╚══════╝   ╚═╝   ╚═╝  ╚═╝ ╚═════╝╚═╝  ╚═╝
+ `;
+
+@Component({
+  selector: "app-home",
+  template: `
+    <div class="mx-auto grid max-w-3xl gap-6 px-4 py-8">
+      <pre class="overflow-x-auto font-mono text-xs leading-tight sm:text-sm">\{{ title }}</pre>
+      {{#if (eq api "orpc")}}
+      <section class="card p-4">
+        <h2 class="mb-2 font-medium">API Status</h2>
+        <p class="flex items-center gap-2 text-sm text-muted-foreground" aria-live="polite">
+          @if (health.isPending()) {
+            <span class="size-2 animate-pulse rounded-full bg-orange-400"></span> Checking...
+          } @else if (health.isSuccess()) {
+            <span class="size-2 rounded-full bg-green-500"></span> Connected
+          } @else {
+            <span class="size-2 rounded-full bg-red-500"></span> Disconnected
+          }
+        </p>
+      </section>
+      {{/if}}
+    </div>
+  `,
+})
+export class Home {
+  protected readonly title = TITLE_TEXT;
+  {{#if (eq api "orpc")}}
+  protected readonly health = injectQuery(() => orpc.healthCheck.queryOptions());
+  {{/if}}
+}

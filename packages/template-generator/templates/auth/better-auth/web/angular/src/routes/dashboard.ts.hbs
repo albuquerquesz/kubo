@@ -1,0 +1,33 @@
+import { Component, inject } from "@angular/core";
+{{#if (eq api "orpc")}}
+import { injectQuery } from "@tanstack/angular-query";
+{{/if}}
+
+import { Session } from "@/lib/session";
+{{#if (eq api "orpc")}}
+import { orpc } from "@/utils/orpc";
+{{/if}}
+
+@Component({
+  selector: "app-dashboard",
+  template: `
+    <div class="mx-auto grid max-w-3xl gap-6 px-4 py-8">
+      <div>
+        <h1 class="text-2xl font-semibold">Dashboard</h1>
+        <p class="text-muted-foreground">Welcome \{{ session.state().data?.user?.name }}</p>
+      </div>
+      {{#if (eq api "orpc")}}
+      <section class="card p-4">
+        <h2 class="mb-2 font-medium">Private API</h2>
+        <p class="text-sm text-muted-foreground">API: \{{ privateData.data()?.message }}</p>
+      </section>
+      {{/if}}
+    </div>
+  `,
+})
+export class Dashboard {
+  protected readonly session = inject(Session);
+  {{#if (eq api "orpc")}}
+  protected readonly privateData = injectQuery(() => orpc.privateData.queryOptions());
+  {{/if}}
+}
