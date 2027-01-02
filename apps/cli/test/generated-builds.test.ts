@@ -273,7 +273,7 @@ const buildSamples: BuildSample[] = [
     config: {
       ...baseConfig,
       frontend: ["angular", "native-uniwind"],
-      backend: "elysia",
+      backend: "hono",
       runtime: "bun",
       database: "sqlite",
       orm: "drizzle",
