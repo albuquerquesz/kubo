@@ -10,7 +10,7 @@ import type { APIRoute } from "astro";
 
 export const prerender = false;
 
-export const POST: APIRoute = async ({ request }) => {
+export const POST: APIRoute = async ({{#if (eq auth "better-auth")}}{ request }{{/if}}) => {
 {{#if (and (eq auth "better-auth") (or (eq runtime "workers") (eq serverDeploy "cloudflare") (and (eq backend "self") (eq webDeploy "cloudflare"))))}}
   const auth = createAuth();
 {{/if}}

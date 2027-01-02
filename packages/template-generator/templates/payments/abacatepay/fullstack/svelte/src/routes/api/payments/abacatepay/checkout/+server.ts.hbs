@@ -11,7 +11,7 @@ import { auth } from "{{packageScope}}/auth";
 import { createAbacatePayHostedCheckout } from "{{packageScope}}/payments/lib/abacatepay";
 import type { RequestHandler } from "@sveltejs/kit";
 
-export const POST: RequestHandler = async ({ request }) => {
+export const POST: RequestHandler = async ({{#if (eq auth "better-auth")}}{ request }{{/if}}) => {
 	{{#if (and (eq auth "better-auth") (or (eq runtime "workers") (eq serverDeploy "cloudflare") (and (eq backend "self") (eq webDeploy "cloudflare"))))}}
 	const auth = createAuth({{#if (and (eq backend "self") (eq webDeploy "cloudflare"))}}env{{/if}});
 	{{/if}}

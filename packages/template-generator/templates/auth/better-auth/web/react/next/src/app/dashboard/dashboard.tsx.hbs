@@ -1,7 +1,9 @@
 "use client";
 {{#if (includes payments "abacatepay")}}
 import { Button } from "{{packageScope}}/ui/components/button";
+{{#if (ne backend "self")}}
 import { env } from "{{packageScope}}/env/web";
+{{/if}}
 {{/if}}
 {{#if (eq api "orpc")}}
 import { useQuery } from "@tanstack/react-query";

@@ -341,7 +341,9 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "{{packageScope}}/ui/components/tooltip";
+{{#if (ne backend "self")}}
 import { env } from "{{packageScope}}/env/web";
+{{/if}}
 
 export default function AIPage() {
   const [input, setInput] = useState("");

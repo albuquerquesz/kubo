@@ -1,5 +1,5 @@
 {{#if (eq webDeploy "cloudflare")}}
-/// <reference path="{{layoutRelative "app:web/src" "package:env" "env.d.ts"}}" />
+/// <reference types="{{layoutRelative "app:web/src" "package:env" "env"}}" />
 {{/if}}
 {{#if (and (eq backend "self") (eq api "orpc"))}}
 import type { AppRouterClient } from "{{packageScope}}/api/routers/index";
