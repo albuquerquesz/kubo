@@ -39,6 +39,7 @@ export async function processDeployTemplates(
       nuxt: "nuxt",
       svelte: "svelte",
       astro: "astro",
+      angular: "angular",
     };
 
     for (const f of config.frontend) {
