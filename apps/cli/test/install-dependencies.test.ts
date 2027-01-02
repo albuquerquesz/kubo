@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { installDependencies } from "../src/helpers/core/install-dependencies";
 import type { PackageManager } from "../src/types";
 
-const changedVariables = ["PATH", "BTS_SKIP_EXTERNAL_COMMANDS", "BTS_TEST_MODE"];
+const changedVariables = ["PATH", "BTS_SKIP_EXTERNAL_COMMANDS", "BTS_TEST_MODE", "CI"];
 
 const ESCAPE = "\u001b";
 const TERMINAL_TOKEN = new RegExp(`${ESCAPE}\\[[\\d;?]*[A-Za-z]|[\\s\\S]`, "gu");
@@ -52,6 +52,8 @@ describe("slow dependency installation", () => {
     originalValues = changedVariables.map((name) => [name, process.env[name]]);
     delete process.env.BTS_SKIP_EXTERNAL_COMMANDS;
     delete process.env.BTS_TEST_MODE;
+    // In CI the spinner prints plain lines and never erases them, unlike in a user's terminal.
+    delete process.env.CI;
     process.env.PATH = `${directory}:${process.env.PATH}`;
   });
 
