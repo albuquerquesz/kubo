@@ -3,7 +3,9 @@ import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
 import {
   CONSENT_STORAGE_KEY,
   hasAnalyticsConsent,
+  openConsentPreferences,
   readConsent,
+  shouldAskConsent,
   subscribeConsent,
   writeConsent,
 } from "../src/lib/consent";
@@ -54,13 +56,54 @@ describe("analytics consent", () => {
     writeConsent("denied");
     expect(hasAnalyticsConsent()).toBe(false);
 
-    writeConsent(null);
-    expect(readConsent()).toBeNull();
-    expect(listener).toHaveBeenCalledTimes(3);
+    expect(listener).toHaveBeenCalledTimes(2);
 
     unsubscribe();
     writeConsent("granted");
-    expect(listener).toHaveBeenCalledTimes(3);
+    expect(listener).toHaveBeenCalledTimes(2);
+  });
+
+  test("reopening the card keeps the answer until a new one is given", () => {
+    expect(shouldAskConsent()).toBe(true);
+    writeConsent("denied");
+    expect(shouldAskConsent()).toBe(false);
+
+    openConsentPreferences();
+    expect(shouldAskConsent()).toBe(true);
+    expect(readConsent()).toBe("denied");
+
+    writeConsent("denied");
+    expect(shouldAskConsent()).toBe(false);
+  });
+
+  test("keeps the answer in memory when storage is blocked", () => {
+    const { localStorage } = window;
+    Object.defineProperty(window, "localStorage", {
+      configurable: true,
+      get() {
+        throw new DOMException("blocked", "SecurityError");
+      },
+    });
+    writeConsent("denied");
+    expect(readConsent()).toBe("denied");
+    expect(shouldAskConsent()).toBe(false);
+
+    Object.defineProperty(window, "localStorage", { configurable: true, value: localStorage });
+    writeConsent("granted");
+    expect(window.localStorage.getItem(CONSENT_STORAGE_KEY)).toBe("granted");
+  });
+
+  test("a refusal that cannot be saved wins over an older acceptance", () => {
+    writeConsent("granted");
+    const { setItem } = window.localStorage;
+    window.localStorage.setItem = () => {
+      throw new DOMException("full", "QuotaExceededError");
+    };
+    writeConsent("denied");
+    expect(hasAnalyticsConsent()).toBe(false);
+
+    window.localStorage.setItem = setItem;
+    writeConsent("denied");
   });
 
   test("ignores unknown stored values", () => {

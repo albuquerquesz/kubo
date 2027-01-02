@@ -43,7 +43,7 @@ export const EMBEDDED_TEMPLATES: Map<string, string> = new Map([
 	"linter": {
 		"enabled": true,
 		"rules": {
-			"recommended": true,
+			"preset": "recommended",
 			"a11y": {
 				"noLabelWithoutControl": "off",
 				"useKeyWithClickEvents": "off",
@@ -53,12 +53,9 @@ export const EMBEDDED_TEMPLATES: Map<string, string> = new Map([
 				"useExhaustiveDependencies": "info"
 			},
 			"nursery": {
-				"useSortedClasses": {
+				"useTailwindSortedClasses": {
 					"level": "warn",
-					"fix": "safe",
-					"options": {
-						"functions": ["clsx", "cva", "cn"]
-					}
+					"fix": "safe"
 				}
 			},
 			"style": {
@@ -87,12 +84,17 @@ export const EMBEDDED_TEMPLATES: Map<string, string> = new Map([
 		"parser": {
 			"tailwindDirectives": true
 		}
+	},
+	"tailwind": {
+		"mergeFunctions": ["clsx", "cn"],
+		"variantFunctions": ["cva"]
 	}
-	{{#if (or (includes frontend "svelte") (includes frontend "nuxt"))}}
+	{{#if (or (includes frontend "svelte") (includes frontend "nuxt") (includes frontend "astro") (includes frontend "native-uniwind") (includes frontend "native-bare"))}}
 	,
 	"overrides": [
+		{{#if (or (includes frontend "svelte") (includes frontend "nuxt") (includes frontend "astro"))}}
 		{
-			"includes": ["**/*.svelte", "**/*.vue"],
+			"includes": ["**/*.svelte", "**/*.vue", "**/*.astro"],
 			"linter": {
 				"rules": {
 					"style": {
@@ -105,7 +107,25 @@ export const EMBEDDED_TEMPLATES: Map<string, string> = new Map([
 					}
 				}
 			}
+		}{{#if (or (includes frontend "native-uniwind") (includes frontend "native-bare"))}},{{/if}}
+		{{/if}}
+		{{#if (or (includes frontend "native-uniwind") (includes frontend "native-bare"))}}
+		{
+			"includes": ["apps/native/**"],
+			"linter": {
+				"rules": {
+					"correctness": {
+						"noReactNativeRawText": {
+							"level": "error",
+							"options": {
+								"skip": [{{#if (includes frontend "native-bare")}}"ExpoUIText"{{else}}"Label", "Button.Label", "Card.Title", "Card.Description", "Chip.Label"{{/if}}]
+							}
+						}
+					}
+				}
+			}
 		}
+		{{/if}}
 	]
 	{{/if}}
 }
@@ -926,13 +946,15 @@ export const queryClient = new QueryClient({
 async function expoFetch(request: Request, init?: RequestInit) {
 	const { fetch } = await import("expo/fetch");
 
-	return fetch(request.url, {
+	const response = await fetch(request.url, {
 		body: await request.blob(),
 		headers: request.headers,
 		method: request.method,
 		signal: request.signal,
 		...init,
 	});
+	// It works like a Response, but lacks \`textStream\`, which Bun's types add to the global one.
+	return response as unknown as Response;
 }
 
 export const link = new RPCLink({
@@ -7336,7 +7358,6 @@ const { data: session } = authClient.useSession();
 const mutedColor = useThemeColor("muted");
 const successColor = useThemeColor("success");
 const dangerColor = useThemeColor("danger");
-const foregroundColor = useThemeColor("foreground");
 
 return (
 <Container className="p-6">
@@ -9355,7 +9376,7 @@ const handleSignOut = async () => {
   </div>
 </template>
 `],
-  ["auth/better-auth/web/nuxt/app/middleware/auth.ts.hbs", `export default defineNuxtRouteMiddleware(async (to, from) => {
+  ["auth/better-auth/web/nuxt/app/middleware/auth.ts.hbs", `export default defineNuxtRouteMiddleware(async () => {
   if (import.meta.server) return;
 
   const { $authClient } = useNuxtApp();
@@ -9533,7 +9554,6 @@ export const authClient = createAuthClient({
 import { Button } from "{{packageScope}}/ui/components/button";
 import { env } from "{{packageScope}}/env/web";
 {{/if}}
-import { authClient } from "@/lib/auth-client";
 {{#if (eq api "orpc")}}
 import { useQuery } from "@tanstack/react-query";
 import { orpc } from "@/utils/orpc";
@@ -9543,13 +9563,7 @@ import { useQuery } from "@tanstack/react-query";
 import { trpc } from "@/utils/trpc";
 {{/if}}
 
-export default function Dashboard({
-
-	session
-}: {
-
-	session: typeof authClient.$Infer.Session;
-}) {
+export default function Dashboard() {
 	{{#if (eq api "orpc")}}
 	const privateData = useQuery(orpc.privateData.queryOptions());
 	{{/if}}
@@ -9626,7 +9640,7 @@ export default async function DashboardPage() {
 		<div>
 			<h1>Dashboard</h1>
 			<p>Welcome {session.user.name}</p>
-			<Dashboard session={session}  />
+			<Dashboard />
 		</div>
 	);
 }
@@ -10381,7 +10395,7 @@ import { trpc } from "@/utils/trpc";
 {{#if (or (eq api "orpc") (eq api "trpc"))}}
 import { useQuery } from "@tanstack/react-query";
 {{/if}}
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useNavigate } from "react-router";
 
 export default function Dashboard() {
@@ -11839,6 +11853,7 @@ function RouteComponent() {
 			{{/if}}
 			{{#if (includes payments "abacatepay")}}
 			<button
+				type="button"
 				onClick={async () => {
 					const baseUrl = {{#if (eq backend "self")}}""{{else}}env.VITE_SERVER_URL{{/if}};
 					const response = await fetch(\`\${baseUrl}/api/payments/abacatepay/checkout\`, {
@@ -15635,7 +15650,9 @@ export * from "./abacatepay";
 {{#if (includes examples "todo")}}
 export * from "./todo";
 {{/if}}
+{{#unless (or (eq auth "better-auth") (includes payments "abacatepay") (includes examples "todo"))}}
 export {};
+{{/unless}}
 `],
   ["db/drizzle/mysql/drizzle.config.ts.hbs", `import { defineConfig } from "drizzle-kit";
 import dotenv from "dotenv";
@@ -26145,6 +26162,7 @@ export default defineConfig({
 }
 `],
   ["frontend/astro/public/favicon.svg", `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 128 128">
+    <title>Astro</title>
     <path d="M50.4 78.5a75.1 75.1 0 0 0-28.5 6.9l24.2-65.7c.7-2 1.9-3.2 3.4-3.2h29c1.5 0 2.7 1.2 3.4 3.2l24.2 65.7s-11.6-7-28.5-7L67 45.5c-.4-1.7-1.6-2.8-2.9-2.8-1.3 0-2.5 1.1-2.9 2.7L50.4 78.5Zm-1.1 28.2Zm-4.2-20.2c-2 6.6-.6 15.8 4.2 20.2a17.5 17.5 0 0 1 .2-.7 5.5 5.5 0 0 1 5.7-4.5c2.8.1 4.3 1.5 4.7 4.7.2 1.1.2 2.3.2 3.5v.4c0 2.7.7 5.2 2.2 7.4a13 13 0 0 0 5.7 4.9v-.3l-.2-.3c-1.8-5.6-.5-9.5 4.4-12.8l1.5-1a73 73 0 0 0 3.2-2.2 16 16 0 0 0 6.8-11.4c.3-2 .1-4-.6-6l-.8.6-1.6 1a37 37 0 0 1-22.4 2.7c-5-.7-9.7-2-13.2-6.2Z" />
     <style>
         path { fill: #000; }
@@ -27649,7 +27667,6 @@ import { useFonts } from "expo-font";
 import { Stack } from "expo-router";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { useUnistyles } from "react-native-unistyles";
-import { StatusBar } from "expo-status-bar";
 
 export const unstable_settings = {
   anchor: "(drawer)",
@@ -28622,15 +28639,15 @@ const styles = StyleSheet.create((theme, rt) => ({
 
 import FontAwesome from "@expo/vector-icons/FontAwesome";
 import { forwardRef } from "react";
-import { Pressable } from "react-native";
+import { Pressable, type ViewInstance } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
 
 export const HeaderButton = forwardRef<
-  typeof Pressable,
+  ViewInstance,
   { onPress?: () => void }
 >(({ onPress }, ref) => {
   return (
-    <Pressable onPress={onPress} style={styles.button}>
+    <Pressable ref={ref} onPress={onPress} style={styles.button}>
       {({ pressed }) => (
         <FontAwesome
           name="info-circle"
@@ -29112,7 +29129,7 @@ export default function Layout() {
   );
 }
 `],
-  ["frontend/native/uniwind/app/(drawer)/_layout.tsx.hbs", `import React, { useCallback } from "react";
+  ["frontend/native/uniwind/app/(drawer)/_layout.tsx.hbs", `import { useCallback } from "react";
 import { Ionicons, MaterialIcons } from "@expo/vector-icons";
 import { Link } from "expo-router";
 import { Drawer } from "expo-router/drawer";
@@ -29251,7 +29268,7 @@ export default function TabLayout() {
 }
 `],
   ["frontend/native/uniwind/app/(drawer)/(tabs)/index.tsx.hbs", `import { Container } from "@/components/container";
-import { Text, View } from "react-native";
+import { View } from "react-native";
 import { Card } from "heroui-native";
 
 export default function Home() {
@@ -29267,7 +29284,7 @@ export default function Home() {
 }
 `],
   ["frontend/native/uniwind/app/(drawer)/(tabs)/two.tsx.hbs", `import { Container } from "@/components/container";
-import { Text, View } from "react-native";
+import { View } from "react-native";
 import { Card } from "heroui-native";
 
 export default function TabTwo() {
@@ -29534,7 +29551,9 @@ export default function NotFoundScreen() {
 							The page you're looking for doesn't exist.
 						</Text>
 						<Link href="/" asChild>
-							<Button size="sm">Go Home</Button>
+							<Button size="sm">
+								<Button.Label>Go Home</Button.Label>
+							</Button>
 						</Link>
 					</Surface>
 				</View>
@@ -30463,7 +30482,7 @@ export default function Home() {
           <p className="mb-4 text-sm text-muted-foreground">
             Launch a sample AbacatePay checkout without requiring sign-in.
           </p>
-          <button className="rounded-md border px-4 py-2 text-sm font-medium" onClick={openCheckout}>
+          <button type="button" className="rounded-md border px-4 py-2 text-sm font-medium" onClick={openCheckout}>
             Open Checkout
           </button>
         </section>
@@ -30536,7 +30555,7 @@ import { env } from "{{packageScope}}/env/web";
 {{/if}}
 {{else}}
 {{#unless (eq api "none")}}
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { {{#if (eq api "orval")}}QueryClient, {{/if}}QueryClientProvider } from "@tanstack/react-query";
 import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
 {{#if (eq api "orpc")}}
 import { queryClient } from "@/utils/orpc";
@@ -31124,7 +31143,7 @@ const TITLE_TEXT = \`
     ╚═╝       ╚══════╝   ╚═╝   ╚═╝  ╚═╝ ╚═════╝╚═╝  ╚═╝
  \`;
 
-export function meta({}: Route.MetaArgs) {
+export function meta(_args: Route.MetaArgs) {
   return [{ title: "{{projectName}}" }, { name: "description", content: "{{projectName}} is a web application" }];
 }
 
@@ -31196,7 +31215,7 @@ export default function Home() {
           <p className="mb-4 text-sm text-muted-foreground">
             Launch a sample AbacatePay checkout without requiring sign-in.
           </p>
-          <button className="rounded-md border px-4 py-2 text-sm font-medium" onClick={openCheckout}>
+          <button type="button" className="rounded-md border px-4 py-2 text-sm font-medium" onClick={openCheckout}>
             Open Checkout
           </button>
         </section>
@@ -31504,13 +31523,9 @@ if (!rootElement.innerHTML) {
 import { ThemeProvider } from "@/components/theme-provider";
 import { Toaster } from "{{packageScope}}/ui/components/sonner";
 {{#if (eq api "orpc")}}
-import { link, orpc } from "@/utils/orpc";
+import type { orpc } from "@/utils/orpc";
 import type { QueryClient } from "@tanstack/react-query";
 import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
-import { useState } from "react";
-import { createTanstackQueryUtils } from "@orpc/tanstack-query";
-import type { AppRouterClient } from "{{packageScope}}/api/routers/index";
-import { createORPCClient } from "@orpc/client";
 {{/if}}
 {{#if (eq api "trpc")}}
 import type { trpc } from "@/utils/trpc";
@@ -31561,11 +31576,6 @@ export const Route = createRootRouteWithContext<RouterAppContext>()({
 });
 
 function RootComponent() {
-  {{#if (eq api "orpc")}}
-  const [client] = useState<AppRouterClient>(() => createORPCClient(link));
-  const [orpcUtils] = useState(() => createTanstackQueryUtils(client));
-  {{/if}}
-
   return (
     <>
       <HeadContent />
@@ -31709,7 +31719,7 @@ function HomeComponent() {
           <p className="mb-4 text-sm text-muted-foreground">
             Launch a sample AbacatePay checkout without requiring sign-in.
           </p>
-          <button className="rounded-md border px-4 py-2 text-sm font-medium" onClick={openCheckout}>
+          <button type="button" className="rounded-md border px-4 py-2 text-sm font-medium" onClick={openCheckout}>
             Open Checkout
           </button>
         </section>
@@ -32338,7 +32348,7 @@ function HomeComponent() {
           <p className="mb-4 text-sm text-muted-foreground">
             Launch a sample AbacatePay checkout without requiring sign-in.
           </p>
-          <button className="rounded-md border px-4 py-2 text-sm font-medium" onClick={openCheckout}>
+          <button type="button" className="rounded-md border px-4 py-2 text-sm font-medium" onClick={openCheckout}>
             Open Checkout
           </button>
         </section>
@@ -32881,7 +32891,7 @@ function App() {
           <p class="mb-4 text-sm text-muted-foreground">
             Launch a sample AbacatePay checkout without requiring sign-in.
           </p>
-          <button class="rounded-md border px-4 py-2 text-sm font-medium" onClick={openCheckout}>
+          <button type="button" class="rounded-md border px-4 py-2 text-sm font-medium" onClick={openCheckout}>
             Open Checkout
           </button>
         </section>
@@ -34054,8 +34064,9 @@ export function getArara(): AraraClient {
 `],
   ["packages/email/src/index.ts.hbs", `{{#if (includes communication "resend")}}
 export * from "./lib/resend";
-{{/if}}
+{{else}}
 export {};
+{{/if}}
 `],
   ["packages/email/src/lib/resend.ts.hbs", `import { Resend } from "resend";
 import { env } from "{{packageScope}}/env/server";
@@ -35549,7 +35560,9 @@ export * from "./lib/abacatepay";
 {{#if (includes payments "stripe")}}
 export * from "./lib/stripe";
 {{/if}}
+{{#unless (or (includes payments "abacatepay") (includes payments "stripe"))}}
 export {};
+{{/unless}}
 `],
   ["packages/payments/tsconfig.json.hbs", `{
   "extends": "{{packageScope}}/config/tsconfig.base.json",
@@ -38306,7 +38319,7 @@ async function abacatePayFetch<T>(path: string, init: RequestInit): Promise<T> {
 		headers: {
 			Authorization: \`Bearer \${env.ABACATEPAY_API_KEY}\`,
 			"Content-Type": "application/json",
-			...(init.headers ?? {}),
+			...init.headers,
 		},
 	});
 
@@ -39192,9 +39205,8 @@ import { fetchStripeClientSecret } from "{{packageScope}}/payments/client";
 
 export const Route = createFileRoute("/checkout")({ component: CheckoutPage });
 function CheckoutPage() {
-	let container!: HTMLDivElement;
-	onMount(async () => { const stripe = await loadStripe(env.VITE_STRIPE_PUBLISHABLE_KEY); if (!stripe) return; const baseUrl = {{#if (eq backend "self")}}""{{else}}env.VITE_SERVER_URL{{/if}}; const checkout = await stripe.initEmbeddedCheckout({ fetchClientSecret: () => fetchStripeClientSecret(baseUrl) }); checkout.mount(container); });
-	return <main><h1>Checkout</h1><div ref={container} /></main>;
+	const mountCheckout = (container: HTMLDivElement) => onMount(async () => { const stripe = await loadStripe(env.VITE_STRIPE_PUBLISHABLE_KEY); if (!stripe) return; const baseUrl = {{#if (eq backend "self")}}""{{else}}env.VITE_SERVER_URL{{/if}}; const checkout = await stripe.initEmbeddedCheckout({ fetchClientSecret: () => fetchStripeClientSecret(baseUrl) }); checkout.mount(container); });
+	return <main><h1>Checkout</h1><div ref={mountCheckout} /></main>;
 }
 `],
   ["payments/stripe/web/svelte/src/routes/checkout/+page.svelte.hbs", `<script lang="ts">

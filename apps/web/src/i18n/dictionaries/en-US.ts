@@ -174,7 +174,7 @@ export const enUS = {
   cookies: {
     title: "Cookies and usage analytics",
     description:
-      "With your permission, we measure site usage and record anonymous Stack Builder sessions to improve Kubo. What you type is never recorded.",
+      "We count visits without cookies and without identifying you. With your permission, we also analyze site usage and record anonymous Stack Builder sessions to improve Kubo. What you type is never recorded.",
     learnMore: "Learn more",
     decline: "Decline",
     accept: "Accept",

@@ -181,7 +181,7 @@ export const ptBR: Dictionary = {
   cookies: {
     title: "Cookies e análise de uso",
     description:
-      "Com sua permissão, medimos o uso do site e gravamos sessões anônimas do Stack Builder para melhorar o Kubo. O que você digita nunca é gravado.",
+      "Contamos visitas sem cookies e sem identificar você. Com sua permissão, também analisamos o uso do site e gravamos sessões anônimas do Stack Builder para melhorar o Kubo. O que você digita nunca é gravado.",
     learnMore: "Saiba mais",
     decline: "Recusar",
     accept: "Aceitar",

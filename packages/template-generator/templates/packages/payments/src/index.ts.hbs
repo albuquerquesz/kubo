@@ -4,4 +4,6 @@ export * from "./lib/abacatepay";
 {{#if (includes payments "stripe")}}
 export * from "./lib/stripe";
 {{/if}}
+{{#unless (or (includes payments "abacatepay") (includes payments "stripe"))}}
 export {};
+{{/unless}}

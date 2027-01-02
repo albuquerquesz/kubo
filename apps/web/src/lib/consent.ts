@@ -4,30 +4,50 @@ export type AnalyticsConsent = "granted" | "denied";
 export const CONSENT_STORAGE_KEY = "kubo:analytics-consent";
 const CONSENT_EVENT = "kubo:analytics-consent-change";
 
-function storage(): Storage | null {
+/** Answer that could not be saved (blocked or full storage). It lasts until the page is reloaded. */
+let unsavedConsent: AnalyticsConsent | null = null;
+let preferencesOpen = false;
+
+/** Saved value; `null` too when storage is blocked (private mode, policies). */
+function readStorage(): string | null {
   try {
-    return typeof window === "undefined" ? null : window.localStorage;
+    return window.localStorage.getItem(CONSENT_STORAGE_KEY);
   } catch {
-    return null; // blocked storage (private mode, policies)
+    return null;
+  }
+}
+
+function saveToStorage(consent: AnalyticsConsent): boolean {
+  try {
+    window.localStorage.setItem(CONSENT_STORAGE_KEY, consent);
+    return true;
+  } catch {
+    return false;
   }
 }
 
 export function readConsent(): AnalyticsConsent | null {
-  const value = storage()?.getItem(CONSENT_STORAGE_KEY);
+  if (typeof window === "undefined") return null;
+  const value = unsavedConsent ?? readStorage();
   return value === "granted" || value === "denied" ? value : null;
 }
 
-/** Saves the answer (or clears it with `null`, which shows the card again). */
-export function writeConsent(consent: AnalyticsConsent | null): void {
-  const store = storage();
-  if (!store) return;
-  try {
-    if (consent) store.setItem(CONSENT_STORAGE_KEY, consent);
-    else store.removeItem(CONSENT_STORAGE_KEY);
-  } catch {
-    return;
-  }
+/** Saves the answer and closes the card. */
+export function writeConsent(consent: AnalyticsConsent): void {
+  if (typeof window === "undefined") return;
+  unsavedConsent = saveToStorage(consent) ? null : consent;
+  preferencesOpen = false;
   window.dispatchEvent(new Event(CONSENT_EVENT));
+}
+
+/** Shows the card again. The current answer stays valid until the visitor gives a new one. */
+export function openConsentPreferences(): void {
+  preferencesOpen = true;
+  window.dispatchEvent(new Event(CONSENT_EVENT));
+}
+
+export function shouldAskConsent(): boolean {
+  return preferencesOpen || readConsent() === null;
 }
 
 export function hasAnalyticsConsent(): boolean {

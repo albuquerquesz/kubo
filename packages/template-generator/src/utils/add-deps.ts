@@ -62,7 +62,8 @@ export const dependencyVersionMap = {
   "@aws-sdk/client-s3": "^3.879.0",
   "@aws-sdk/s3-request-presigner": "^3.879.0",
 
-  "@biomejs/biome": "^2.5.2",
+  // Exact, because biome.json uses a nursery rule and those change in minor versions.
+  "@biomejs/biome": "2.6.12",
 
   oxlint: "^1.72.0",
   oxfmt: "^0.57.0",

@@ -7,4 +7,6 @@ export * from "./abacatepay";
 {{#if (includes examples "todo")}}
 export * from "./todo";
 {{/if}}
+{{#unless (or (eq auth "better-auth") (includes payments "abacatepay") (includes examples "todo"))}}
 export {};
+{{/unless}}

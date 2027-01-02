@@ -8,6 +8,7 @@ import {
   renderUnsubscribePage,
   type UnsubscribePageState,
 } from "../shared/newsletter";
+import { parsePageView, readSmallBody, SITE_ORIGIN } from "../shared/page-views";
 import { internal } from "./_generated/api";
 import { httpAction } from "./_generated/server";
 import { authComponent, createAuth } from "./auth";
@@ -41,6 +42,25 @@ http.route({
     }
 
     return new Response("ok");
+  }),
+});
+
+// Anonymous page view from kubojs.dev. Nothing about the request besides the body is kept or logged.
+http.route({
+  path: "/page-views",
+  method: "POST",
+  handler: httpAction(async (ctx, req) => {
+    if (req.headers.get("origin") !== SITE_ORIGIN) return new Response(null, { status: 403 });
+
+    const headers = { "Access-Control-Allow-Origin": SITE_ORIGIN };
+    const body = await readSmallBody(req);
+    if (body === null) return new Response(null, { status: 413, headers });
+
+    const view = parsePageView(body);
+    if (!view) return new Response(null, { status: 400, headers });
+
+    await ctx.runMutation(internal.pageViews.record, view);
+    return new Response(null, { status: 204, headers });
   }),
 });
 
