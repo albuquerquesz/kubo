@@ -5,6 +5,7 @@ import { $ } from "execa";
 import fs from "fs-extra";
 import { format, type FormatOptions } from "oxfmt";
 
+import { dependencyVersionMap } from "../constants";
 import { ProjectCreationError } from "./errors";
 import { shouldSkipExternalCommands } from "./external-commands";
 
@@ -139,13 +140,14 @@ async function formatProjectWithBiome(projectDir: string): Promise<void> {
     return;
   }
 
+  const biome = `@biomejs/biome@${dependencyVersionMap["@biomejs/biome"]}`;
   const biomeResult = await Result.tryPromise({
     try: async () => {
       await $({
         cwd: projectDir,
         reject: false,
         stdio: "pipe",
-      })`bunx --bun @biomejs/biome@2.5.8 check --write .`;
+      })`bunx --bun ${biome} check --write .`;
     },
     catch: () => undefined,
   });
