@@ -18,6 +18,7 @@ import {
   sanitizeTesting,
 } from "../src/lib/sanitize-stack-addons";
 import { formatStackCommandForDisplay, generateStackCommand } from "../src/lib/stack-utils";
+import type { TechCategory } from "../src/lib/types";
 
 function createStack(overrides: Partial<StackState> = {}): StackState {
   return sanitizeStackState({ ...DEFAULT_STACK, ...overrides });
@@ -572,7 +573,7 @@ describe("stack builder D1 compatibility", () => {
     });
 
     expect(getDisabledReason(stack, "examples", "ai")).toBe(
-      "Exemplo de IA incompatível com frontend Solid ou Astro",
+      "Exemplo de IA incompatível com frontend Solid, Astro ou Angular",
     );
 
     const result = analyzeStackCompatibility({
@@ -581,6 +582,41 @@ describe("stack builder D1 compatibility", () => {
     });
 
     expect(result.adjustedStack?.examples).toEqual(["none"]);
+  });
+});
+
+describe("stack builder Angular compatibility", () => {
+  const stack = createStack({ frontend: ["angular"], backend: "hono", api: "orpc" });
+
+  test("selecting Angular replaces tRPC and keeps the command valid", () => {
+    const { adjustedStack } = analyzeStackCompatibility(
+      createStack({ frontend: ["angular"], backend: "hono", api: "trpc" }),
+    );
+
+    expect(adjustedStack?.api).toBe("orpc");
+    expect(generateStackCommand(stack)).toContain("--frontend angular");
+  });
+
+  test.each([
+    ["payments", "stripe", "Stripe ainda não está disponível com Angular"],
+    ["observability", "sentry", "Observabilidade ainda não está disponível com Angular"],
+    ["examples", "ai", "Exemplo de IA incompatível com frontend Solid, Astro ou Angular"],
+    ["addons", "vite-plus", "vite-plus ainda não é compatível com angular"],
+    ["backend", "convex", "Convex não é compatível com Angular"],
+    ["api", "trpc", "angular exige oRPC, não tRPC"],
+  ] satisfies Array<[TechCategory, string, string]>)(
+    "explains why %s %s is off",
+    (category, option, reason) => {
+      expect(getDisabledReason(stack, category, option)).toBe(reason);
+    },
+  );
+
+  test("keeps desktop and PWA add-ons off", () => {
+    for (const addon of ["tauri", "electrobun", "pwa"]) {
+      expect(getDisabledReason(stack, "addons", addon)).toContain(
+        "exige um frontend web compatível",
+      );
+    }
   });
 });
 

@@ -27,7 +27,7 @@ export type TerminalOption = {
 };
 
 export const PROJECT_TYPE_OPTIONS = [
-  { label: "Web", hint: "React, Vue or Svelte Web Application", selected: true },
+  { label: "Web", hint: "React, Vue, Svelte or Angular Web Application", selected: true },
   { label: "Native", hint: "Create a React Native/Expo app" },
 ] as const satisfies readonly TerminalOption[];
 
@@ -46,6 +46,7 @@ export const WEB_OPTIONS = [
   { label: "Svelte", hint: "web development for the rest of us" },
   { label: "Solid", hint: "Simple and performant reactivity for building user interfaces" },
   { label: "Astro", hint: "The web framework for content-driven websites" },
+  { label: "Angular", hint: "Standalone components, signals and zoneless change detection" },
   {
     label: "TanStack Start",
     hint: "SSR, Server Functions, API Routes and more with TanStack Router",

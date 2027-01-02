@@ -1,8 +1,11 @@
 import {
   ADDON_COMPATIBILITY,
+  ADDON_INCOMPATIBLE_FRONTENDS,
+  AI_UNSUPPORTED_FRONTENDS,
   CLERK_BACKENDS,
   CLERK_FRONTENDS,
   CONVEX_BETTER_AUTH_INCOMPATIBLE_FRONTENDS,
+  CONVEX_UNSUPPORTED_FRONTENDS,
   evaluate,
   COMMUNICATION_PRODUCT_NAMES,
   getCommunicationCompatibilityIssue,
@@ -354,6 +357,7 @@ function getPaymentMessage(config: ProjectConfigDraft): string {
 
   if (issue === "convex-unsupported") return `${label} não é suportado com Convex`;
   if (issue === "requires-web-frontend") return `${label} exige um frontend web`;
+  if (issue === "frontend-unsupported") return `${label} ainda não está disponível com Angular`;
   if (issue === "native-only-unsupported") {
     return `${label} v1 não suporta apps com frontend nativo`;
   }
@@ -383,6 +387,7 @@ function getCommunicationMessage(config: ProjectConfigDraft): string | null {
 }
 
 const OBSERVABILITY_MESSAGES = {
+  "frontend-unsupported": "Observabilidade ainda não está disponível com Angular",
   "requires-web-or-server": "Sentry exige frontend web ou backend com servidor próprio",
   "cloudflare-ssr-unsupported": "Sentry não funciona no deploy web Cloudflare com SSR",
 } satisfies Record<ObservabilityCompatibilityIssue, string>;
@@ -419,7 +424,7 @@ function getIssueMessage(issue: CompatibilityIssue, config: ProjectConfigDraft):
     return "Fullstack self usa as rotas de API nativas do frontend";
   }
   if (issue.code === "backend-convex-frontend") {
-    const incompatible = getFirstFrontend(config.frontend, ["solid", "astro"]);
+    const incompatible = getFirstFrontend(config.frontend, CONVEX_UNSUPPORTED_FRONTENDS);
     return `Convex não é compatível com ${incompatible ? incompatible[0].toUpperCase() + incompatible.slice(1) : "este frontend"}`;
   }
   if (issue.code === "backend-convex-better-auth-frontend") {
@@ -526,6 +531,11 @@ function getIssueMessage(issue: CompatibilityIssue, config: ProjectConfigDraft):
   if (issue.code === "auth-frontend") return CLERK_FRONTEND_REQUIREMENT;
   if (issue.code === "addon-frontend") {
     const addon = issue.values?.[0];
+    const incompatible =
+      addon && isAddon(addon)
+        ? getFirstFrontend(config.frontend, ADDON_INCOMPATIBLE_FRONTENDS[addon] ?? [])
+        : undefined;
+    if (incompatible) return `${addon} ainda não é compatível com ${incompatible}`;
     const frontends = addon && isAddon(addon) ? ADDON_COMPATIBILITY[addon] : undefined;
     return `${addon ?? "Este add-on"} exige um frontend web compatível${frontends?.length ? ` (${frontends.join(", ")})` : ""}`;
   }
@@ -541,10 +551,14 @@ function getIssueMessage(issue: CompatibilityIssue, config: ProjectConfigDraft):
     return "O exemplo Todo exige uma camada de API (tRPC ou oRPC)";
   if (issue.code === "example-todo-orval") return "O exemplo Todo não é compatível com Orval";
   if (issue.code === "example-ai-frontend") {
-    const frontend = getFirstFrontend(config.frontend, ["solid", "astro", "nuxt", "svelte"]);
+    const frontend = getFirstFrontend(config.frontend, [
+      ...AI_UNSUPPORTED_FRONTENDS,
+      "nuxt",
+      "svelte",
+    ]);
     return config.backend === "convex" && (frontend === "nuxt" || frontend === "svelte")
       ? `O exemplo de IA do Convex só suporta frontends baseados em React (não ${frontend})`
-      : "Exemplo de IA incompatível com frontend Solid ou Astro";
+      : "Exemplo de IA incompatível com frontend Solid, Astro ou Angular";
   }
   if (issue.code === "example-ai-backend") {
     return config.backend === "nestjs"
@@ -611,7 +625,10 @@ export function hasClerkCompatibleBackend(backend: string): boolean {
 }
 
 export function hasTauriCompatibleFrontend(webFrontend: string[], backend = ""): boolean {
-  return backend !== "self" && webFrontend.some(isDesktopWebFrontend);
+  return (
+    backend !== "self" &&
+    webFrontend.some((frontend) => ADDON_COMPATIBILITY.tauri.some((value) => value === frontend))
+  );
 }
 
 export function hasElectrobunCompatibleFrontend(webFrontend: string[], backend = ""): boolean {
