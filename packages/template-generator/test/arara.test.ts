@@ -92,7 +92,7 @@ describe("generated AraraHQ client", () => {
   }
 
   it("reads a message through an endpoint the installed SDK can call", () => {
-    const action = render("backend/convex/packages/backend/convex/arara.ts.hbs", "convex");
+    const action = render("communication/arara/convex/arara.ts.hbs", "convex");
     expect(action).not.toContain("messages.get(");
     expect(action).toContain("arara.api.get(`/v1/messages/");
   });

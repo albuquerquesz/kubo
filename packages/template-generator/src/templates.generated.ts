@@ -13844,56 +13844,6 @@ export const action = actionGeneric;
 export const internalAction = internalActionGeneric;
 export const httpAction = httpActionGeneric;
 `],
-  ["backend/convex/packages/backend/convex/arara.ts.hbs", `"use node";
-
-import { v } from "convex/values";
-import { action } from "./_generated/server";
-import { getArara } from "{{packageScope}}/arara";
-
-const messageInput = v.object({
-  receiver: v.string(),
-  body: v.optional(v.string()),
-  templateName: v.optional(v.string()),
-  templateVariables: v.optional(v.array(v.string())),
-});
-
-export const execute = action({
-  args: {
-    operation: v.union(
-      v.literal("send"),
-      v.literal("status"),
-      v.literal("listTemplates"),
-      v.literal("createTemplate"),
-      v.literal("templateStatus"),
-    ),
-    message: v.optional(messageInput),
-    messageId: v.optional(v.string()),
-    templateName: v.optional(v.string()),
-    template: v.optional(v.any()),
-  },
-  handler: async (ctx, args) => {
-    void ctx;
-    const arara = getArara();
-    switch (args.operation) {
-      case "send":
-        if (!args.message) throw new Error("message is required for send");
-        return arara.messages.send(args.message);
-      case "status":
-        if (!args.messageId) throw new Error("messageId is required for status");
-        // SDK 1.x has no messages.get: https://docs.ararahq.com/api-reference/messages
-        return arara.api.get(\`/v1/messages/\${encodeURIComponent(args.messageId)}\`);
-      case "listTemplates":
-        return arara.templates.list();
-      case "createTemplate":
-        if (!args.template) throw new Error("template is required for createTemplate");
-        return arara.templates.create(args.template);
-      case "templateStatus":
-        if (!args.templateName) throw new Error("templateName is required for templateStatus");
-        return arara.templates.getStatus(args.templateName);
-    }
-  },
-});
-`],
   ["backend/convex/packages/backend/convex/convex.config.ts.hbs", `import { defineApp } from "convex/server";
 {{#if (eq auth "better-auth")}}
 import betterAuth from "@convex-dev/better-auth/convex.config";
@@ -15278,6 +15228,56 @@ local.db-*
   ["base/tsconfig.json.hbs", `{
   "extends": "{{packageScope}}/config/tsconfig.base.json",
 }
+`],
+  ["communication/arara/convex/arara.ts.hbs", `"use node";
+
+import { v } from "convex/values";
+import { action } from "./_generated/server";
+import { getArara } from "{{packageScope}}/arara";
+
+const messageInput = v.object({
+  receiver: v.string(),
+  body: v.optional(v.string()),
+  templateName: v.optional(v.string()),
+  templateVariables: v.optional(v.array(v.string())),
+});
+
+export const execute = action({
+  args: {
+    operation: v.union(
+      v.literal("send"),
+      v.literal("status"),
+      v.literal("listTemplates"),
+      v.literal("createTemplate"),
+      v.literal("templateStatus"),
+    ),
+    message: v.optional(messageInput),
+    messageId: v.optional(v.string()),
+    templateName: v.optional(v.string()),
+    template: v.optional(v.any()),
+  },
+  handler: async (ctx, args) => {
+    void ctx;
+    const arara = getArara();
+    switch (args.operation) {
+      case "send":
+        if (!args.message) throw new Error("message is required for send");
+        return arara.messages.send(args.message);
+      case "status":
+        if (!args.messageId) throw new Error("messageId is required for status");
+        // SDK 1.x has no messages.get: https://docs.ararahq.com/api-reference/messages
+        return arara.api.get(\`/v1/messages/\${encodeURIComponent(args.messageId)}\`);
+      case "listTemplates":
+        return arara.templates.list();
+      case "createTemplate":
+        if (!args.template) throw new Error("template is required for createTemplate");
+        return arara.templates.create(args.template);
+      case "templateStatus":
+        if (!args.templateName) throw new Error("templateName is required for templateStatus");
+        return arara.templates.getStatus(args.templateName);
+    }
+  },
+});
 `],
   ["db-setup/docker-compose/mongodb/docker-compose.yml.hbs", `name: {{projectName}}
 
