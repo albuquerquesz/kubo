@@ -8817,10 +8817,15 @@ import { Session } from "@/lib/session";
     } @else if (isWaiting()) {
       <p role="status" class="py-10 text-center text-sm text-muted-foreground">Loading...</p>
     } @else if (session.state().error) {
-      <section role="alert" class="mx-auto grid max-w-md justify-items-center gap-2 p-10 text-center">
+      <section
+        role="alert"
+        class="mx-auto grid max-w-md justify-items-center gap-2 p-10 text-center"
+      >
         <h1 class="text-xl font-semibold">Could not reach the server</h1>
         <p class="text-sm text-muted-foreground">Your session was not checked. Try again.</p>
-        <button type="button" class="button button-outline mt-2" (click)="check()">Try again</button>
+        <button type="button" class="button button-outline mt-2" (click)="check()">
+          Try again
+        </button>
       </section>
     }
   \`,
@@ -8891,7 +8896,9 @@ import { getAuthError } from "@/lib/auth-error";
             [attr.aria-describedby]="isInvalid('password') ? 'password-error' : null"
           />
           @if (isInvalid("password")) {
-            <p id="password-error" class="text-sm text-destructive">Password must be at least 8 characters</p>
+            <p id="password-error" class="text-sm text-destructive">
+              Password must be at least 8 characters
+            </p>
           }
         </div>
         @if (error(); as message) {
@@ -8963,7 +8970,9 @@ import { getAuthError } from "@/lib/auth-error";
             [attr.aria-describedby]="isInvalid('name') ? 'name-error' : null"
           />
           @if (isInvalid("name")) {
-            <p id="name-error" class="text-sm text-destructive">Name must be at least 2 characters</p>
+            <p id="name-error" class="text-sm text-destructive">
+              Name must be at least 2 characters
+            </p>
           }
         </div>
         <div class="grid gap-2">
@@ -8993,7 +9002,9 @@ import { getAuthError } from "@/lib/auth-error";
             [attr.aria-describedby]="isInvalid('password') ? 'password-error' : null"
           />
           @if (isInvalid("password")) {
-            <p id="password-error" class="text-sm text-destructive">Password must be at least 8 characters</p>
+            <p id="password-error" class="text-sm text-destructive">
+              Password must be at least 8 characters
+            </p>
           }
         </div>
         @if (error(); as message) {
