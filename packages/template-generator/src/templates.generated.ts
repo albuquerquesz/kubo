@@ -1530,6 +1530,8 @@ import type { AppRouterClient } from "{{packageScope}}/api/routers/index";
 import { env } from "{{packageScope}}/env/web";
 
 export const queryClient = new QueryClient({
+  // Offline, a change fails right away instead of waiting in silence for the connection.
+  defaultOptions: { mutations: { networkMode: "always" } },
   queryCache: new QueryCache({
     onError: (error) => console.error(\`Error: \${error.message}\`),
   }),
@@ -8800,11 +8802,60 @@ import { AuthController } from "./auth.controller";
 })
 export class AuthModule {}
 `],
+  ["auth/better-auth/web/angular/src/components/private-area.ts", `import { Component, computed, effect, inject, signal } from "@angular/core";
+import { Router, RouterOutlet } from "@angular/router";
+
+import { Session } from "@/lib/session";
+
+/** Shows its child routes only while there is a session, and leaves for the login page when it ends. */
+@Component({
+  selector: "app-private-area",
+  imports: [RouterOutlet],
+  template: \`
+    @if (session.state().data) {
+      <router-outlet />
+    } @else if (isWaiting()) {
+      <p role="status" class="py-10 text-center text-sm text-muted-foreground">Loading...</p>
+    } @else if (session.state().error) {
+      <section role="alert" class="mx-auto grid max-w-md justify-items-center gap-2 p-10 text-center">
+        <h1 class="text-xl font-semibold">Could not reach the server</h1>
+        <p class="text-sm text-muted-foreground">Your session was not checked. Try again.</p>
+        <button type="button" class="button button-outline mt-2" (click)="check()">Try again</button>
+      </section>
+    }
+  \`,
+})
+export class PrivateArea {
+  protected readonly session = inject(Session);
+  private readonly router = inject(Router);
+  private readonly isChecking = signal(true);
+  protected readonly isWaiting = computed(
+    () => this.isChecking() || this.session.state().isPending,
+  );
+
+  constructor() {
+    void this.check();
+    effect(() => {
+      const { data, error } = this.session.state();
+      // Without an answer from the server, nobody knows whether the session ended.
+      if (data || error || this.isWaiting() || this.router.currentNavigation()) return;
+      void this.router.navigateByUrl("/login", { replaceUrl: true });
+    });
+  }
+
+  protected async check() {
+    this.isChecking.set(true);
+    await this.session.refresh();
+    this.isChecking.set(false);
+  }
+}
+`],
   ["auth/better-auth/web/angular/src/components/sign-in-form.ts", `import { Component, inject, output, signal } from "@angular/core";
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from "@angular/forms";
 import { Router } from "@angular/router";
 
 import { authClient } from "@/lib/auth-client";
+import { getAuthError } from "@/lib/auth-error";
 
 @Component({
   selector: "app-sign-in-form",
@@ -8822,9 +8873,10 @@ import { authClient } from "@/lib/auth-client";
             formControlName="email"
             class="input"
             [attr.aria-invalid]="isInvalid('email')"
+            [attr.aria-describedby]="isInvalid('email') ? 'email-error' : null"
           />
           @if (isInvalid("email")) {
-            <p class="text-sm text-destructive">Invalid email address</p>
+            <p id="email-error" class="text-sm text-destructive">Invalid email address</p>
           }
         </div>
         <div class="grid gap-2">
@@ -8836,9 +8888,10 @@ import { authClient } from "@/lib/auth-client";
             formControlName="password"
             class="input"
             [attr.aria-invalid]="isInvalid('password')"
+            [attr.aria-describedby]="isInvalid('password') ? 'password-error' : null"
           />
           @if (isInvalid("password")) {
-            <p class="text-sm text-destructive">Password must be at least 8 characters</p>
+            <p id="password-error" class="text-sm text-destructive">Password must be at least 8 characters</p>
           }
         </div>
         @if (error(); as message) {
@@ -8859,7 +8912,7 @@ export class SignInForm {
 
   private readonly router = inject(Router);
   protected readonly pending = signal(false);
-  protected readonly error = signal("");
+  protected readonly error = signal<string | null>(null);
   protected readonly form = inject(NonNullableFormBuilder).group({
     email: ["", [Validators.required, Validators.email]],
     password: ["", [Validators.required, Validators.minLength(8)]],
@@ -8875,14 +8928,11 @@ export class SignInForm {
     if (this.form.invalid) return;
 
     this.pending.set(true);
-    this.error.set("");
-    const { error } = await authClient.signIn.email(this.form.getRawValue());
+    this.error.set(null);
+    this.error.set(await getAuthError(authClient.signIn.email(this.form.getRawValue())));
     this.pending.set(false);
 
-    if (error) {
-      this.error.set(error.message ?? error.statusText);
-      return;
-    }
+    if (this.error()) return;
     await this.router.navigateByUrl("/dashboard");
   }
 }
@@ -8892,6 +8942,7 @@ import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from "@angula
 import { Router } from "@angular/router";
 
 import { authClient } from "@/lib/auth-client";
+import { getAuthError } from "@/lib/auth-error";
 
 @Component({
   selector: "app-sign-up-form",
@@ -8909,9 +8960,10 @@ import { authClient } from "@/lib/auth-client";
             formControlName="name"
             class="input"
             [attr.aria-invalid]="isInvalid('name')"
+            [attr.aria-describedby]="isInvalid('name') ? 'name-error' : null"
           />
           @if (isInvalid("name")) {
-            <p class="text-sm text-destructive">Name must be at least 2 characters</p>
+            <p id="name-error" class="text-sm text-destructive">Name must be at least 2 characters</p>
           }
         </div>
         <div class="grid gap-2">
@@ -8923,9 +8975,10 @@ import { authClient } from "@/lib/auth-client";
             formControlName="email"
             class="input"
             [attr.aria-invalid]="isInvalid('email')"
+            [attr.aria-describedby]="isInvalid('email') ? 'email-error' : null"
           />
           @if (isInvalid("email")) {
-            <p class="text-sm text-destructive">Invalid email address</p>
+            <p id="email-error" class="text-sm text-destructive">Invalid email address</p>
           }
         </div>
         <div class="grid gap-2">
@@ -8937,9 +8990,10 @@ import { authClient } from "@/lib/auth-client";
             formControlName="password"
             class="input"
             [attr.aria-invalid]="isInvalid('password')"
+            [attr.aria-describedby]="isInvalid('password') ? 'password-error' : null"
           />
           @if (isInvalid("password")) {
-            <p class="text-sm text-destructive">Password must be at least 8 characters</p>
+            <p id="password-error" class="text-sm text-destructive">Password must be at least 8 characters</p>
           }
         </div>
         @if (error(); as message) {
@@ -8960,7 +9014,7 @@ export class SignUpForm {
 
   private readonly router = inject(Router);
   protected readonly pending = signal(false);
-  protected readonly error = signal("");
+  protected readonly error = signal<string | null>(null);
   protected readonly form = inject(NonNullableFormBuilder).group({
     name: ["", [Validators.required, Validators.minLength(2)]],
     email: ["", [Validators.required, Validators.email]],
@@ -8977,22 +9031,20 @@ export class SignUpForm {
     if (this.form.invalid) return;
 
     this.pending.set(true);
-    this.error.set("");
-    const { error } = await authClient.signUp.email(this.form.getRawValue());
+    this.error.set(null);
+    this.error.set(await getAuthError(authClient.signUp.email(this.form.getRawValue())));
     this.pending.set(false);
 
-    if (error) {
-      this.error.set(error.message ?? error.statusText);
-      return;
-    }
+    if (this.error()) return;
     await this.router.navigateByUrl("/dashboard");
   }
 }
 `],
-  ["auth/better-auth/web/angular/src/components/user-menu.ts", `import { Component, inject } from "@angular/core";
+  ["auth/better-auth/web/angular/src/components/user-menu.ts", `import { Component, inject, signal } from "@angular/core";
 import { Router, RouterLink } from "@angular/router";
 
 import { authClient } from "@/lib/auth-client";
+import { getAuthError } from "@/lib/auth-error";
 import { Session } from "@/lib/session";
 
 @Component({
@@ -9018,6 +9070,9 @@ import { Session } from "@/lib/session";
         >
           Sign Out
         </button>
+        @if (error(); as message) {
+          <p role="alert" class="px-3 py-2 text-destructive">{{ message }}</p>
+        }
       </div>
     } @else {
       <a routerLink="/login" class="button button-outline">Sign In</a>
@@ -9027,9 +9082,12 @@ import { Session } from "@/lib/session";
 export class UserMenu {
   protected readonly session = inject(Session);
   private readonly router = inject(Router);
+  protected readonly error = signal<string | null>(null);
 
   protected async signOut() {
-    await authClient.signOut();
+    this.error.set(null);
+    this.error.set(await getAuthError(authClient.signOut()));
+    if (this.error()) return;
     await this.router.navigateByUrl("/");
   }
 }
@@ -9043,18 +9101,24 @@ export const authClient = createAuthClient({
   // better-auth derives its route-matching base from this URL's path, so the
   // public auth path must equal the server-side mount (/api/auth everywhere)
   baseURL: new URL("/api/auth", getServerUrl(env.NG_APP_SERVER_URL)).toString(),
+  // Notices, within a minute, a session that expired or was revoked on another device.
+  sessionOptions: { refetchInterval: 60 },
 });
 `],
-  ["auth/better-auth/web/angular/src/lib/auth-guard.ts", `import { inject } from "@angular/core";
-import { type CanActivateFn, Router } from "@angular/router";
+  ["auth/better-auth/web/angular/src/lib/auth-error.ts", `type AuthResponse = { error: { message?: string; statusText: string } | null };
 
-import { authClient } from "./auth-client";
-
-export const authGuard: CanActivateFn = async () => {
-  const router = inject(Router);
-  const { data } = await authClient.getSession();
-  return data ? true : router.createUrlTree(["/login"]);
-};
+/**
+ * Waits for a Better Auth request and returns what to tell the person, or null when it worked.
+ * With the server down the request rejects instead of returning an error.
+ */
+export async function getAuthError(request: Promise<AuthResponse>) {
+  try {
+    const { error } = await request;
+    return error && (error.message || error.statusText || "Something went wrong. Try again.");
+  } catch {
+    return "Could not reach the server. Try again.";
+  }
+}
 `],
   ["auth/better-auth/web/angular/src/lib/session.ts", `import { DestroyRef, Injectable, inject, signal } from "@angular/core";
 
@@ -9069,6 +9133,20 @@ export class Session {
   constructor() {
     const unsubscribe = authClient.useSession.subscribe((next) => this.value.set(next));
     inject(DestroyRef).onDestroy(unsubscribe);
+  }
+
+  /** Asks the server for the session and waits for the answer. */
+  async refresh() {
+    await this.state().refetch();
+    // Better Auth drops a request when a newer one starts, so the answer may still be on its way.
+    if (!this.state().isRefetching) return;
+    await new Promise<void>((resolve) => {
+      const stop = authClient.useSession.listen((next) => {
+        if (next.isRefetching) return;
+        stop();
+        resolve();
+      });
+    });
   }
 }
 `],
@@ -9093,7 +9171,11 @@ import { orpc } from "@/utils/orpc";
       {{#if (eq api "orpc")}}
       <section class="card p-4">
         <h2 class="mb-2 font-medium">Private API</h2>
-        <p class="text-sm text-muted-foreground">API: \\{{ privateData.data()?.message }}</p>
+        @if (privateData.isError()) {
+          <p role="alert" class="text-sm text-destructive">Could not load the private data.</p>
+        } @else {
+          <p class="text-sm text-muted-foreground">API: \\{{ privateData.data()?.message }}</p>
+        }
       </section>
       {{/if}}
     </div>
@@ -16960,7 +17042,6 @@ COPY --from=oven/bun:1 /usr/local/bin/bun /usr/local/bin/bun
 RUN npm install -g pnpm@11
 {{/if}}
 WORKDIR /app
-ENV SKIP_ENV_VALIDATION=1
 {{#if (eq orm "prisma")}}
 # prisma generate resolves DATABASE_URL at install time; the real value comes from compose at runtime
 ENV DATABASE_URL={{> buildDatabaseUrl}}
@@ -24513,10 +24594,12 @@ export const todoRouter = router({
   @@map("todo")
 }
 `],
-  ["examples/todo/web/angular/src/routes/todos.ts", `import { Component, signal } from "@angular/core";
+  ["examples/todo/web/angular/src/routes/todos.ts", `import { Component, type ElementRef, signal, viewChild } from "@angular/core";
 import { injectMutation, injectQuery } from "@tanstack/angular-query";
 
-import { orpc } from "@/utils/orpc";
+import { type client, orpc } from "@/utils/orpc";
+
+type Todo = Awaited<ReturnType<typeof client.todo.getAll>>[number];
 
 @Component({
   selector: "app-todos",
@@ -24526,7 +24609,7 @@ import { orpc } from "@/utils/orpc";
         <h1 class="text-xl font-semibold">Todo List</h1>
         <p class="mb-4 text-sm text-muted-foreground">Manage your tasks efficiently</p>
 
-        <form class="mb-6 flex gap-2" (submit)="add($event)">
+        <form class="flex gap-2" (submit)="add($event)">
           <input
             #input
             class="input"
@@ -24534,7 +24617,7 @@ import { orpc } from "@/utils/orpc";
             placeholder="Add a new task..."
             [value]="text()"
             (input)="text.set(input.value)"
-            [disabled]="create.isPending()"
+            [readonly]="create.isPending()"
           />
           <button
             type="submit"
@@ -24544,6 +24627,7 @@ import { orpc } from "@/utils/orpc";
             Add
           </button>
         </form>
+        <p role="alert" class="my-3 text-sm text-destructive">{{ error() }}</p>
 
         @if (todos.isPending()) {
           <p class="py-4 text-center text-sm text-muted-foreground">Loading...</p>
@@ -24557,10 +24641,11 @@ import { orpc } from "@/utils/orpc";
               <li class="flex items-center justify-between rounded-lg border border-border p-2">
                 <label class="flex min-w-0 items-center gap-2 text-sm">
                   <input
+                    #box
                     type="checkbox"
                     class="size-4 shrink-0 accent-primary"
                     [checked]="todo.completed"
-                    (change)="toggle.mutate({ id: todo.id, completed: !todo.completed })"
+                    (change)="setCompleted(todo.id, box)"
                   />
                   <span
                     class="wrap-anywhere"
@@ -24572,7 +24657,7 @@ import { orpc } from "@/utils/orpc";
                   type="button"
                   class="button button-ghost size-8 shrink-0 px-0"
                   aria-label="Delete todo"
-                  (click)="remove.mutate({ id: todo.id })"
+                  (click)="delete(todo.id)"
                 >
                   <svg
                     viewBox="0 0 24 24"
@@ -24601,15 +24686,46 @@ import { orpc } from "@/utils/orpc";
 })
 export class Todos {
   protected readonly text = signal("");
+  protected readonly error = signal("");
+  private readonly input = viewChild.required<ElementRef<HTMLInputElement>>("input");
   protected readonly todos = injectQuery(() => orpc.todo.getAll.queryOptions());
   private readonly refresh = { onSuccess: () => this.todos.refetch() };
   protected readonly create = injectMutation(() => orpc.todo.create.mutationOptions(this.refresh));
-  protected readonly toggle = injectMutation(() => orpc.todo.toggle.mutationOptions(this.refresh));
-  protected readonly remove = injectMutation(() => orpc.todo.delete.mutationOptions(this.refresh));
+  private readonly toggle = injectMutation(() => orpc.todo.toggle.mutationOptions(this.refresh));
+  private readonly remove = injectMutation(() => orpc.todo.delete.mutationOptions(this.refresh));
 
-  protected add(event: SubmitEvent) {
+  protected async add(event: SubmitEvent) {
     event.preventDefault();
-    this.create.mutate({ text: this.text().trim() }, { onSuccess: () => this.text.set("") });
+    const text = this.text().trim();
+    if (!text || this.create.isPending()) return;
+
+    const added = await this.save(this.create.mutateAsync({ text }), "Could not add the todo.");
+    if (added) this.text.set("");
+    this.input().nativeElement.focus();
+  }
+
+  protected async setCompleted(id: Todo["id"], box: HTMLInputElement) {
+    const completed = box.checked;
+    const change = this.toggle.mutateAsync({ id, completed });
+    if (await this.save(change, "Could not update the todo.")) return;
+    // The list did not change, so the checkbox has to go back by hand.
+    box.checked = !completed;
+  }
+
+  protected delete(id: Todo["id"]) {
+    return this.save(this.remove.mutateAsync({ id }), "Could not delete the todo.");
+  }
+
+  /** Waits for a change and tells the person when it fails. */
+  private async save(change: Promise<unknown>, message: string) {
+    this.error.set("");
+    try {
+      await change;
+      return true;
+    } catch {
+      this.error.set(\`\${message} Try again.\`);
+      return false;
+    }
   }
 }
 `],
@@ -26667,6 +26783,7 @@ dist
 }
 `],
   ["frontend/angular/public/favicon.svg", `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <title>Kubo</title>
   <rect width="32" height="32" rx="8" fill="#171717" />
   <path d="M10 8v16M22 8 12.5 16 22 24" fill="none" stroke="#fafafa" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" />
 </svg>
@@ -26675,7 +26792,7 @@ dist
 User-agent: *
 Disallow:
 `],
-  ["frontend/angular/scripts/with-env.mjs", `// Angular does not read .env files. This runs \`ng\` with the public variables, and the build
+  ["frontend/angular/scripts/with-env.mjs.hbs", `// Angular does not read .env files. This runs \`ng\` with the public variables, and the build
 // replaces \`import.meta.env\` with them. Their values end up in the browser.
 // Usage: node scripts/with-env.mjs ng <build|serve> [...args]
 import { spawn } from "node:child_process";
@@ -26688,6 +26805,15 @@ const PUBLIC_PREFIX = "NG_APP_";
 
 // Variables that are already set win over the file.
 config({ path: ".env", quiet: true });
+
+// The page is static, so a missing variable could only show up as a blank page later.
+try {
+  await import("{{packageScope}}/env/web");
+} catch (error) {
+  console.error(error.message);
+  console.error("Set the variables above in the .env file of the web app or in your hosting service.");
+  process.exit(1);
+}
 
 const publicEnv = Object.fromEntries(
   Object.entries(process.env).filter(([key]) => key.startsWith(PUBLIC_PREFIX)),
@@ -26730,7 +26856,7 @@ export const appConfig: ApplicationConfig = {
   ["frontend/angular/src/app.routes.ts.hbs", `import type { Routes } from "@angular/router";
 {{#if (eq auth "better-auth")}}
 
-import { authGuard } from "@/lib/auth-guard";
+import { PrivateArea } from "@/components/private-area";
 {{/if}}
 
 export const routes: Routes = [
@@ -26739,8 +26865,10 @@ export const routes: Routes = [
   { path: "login", loadComponent: () => import("./routes/login").then((m) => m.Login) },
   {
     path: "dashboard",
-    canActivate: [authGuard],
-    loadComponent: () => import("./routes/dashboard").then((m) => m.Dashboard),
+    component: PrivateArea,
+    children: [
+      { path: "", loadComponent: () => import("./routes/dashboard").then((m) => m.Dashboard) },
+    ],
   },
   {{/if}}
   {{#if (includes examples "todo")}}
@@ -40284,4 +40412,4 @@ export default defineConfig({
 `]
 ]);
 
-export const TEMPLATE_COUNT = 683;
+export const TEMPLATE_COUNT = 684;

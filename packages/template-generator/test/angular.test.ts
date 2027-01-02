@@ -127,9 +127,42 @@ describe("angular", () => {
 
     expect(files.has("apps/web/src/utils/orpc.ts")).toBe(false);
     expect(files.has("apps/web/src/routes/login.ts")).toBe(false);
-    expect(read(files, "apps/web/src/app.routes.ts")).not.toContain("authGuard");
+    expect(read(files, "apps/web/src/app.routes.ts")).not.toContain("PrivateArea");
     expect(read(files, "apps/web/package.json")).not.toContain("@angular/forms");
     expect(read(files, "apps/web/package.json")).not.toContain("@tanstack/angular-query");
+  });
+
+  it("checks the public variables before building, in Docker too", async () => {
+    const files = await generateFiles({ webDeploy: "docker", serverDeploy: "docker" });
+
+    expect(read(files, "apps/web/scripts/with-env.mjs")).toContain(
+      'await import("@angular-app/env/web")',
+    );
+    expect(read(files, "apps/web/Dockerfile")).not.toContain("SKIP_ENV_VALIDATION");
+  });
+
+  it.each([
+    ["standard", "components", "lib"],
+    ["feature", "features/auth/components", "features/auth/lib"],
+    ["clean", "presentation/components", "infrastructure/auth"],
+  ] as const)("keeps the private area reachable in %s", async (architecture, components, lib) => {
+    const files = await generateFiles({ architecture });
+
+    expect(files.has(`apps/web/src/${components}/private-area.ts`)).toBe(true);
+    expect(files.has(`apps/web/src/${lib}/auth-error.ts`)).toBe(true);
+    expect(read(files, "apps/web/src/app.routes.ts")).toContain(`@/${components}/private-area`);
+  });
+
+  it("links each field to its error", async () => {
+    const files = await generateFiles({});
+
+    for (const form of ["sign-in-form", "sign-up-form"]) {
+      const content = read(files, `apps/web/src/components/${form}.ts`);
+      const described = [...content.matchAll(/\? '(\w+-error)' : null/g)].map(([, id]) => id);
+      const ids = [...content.matchAll(/<p id="(\w+-error)"/g)].map(([, id]) => id);
+      expect(described.length).toBeGreaterThan(0);
+      expect(ids).toEqual(described);
+    }
   });
 
   it("invalidates the Turborepo cache when a public variable changes", async () => {
