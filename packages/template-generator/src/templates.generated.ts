@@ -5736,7 +5736,7 @@ export const Route = createFileRoute("/api/auth/$")({
   },
 });
 `],
-  ["auth/better-auth/fullstack/astro/src/env.d.ts.hbs", `/// <reference types="../.astro/types" />
+  ["auth/better-auth/fullstack/astro/src/env.d.ts.hbs", `/// <reference types="../.astro/types.d.ts" />
 
 declare namespace App {
   interface Locals {
@@ -23922,7 +23922,7 @@ import Layout from "../layouts/Layout.astro";
   import { orpc } from "../lib/orpc";
 
   interface Todo {
-    id: number;
+    id: {{#if (or (eq orm "mongoose") (eq database "mongodb"))}}string{{else}}number{{/if}};
     text: string;
     completed: boolean;
   }
@@ -23980,7 +23980,7 @@ import Layout from "../layouts/Layout.astro";
     todoList.querySelectorAll(".toggle-checkbox").forEach(checkbox => {
       checkbox.addEventListener("change", async (e) => {
         const li = (e.target as HTMLElement).closest("li")!;
-        const id = parseInt(li.dataset.id!);
+        const id = {{#if (or (eq orm "mongoose") (eq database "mongodb"))}}li.dataset.id!{{else}}parseInt(li.dataset.id!){{/if}};
         const todo = todos.find(t => t.id === id);
         if (todo) {
           await toggleTodo(id, todo.completed);
@@ -23991,7 +23991,7 @@ import Layout from "../layouts/Layout.astro";
     todoList.querySelectorAll(".delete-btn").forEach(btn => {
       btn.addEventListener("click", async (e) => {
         const li = (e.target as HTMLElement).closest("li")!;
-        const id = parseInt(li.dataset.id!);
+        const id = {{#if (or (eq orm "mongoose") (eq database "mongodb"))}}li.dataset.id!{{else}}parseInt(li.dataset.id!){{/if}};
         await deleteTodo(id);
       });
     });
@@ -24022,7 +24022,7 @@ import Layout from "../layouts/Layout.astro";
     }
   }
 
-  async function toggleTodo(id: number, completed: boolean) {
+  async function toggleTodo(id: Todo["id"], completed: boolean) {
     try {
       await orpc.todo.toggle({ id, completed: !completed });
       await loadTodos();
@@ -24031,7 +24031,7 @@ import Layout from "../layouts/Layout.astro";
     }
   }
 
-  async function deleteTodo(id: number) {
+  async function deleteTodo(id: Todo["id"]) {
     try {
       await orpc.todo.delete({ id });
       await loadTodos();
@@ -24120,11 +24120,11 @@ function handleAddTodo() {
   }
 }
 
-function handleToggleTodo(id: number, completed: boolean) {
+function handleToggleTodo(id: {{#if (or (eq orm "mongoose") (eq database "mongodb"))}}string{{else}}number{{/if}}, completed: boolean) {
   toggleMutation.mutate({ id, completed: !completed })
 }
 
-function handleDeleteTodo(id: number) {
+function handleDeleteTodo(id: {{#if (or (eq orm "mongoose") (eq database "mongodb"))}}string{{else}}number{{/if}}) {
   deleteMutation.mutate({ id })
 }
 {{/if}}
@@ -25346,11 +25346,11 @@ function TodosRoute() {
     }
   };
 
-  const handleToggleTodo = (id: number, completed: boolean) => {
+  const handleToggleTodo = (id: {{#if (or (eq orm "mongoose") (eq database "mongodb"))}}string{{else}}number{{/if}}, completed: boolean) => {
     toggleMutation.mutate({ id, completed: !completed });
   };
 
-  const handleDeleteTodo = (id: number) => {
+  const handleDeleteTodo = (id: {{#if (or (eq orm "mongoose") (eq database "mongodb"))}}string{{else}}number{{/if}}) => {
     deleteMutation.mutate({ id });
   };
 
@@ -25651,11 +25651,11 @@ function TodosRoute() {
 		}
 	}
 
-	function handleToggleTodo(id: number, completed: boolean) {
+	function handleToggleTodo(id: {{#if (or (eq orm "mongoose") (eq database "mongodb"))}}string{{else}}number{{/if}}, completed: boolean) {
 		toggleMutation.mutate({ id, completed: !completed });
 	}
 
-	function handleDeleteTodo(id: number) {
+	function handleDeleteTodo(id: {{#if (or (eq orm "mongoose") (eq database "mongodb"))}}string{{else}}number{{/if}}) {
 		deleteMutation.mutate({ id });
 	}
 
@@ -32759,7 +32759,7 @@ body {
 }
 `],
   ["frontend/svelte/src/app.d.ts.hbs", `{{#if (eq webDeploy "cloudflare")}}
-/// <reference types="{{layoutRelative "app:web/src" "package:env" "env"}}" />
+/// <reference types="{{layoutRelative "app:web/src" "package:env" "env.d.ts"}}" />
 {{/if}}
 {{#if (and (eq backend "self") (eq api "orpc"))}}
 import type { AppRouterClient } from "{{packageScope}}/api/routers/index";
@@ -33404,12 +33404,12 @@ export const env = createEnv({
 `],
   ["packages/env/src/server.ts.hbs", `{{#if (and (eq serverDeploy "cloudflare") (or (ne backend "self") (ne webDeploy "cloudflare")))}}
 /// <reference types="@cloudflare/workers-types" />
-/// <reference types="../env" />
+/// <reference types="../env.d.ts" />
 // For Cloudflare Workers, env is accessed via cloudflare:workers module
 // Types are defined in env.d.ts based on your alchemy.run.ts bindings
 export { env } from "cloudflare:workers";
 {{else if (and (eq backend "self") (eq webDeploy "cloudflare") (includes frontend "next"))}}
-/// <reference types="../env" />
+/// <reference types="../env.d.ts" />
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 
 function getNodeEnvValue(key: string) {
@@ -33471,7 +33471,7 @@ export async function getEnvAsync() {
 export const env = createEnvProxy(resolveEnvValue);
 {{else if (and (eq backend "self") (eq webDeploy "cloudflare") (includes frontend "svelte"))}}
 /// <reference types="@cloudflare/workers-types" />
-/// <reference types="../env" />
+/// <reference types="../env.d.ts" />
 import { env as workerEnv } from "cloudflare:workers";
 import { config } from "dotenv";
 import { fileURLToPath } from "node:url";
@@ -33498,7 +33498,7 @@ export const env = new Proxy({} as Env, {
 });
 {{else if (and (eq backend "self") (eq webDeploy "cloudflare"))}}
 /// <reference types="@cloudflare/workers-types" />
-/// <reference types="../env" />
+/// <reference types="../env.d.ts" />
 // For Cloudflare Workers, env is accessed via cloudflare:workers module
 // Types are defined in env.d.ts based on your alchemy.run.ts bindings
 export { env } from "cloudflare:workers";
@@ -38128,7 +38128,7 @@ async function getPaymentStatus(sessionId: string) {
   const response = await fetch(
     \`\${serverUrl}/api/payments/stripe/checkout/\${encodeURIComponent(sessionId)}\`,
   );
-  const payload: { data?: { paymentStatus?: string } } = await response.json();
+  const payload = (await response.json()) as { data?: { paymentStatus?: string } };
   return payload.data?.paymentStatus;
 }
 {{/if}}
@@ -38225,7 +38225,7 @@ async function getPaymentStatus(sessionId: string) {
 		\`\${getServerUrl(NEXT_PUBLIC_SERVER_URL)}/api/payments/stripe/checkout/\${encodeURIComponent(sessionId)}\`,
 		{ cache: "no-store" },
 	);
-	const payload: { data?: { paymentStatus?: string } } = await response.json();
+	const payload = (await response.json()) as { data?: { paymentStatus?: string } };
 	return payload.data?.paymentStatus;
 }
 {{/if}}
@@ -38264,7 +38264,7 @@ export default function CheckoutReturnPage() {
 		const sessionId = new URLSearchParams(window.location.search).get("session_id");
 		if (!sessionId) return;
 		const baseUrl = {{#if (eq backend "self")}}""{{else}}env.VITE_SERVER_URL{{/if}};
-		void fetch(\`\${baseUrl}/api/payments/stripe/checkout/\${encodeURIComponent(sessionId)}\`).then((response) => response.json()).then((payload: { data?: { paymentStatus?: string } }) => setStatus(payload.data?.paymentStatus ?? "pending"));
+		void fetch(\`\${baseUrl}/api/payments/stripe/checkout/\${encodeURIComponent(sessionId)}\`).then(async (response) => (await response.json()) as { data?: { paymentStatus?: string } }).then((payload) => setStatus(payload.data?.paymentStatus ?? "pending"));
 	}, []);
 	return <main><h1>Payment status</h1><p>{status}</p></main>;
 }
@@ -38292,7 +38292,7 @@ import { env } from "{{packageScope}}/env/web";
 export const Route = createFileRoute("/checkout_/return")({ component: CheckoutReturnPage });
 function CheckoutReturnPage() {
 	const [status, setStatus] = useState("pending");
-	useEffect(() => { const sessionId = new URLSearchParams(window.location.search).get("session_id"); if (!sessionId) return; const baseUrl = {{#if (eq backend "self")}}""{{else}}env.VITE_SERVER_URL{{/if}}; void fetch(\`\${baseUrl}/api/payments/stripe/checkout/\${encodeURIComponent(sessionId)}\`).then((response) => response.json()).then((payload: { data?: { paymentStatus?: string } }) => setStatus(payload.data?.paymentStatus ?? "pending")); }, []);
+	useEffect(() => { const sessionId = new URLSearchParams(window.location.search).get("session_id"); if (!sessionId) return; const baseUrl = {{#if (eq backend "self")}}""{{else}}env.VITE_SERVER_URL{{/if}}; void fetch(\`\${baseUrl}/api/payments/stripe/checkout/\${encodeURIComponent(sessionId)}\`).then(async (response) => (await response.json()) as { data?: { paymentStatus?: string } }).then((payload) => setStatus(payload.data?.paymentStatus ?? "pending")); }, []);
 	return <main><h1>Payment status</h1><p>{status}</p></main>;
 }
 `],
@@ -38323,7 +38323,7 @@ import { env } from "{{packageScope}}/env/web";
 export const Route = createFileRoute("/checkout_/return")({ component: CheckoutReturnPage });
 function CheckoutReturnPage() {
 	const [status, setStatus] = useState("pending");
-	useEffect(() => { const sessionId = new URLSearchParams(window.location.search).get("session_id"); if (!sessionId) return; const baseUrl = {{#if (eq backend "self")}}""{{else}}env.VITE_SERVER_URL{{/if}}; void fetch(\`\${baseUrl}/api/payments/stripe/checkout/\${encodeURIComponent(sessionId)}\`).then((response) => response.json()).then((payload: { data?: { paymentStatus?: string } }) => setStatus(payload.data?.paymentStatus ?? "pending")); }, []);
+	useEffect(() => { const sessionId = new URLSearchParams(window.location.search).get("session_id"); if (!sessionId) return; const baseUrl = {{#if (eq backend "self")}}""{{else}}env.VITE_SERVER_URL{{/if}}; void fetch(\`\${baseUrl}/api/payments/stripe/checkout/\${encodeURIComponent(sessionId)}\`).then(async (response) => (await response.json()) as { data?: { paymentStatus?: string } }).then((payload) => setStatus(payload.data?.paymentStatus ?? "pending")); }, []);
 	return <main><h1>Payment status</h1><p>{status}</p></main>;
 }
 `],
@@ -38352,7 +38352,7 @@ import { env } from "{{packageScope}}/env/web";
 export const Route = createFileRoute("/checkout_/return")({ component: CheckoutReturnPage });
 function CheckoutReturnPage() {
 	const [status, setStatus] = createSignal("pending");
-	onMount(() => { const sessionId = new URLSearchParams(window.location.search).get("session_id"); if (!sessionId) return; const baseUrl = {{#if (eq backend "self")}}""{{else}}env.VITE_SERVER_URL{{/if}}; void fetch(\`\${baseUrl}/api/payments/stripe/checkout/\${encodeURIComponent(sessionId)}\`).then((response) => response.json()).then((payload: { data?: { paymentStatus?: string } }) => setStatus(payload.data?.paymentStatus ?? "pending")); });
+	onMount(() => { const sessionId = new URLSearchParams(window.location.search).get("session_id"); if (!sessionId) return; const baseUrl = {{#if (eq backend "self")}}""{{else}}env.VITE_SERVER_URL{{/if}}; void fetch(\`\${baseUrl}/api/payments/stripe/checkout/\${encodeURIComponent(sessionId)}\`).then(async (response) => (await response.json()) as { data?: { paymentStatus?: string } }).then((payload) => setStatus(payload.data?.paymentStatus ?? "pending")); });
 	return <main><h1>Payment status</h1><p>{status()}</p></main>;
 }
 `],
@@ -38388,7 +38388,7 @@ function CheckoutPage() {
 	import { PUBLIC_SERVER_URL } from '$app/env/public';
 {{/if}}
 	let status = 'pending';
-	onMount(() => { const sessionId = new URLSearchParams(window.location.search).get('session_id'); if (!sessionId) return; const baseUrl = {{#if (eq backend "self")}}''{{else}}PUBLIC_SERVER_URL{{/if}}; void fetch(\`\${baseUrl}/api/payments/stripe/checkout/\${encodeURIComponent(sessionId)}\`).then((response) => response.json()).then((payload: { data?: { paymentStatus?: string } }) => { status = payload.data?.paymentStatus ?? 'pending'; }); });
+	onMount(() => { const sessionId = new URLSearchParams(window.location.search).get('session_id'); if (!sessionId) return; const baseUrl = {{#if (eq backend "self")}}''{{else}}PUBLIC_SERVER_URL{{/if}}; void fetch(\`\${baseUrl}/api/payments/stripe/checkout/\${encodeURIComponent(sessionId)}\`).then(async (response) => (await response.json()) as { data?: { paymentStatus?: string } }).then((payload) => { status = payload.data?.paymentStatus ?? 'pending'; }); });
 </script>
 <main><h1>Payment status</h1><p>{status}</p></main>
 `],

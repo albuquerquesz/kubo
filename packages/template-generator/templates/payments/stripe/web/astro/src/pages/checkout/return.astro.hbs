@@ -16,7 +16,7 @@ async function getPaymentStatus(sessionId: string) {
   const response = await fetch(
     `${serverUrl}/api/payments/stripe/checkout/${encodeURIComponent(sessionId)}`,
   );
-  const payload: { data?: { paymentStatus?: string } } = await response.json();
+  const payload = (await response.json()) as { data?: { paymentStatus?: string } };
   return payload.data?.paymentStatus;
 }
 {{/if}}
