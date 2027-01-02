@@ -37985,7 +37985,8 @@ export async function processStripeWebhook(
 ): Promise<StripeWebhookResult> {
 	let event: Stripe.Event;
 	try {
-		event = stripe.webhooks.constructEvent(rawBody, signature, env.STRIPE_WEBHOOK_SECRET);
+		// The synchronous constructEvent always throws in Bun and Cloudflare Workers.
+		event = await stripe.webhooks.constructEventAsync(rawBody, signature, env.STRIPE_WEBHOOK_SECRET);
 	} catch {
 		return { ok: false, status: 400, body: { error: "Invalid signature" } };
 	}

@@ -246,10 +246,10 @@ describe("AbacatePay under check-types", () => {
   });
 });
 
-describe("Fastify webhooks", () => {
+describe.each(["node", "bun"] as const)("Fastify webhooks on %s", (runtime) => {
   const config: Partial<ProjectConfig> = {
     backend: "fastify",
-    runtime: "node",
+    runtime,
     api: "none",
     payments: ["abacatepay", "stripe"],
   };
@@ -278,6 +278,7 @@ describe("Fastify webhooks", () => {
 
   let directory = "";
   let address = "";
+  let log = "";
   let stop = async () => {};
 
   const signAbacatePay = (body: string) => ({
@@ -303,7 +304,10 @@ describe("Fastify webhooks", () => {
     return { status: response.status, body: await response.json() };
   }
 
-  async function waitForAddress(log: string, isRunning: () => boolean) {
+  const countFulfilled = async (id: string) =>
+    (await Bun.file(log).text()).split("\n").filter((line) => line === `fulfilled ${id}`).length;
+
+  async function waitForAddress(isRunning: () => boolean) {
     while (isRunning()) {
       const match = (await Bun.file(log).text()).match(/listening at (http:\/\/127\.0\.0\.1:\d+)/);
       if (match?.[1]) return match[1];
@@ -323,7 +327,13 @@ describe("Fastify webhooks", () => {
 
     const server = await generateFile(config, "apps/server/src/index.ts");
     const files = {
-      "server.ts": server.replace("port: 3000", 'port: 0, host: "127.0.0.1"'),
+      "server.ts": server
+        .replace("port: 3000", 'port: 0, host: "127.0.0.1"')
+        // The project's README asks for this handler to fulfill the order.
+        .replace(
+          "processStripeWebhook(request.body, signature)",
+          'processStripeWebhook(request.body, signature, (event) => console.log("fulfilled", event.id))',
+        ),
       "node_modules/@generated/payments/lib/abacatepay.ts": await generateFile(
         config,
         "packages/payments/src/lib/abacatepay.ts",
@@ -347,7 +357,7 @@ describe("Fastify webhooks", () => {
       await Bun.write(join(directory, path), content);
     }
 
-    // The project uses Node.js, and packages such as Stripe load other code in Bun.
+    // Each runtime loads its own build of packages such as Stripe.
     await Bun.build({
       entrypoints: [join(directory, "server.ts")],
       outdir: directory,
@@ -355,9 +365,9 @@ describe("Fastify webhooks", () => {
       target: "node",
       external: packages,
     });
-    const log = join(directory, "server.log");
+    log = join(directory, "server.log");
     await Bun.write(log, "");
-    const child = Bun.spawn(["node", "server.mjs"], {
+    const child = Bun.spawn([runtime === "bun" ? process.execPath : "node", "server.mjs"], {
       cwd: directory,
       env: { PATH: process.env.PATH },
       stdout: Bun.file(log),
@@ -367,7 +377,7 @@ describe("Fastify webhooks", () => {
       child.kill();
       await child.exited;
     };
-    address = await waitForAddress(log, () => child.exitCode === null);
+    address = await waitForAddress(() => child.exitCode === null);
   });
 
   afterAll(async () => {
@@ -383,6 +393,30 @@ describe("Fastify webhooks", () => {
       body: { ok: true, ignored: true },
     });
     expect((await post(stripePath, body, signStripe(body))).status).toBe(200);
+  });
+
+  it("hands a Stripe event to the project only with a valid signature", async () => {
+    const createBody = (id: string) =>
+      `{ "id": "${id}", "type": "checkout.session.completed", "data": { "object": { "id": "cs_1" } } }`;
+    const paid = createBody("evt_paid");
+    const forged = createBody("evt_forged");
+
+    expect(await post(stripePath, forged, signStripe(paid))).toEqual({
+      status: 400,
+      body: { error: "Invalid signature" },
+    });
+    expect((await post(stripePath, forged)).status).toBe(400);
+    expect(await post(stripePath, paid, signStripe(paid))).toEqual({
+      status: 200,
+      body: {
+        received: true,
+        eventId: "evt_paid",
+        eventType: "checkout.session.completed",
+        checkoutSessionId: "cs_1",
+      },
+    });
+    expect(await countFulfilled("evt_paid")).toBe(1);
+    expect(await countFulfilled("evt_forged")).toBe(0);
   });
 
   it("processes a repeated AbacatePay event once", async () => {
