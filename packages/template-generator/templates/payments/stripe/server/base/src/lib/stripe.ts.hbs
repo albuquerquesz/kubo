@@ -21,16 +21,18 @@ function createIntegrationIdentifier() {
 	return `kubo_${Array.from(bytes, (byte) => alphabet[byte % alphabet.length]).join("")}`;
 }
 
-function getOrigin(requestUrl?: string) {
-	return requestUrl ? new URL(requestUrl).origin : env.CORS_ORIGIN;
+// The request is not a safe source: behind a proxy its URL is the container address, and the Origin
+// and Host headers are chosen by the client. CORS_ORIGIN is the public address of the web app.
+function getReturnUrl() {
+	return `${new URL("/checkout/return", env.CORS_ORIGIN).href}?session_id={CHECKOUT_SESSION_ID}`;
 }
 
-export async function createStripeEmbeddedCheckout(requestUrl?: string) {
+export async function createStripeEmbeddedCheckout() {
 	const session = await stripe.checkout.sessions.create({
 		mode: "payment",
 		ui_mode: "embedded",
 		line_items: [{ price: env.STRIPE_PRICE_ID, quantity: 1 }],
-		return_url: `${getOrigin(requestUrl)}/checkout/return?session_id={CHECKOUT_SESSION_ID}`,
+		return_url: getReturnUrl(),
 		integration_identifier: createIntegrationIdentifier(),
 	});
 

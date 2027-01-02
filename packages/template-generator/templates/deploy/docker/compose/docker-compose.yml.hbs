@@ -6,10 +6,13 @@ services:
     build:
       context: .
       dockerfile: {{layoutPath "app:web"}}/Dockerfile
-{{#if (and (not (includes frontend "nuxt")) (or (and (ne backend "self") (ne backend "none") (ne backend "convex")) (eq backend "convex") (and (eq auth "clerk") (or (includes frontend "next") (includes frontend "react-router") (includes frontend "tanstack-router") (includes frontend "tanstack-start"))) (and (includes payments "stripe") (not (includes frontend "svelte")))))}}
+{{#if (and (not (includes frontend "nuxt")) (or (and (ne backend "self") (ne backend "none") (ne backend "convex")) (eq backend "convex") (and (eq auth "clerk") (or (includes frontend "next") (includes frontend "react-router") (includes frontend "tanstack-router") (includes frontend "tanstack-start"))) (and (includes payments "stripe") (not (includes frontend "svelte"))) (and (eq backend "self") (includes frontend "astro"))))}}
       args:
 {{#if (and (ne backend "self") (ne backend "none") (ne backend "convex"))}}
-        {{#if (includes frontend "next")}}NEXT_PUBLIC_SERVER_URL{{else if (or (includes frontend "svelte") (includes frontend "astro"))}}PUBLIC_SERVER_URL{{else}}VITE_SERVER_URL{{/if}}: http://localhost:3000
+        {{#if (includes frontend "next")}}NEXT_PUBLIC_SERVER_URL{{else if (or (includes frontend "svelte") (includes frontend "astro"))}}PUBLIC_SERVER_URL{{else}}VITE_SERVER_URL{{/if}}: ${SERVER_URL:-http://localhost:3000}
+{{/if}}
+{{#if (and (eq backend "self") (includes frontend "astro"))}}
+        CORS_ORIGIN: ${APP_URL:-http://localhost:3001}
 {{/if}}
 {{#if (eq backend "convex")}}
         {{#if (includes frontend "next")}}NEXT_PUBLIC_CONVEX_URL: ${NEXT_PUBLIC_CONVEX_URL:-}{{else if (or (includes frontend "svelte") (includes frontend "astro"))}}PUBLIC_CONVEX_URL: ${PUBLIC_CONVEX_URL:-}{{else}}VITE_CONVEX_URL: ${VITE_CONVEX_URL:-}{{/if}}
@@ -35,15 +38,18 @@ services:
       - path: {{layoutPath "app:web"}}/.env
         required: false
 {{#if (eq backend "self")}}
-{{#if (or (eq dbSetup "docker") (eq auth "better-auth") (includes frontend "svelte"))}}
     environment:
 {{#if (includes frontend "svelte")}}
       # adapter-node assumes https without it, and the auth and checkout URLs stop matching
-      ORIGIN: http://localhost:3001
+      ORIGIN: ${APP_URL:-http://localhost:3001}
 {{/if}}
 {{#if (eq auth "better-auth")}}
-      BETTER_AUTH_URL: http://localhost:3001
-      CORS_ORIGIN: http://localhost:3001
+      BETTER_AUTH_URL: ${APP_URL:-http://localhost:3001}
+{{/if}}
+      CORS_ORIGIN: ${APP_URL:-http://localhost:3001}
+{{#if (includes payments "abacatepay")}}
+      ABACATEPAY_RETURN_URL: ${APP_URL:-http://localhost:3001}/dashboard
+      ABACATEPAY_COMPLETION_URL: ${APP_URL:-http://localhost:3001}/success
 {{/if}}
 {{#if (and (eq dbSetup "docker") (eq database "postgres"))}}
       DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:-password}@postgres:5432/{{projectName}}
@@ -53,7 +59,6 @@ services:
 {{/if}}
 {{#if (and (eq dbSetup "docker") (eq database "mongodb"))}}
       DATABASE_URL: mongodb://root:${MONGO_PASSWORD:-password}@mongodb:27017/{{projectName}}?authSource=admin
-{{/if}}
 {{/if}}
 {{#if (eq dbSetup "docker")}}
     depends_on:
@@ -72,6 +77,7 @@ services:
 {{/if}}
 {{#if (includes frontend "nuxt")}}
       NUXT_SERVER_URL: http://server:3000
+      NUXT_PUBLIC_SERVER_URL: ${SERVER_URL:-http://localhost:3000}
 {{/if}}
 {{/if}}
     depends_on:
@@ -112,7 +118,14 @@ services:
 {{#if (or (eq webDeploy "docker") (eq dbSetup "docker"))}}
     environment:
 {{#if (eq webDeploy "docker")}}
-      CORS_ORIGIN: http://localhost:3001
+      CORS_ORIGIN: ${APP_URL:-http://localhost:3001}
+{{#if (eq auth "better-auth")}}
+      BETTER_AUTH_URL: ${SERVER_URL:-http://localhost:3000}
+{{/if}}
+{{#if (includes payments "abacatepay")}}
+      ABACATEPAY_RETURN_URL: ${APP_URL:-http://localhost:3001}/dashboard
+      ABACATEPAY_COMPLETION_URL: ${APP_URL:-http://localhost:3001}/success
+{{/if}}
 {{/if}}
 {{#if (and (eq dbSetup "docker") (eq database "postgres"))}}
       DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:-password}@postgres:5432/{{projectName}}

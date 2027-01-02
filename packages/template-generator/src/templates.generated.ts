@@ -14343,7 +14343,7 @@ const apiHandler = new OpenAPIHandler(appRouter, {
 	})
 {{/if}}
 {{#if (includes payments "stripe")}}
-	.post("/api/payments/stripe/checkout", async ({ request }) => ({ data: await createStripeEmbeddedCheckout(request.headers.get("origin") ?? request.url), success: true, error: null }))
+	.post("/api/payments/stripe/checkout", async () => ({ data: await createStripeEmbeddedCheckout(), success: true, error: null }))
 	.post("/api/payments/stripe/webhook", async ({ request, status }) => {
 		const signature = request.headers.get("stripe-signature");
 		if (!signature) return status(400, { error: "Missing Stripe-Signature" });
@@ -14548,8 +14548,8 @@ app.use(async (req, res, next) => {
 app.use(express.json());
 
 {{#if (includes payments "stripe")}}
-app.post("/api/payments/stripe/checkout", async (req, res) => {
-	res.json({ data: await createStripeEmbeddedCheckout(req.get("origin") ?? \`\${req.protocol}://\${req.get("host")}\${req.originalUrl}\`), success: true, error: null });
+app.post("/api/payments/stripe/checkout", async (_req, res) => {
+	res.json({ data: await createStripeEmbeddedCheckout(), success: true, error: null });
 });
 app.post("/api/payments/stripe/webhook", async (req, res) => {
 	const signature = req.header("Stripe-Signature");
@@ -14839,8 +14839,8 @@ fastify.post('/ai', async function (request) {
 {{/if}}
 
 {{#if (includes payments "stripe")}}
-fastify.post("/api/payments/stripe/checkout", async (request) => ({
-	data: await createStripeEmbeddedCheckout(request.headers.origin ?? request.url), success: true, error: null,
+fastify.post("/api/payments/stripe/checkout", async () => ({
+	data: await createStripeEmbeddedCheckout(), success: true, error: null,
 }));
 fastify.post("/api/payments/stripe/webhook", { config: { rawBody: true } }, async (request, reply) => {
 	const signature = request.headers["stripe-signature"];
@@ -14992,7 +14992,7 @@ app.get("/api/payments/abacatepay/checkout/:checkoutId", async (c) => {
 {{/if}}
 {{#if (includes payments "stripe")}}
 app.post("/api/payments/stripe/checkout", async (c) => {
-	const checkout = await createStripeEmbeddedCheckout(c.req.header("Origin") ?? c.req.url);
+	const checkout = await createStripeEmbeddedCheckout();
 	return c.json({ data: checkout, success: true, error: null });
 });
 
@@ -16113,10 +16113,13 @@ services:
     build:
       context: .
       dockerfile: {{layoutPath "app:web"}}/Dockerfile
-{{#if (and (not (includes frontend "nuxt")) (or (and (ne backend "self") (ne backend "none") (ne backend "convex")) (eq backend "convex") (and (eq auth "clerk") (or (includes frontend "next") (includes frontend "react-router") (includes frontend "tanstack-router") (includes frontend "tanstack-start"))) (and (includes payments "stripe") (not (includes frontend "svelte")))))}}
+{{#if (and (not (includes frontend "nuxt")) (or (and (ne backend "self") (ne backend "none") (ne backend "convex")) (eq backend "convex") (and (eq auth "clerk") (or (includes frontend "next") (includes frontend "react-router") (includes frontend "tanstack-router") (includes frontend "tanstack-start"))) (and (includes payments "stripe") (not (includes frontend "svelte"))) (and (eq backend "self") (includes frontend "astro"))))}}
       args:
 {{#if (and (ne backend "self") (ne backend "none") (ne backend "convex"))}}
-        {{#if (includes frontend "next")}}NEXT_PUBLIC_SERVER_URL{{else if (or (includes frontend "svelte") (includes frontend "astro"))}}PUBLIC_SERVER_URL{{else}}VITE_SERVER_URL{{/if}}: http://localhost:3000
+        {{#if (includes frontend "next")}}NEXT_PUBLIC_SERVER_URL{{else if (or (includes frontend "svelte") (includes frontend "astro"))}}PUBLIC_SERVER_URL{{else}}VITE_SERVER_URL{{/if}}: \${SERVER_URL:-http://localhost:3000}
+{{/if}}
+{{#if (and (eq backend "self") (includes frontend "astro"))}}
+        CORS_ORIGIN: \${APP_URL:-http://localhost:3001}
 {{/if}}
 {{#if (eq backend "convex")}}
         {{#if (includes frontend "next")}}NEXT_PUBLIC_CONVEX_URL: \${NEXT_PUBLIC_CONVEX_URL:-}{{else if (or (includes frontend "svelte") (includes frontend "astro"))}}PUBLIC_CONVEX_URL: \${PUBLIC_CONVEX_URL:-}{{else}}VITE_CONVEX_URL: \${VITE_CONVEX_URL:-}{{/if}}
@@ -16142,15 +16145,18 @@ services:
       - path: {{layoutPath "app:web"}}/.env
         required: false
 {{#if (eq backend "self")}}
-{{#if (or (eq dbSetup "docker") (eq auth "better-auth") (includes frontend "svelte"))}}
     environment:
 {{#if (includes frontend "svelte")}}
       # adapter-node assumes https without it, and the auth and checkout URLs stop matching
-      ORIGIN: http://localhost:3001
+      ORIGIN: \${APP_URL:-http://localhost:3001}
 {{/if}}
 {{#if (eq auth "better-auth")}}
-      BETTER_AUTH_URL: http://localhost:3001
-      CORS_ORIGIN: http://localhost:3001
+      BETTER_AUTH_URL: \${APP_URL:-http://localhost:3001}
+{{/if}}
+      CORS_ORIGIN: \${APP_URL:-http://localhost:3001}
+{{#if (includes payments "abacatepay")}}
+      ABACATEPAY_RETURN_URL: \${APP_URL:-http://localhost:3001}/dashboard
+      ABACATEPAY_COMPLETION_URL: \${APP_URL:-http://localhost:3001}/success
 {{/if}}
 {{#if (and (eq dbSetup "docker") (eq database "postgres"))}}
       DATABASE_URL: postgresql://postgres:\${POSTGRES_PASSWORD:-password}@postgres:5432/{{projectName}}
@@ -16160,7 +16166,6 @@ services:
 {{/if}}
 {{#if (and (eq dbSetup "docker") (eq database "mongodb"))}}
       DATABASE_URL: mongodb://root:\${MONGO_PASSWORD:-password}@mongodb:27017/{{projectName}}?authSource=admin
-{{/if}}
 {{/if}}
 {{#if (eq dbSetup "docker")}}
     depends_on:
@@ -16179,6 +16184,7 @@ services:
 {{/if}}
 {{#if (includes frontend "nuxt")}}
       NUXT_SERVER_URL: http://server:3000
+      NUXT_PUBLIC_SERVER_URL: \${SERVER_URL:-http://localhost:3000}
 {{/if}}
 {{/if}}
     depends_on:
@@ -16219,7 +16225,14 @@ services:
 {{#if (or (eq webDeploy "docker") (eq dbSetup "docker"))}}
     environment:
 {{#if (eq webDeploy "docker")}}
-      CORS_ORIGIN: http://localhost:3001
+      CORS_ORIGIN: \${APP_URL:-http://localhost:3001}
+{{#if (eq auth "better-auth")}}
+      BETTER_AUTH_URL: \${SERVER_URL:-http://localhost:3000}
+{{/if}}
+{{#if (includes payments "abacatepay")}}
+      ABACATEPAY_RETURN_URL: \${APP_URL:-http://localhost:3001}/dashboard
+      ABACATEPAY_COMPLETION_URL: \${APP_URL:-http://localhost:3001}/success
+{{/if}}
 {{/if}}
 {{#if (and (eq dbSetup "docker") (eq database "postgres"))}}
       DATABASE_URL: postgresql://postgres:\${POSTGRES_PASSWORD:-password}@postgres:5432/{{projectName}}
@@ -37622,7 +37635,7 @@ export const GET: APIRoute = async ({ params }) => { try { return Response.json(
 `],
   ["payments/stripe/fullstack/astro/src/pages/api/payments/stripe/checkout/index.ts.hbs", `import type { APIRoute } from 'astro';
 import { createStripeEmbeddedCheckout } from '{{packageScope}}/payments/lib/stripe';
-export const POST: APIRoute = ({ request }) => createStripeEmbeddedCheckout(request.url).then((data) => Response.json({ data, success: true, error: null }));
+export const POST: APIRoute = () => createStripeEmbeddedCheckout().then((data) => Response.json({ data, success: true, error: null }));
 `],
   ["payments/stripe/fullstack/astro/src/pages/api/payments/stripe/webhook.ts.hbs", `import type { APIRoute } from 'astro';
 import { processStripeWebhook } from '{{packageScope}}/payments/lib/stripe';
@@ -37639,8 +37652,8 @@ export async function GET(_request: Request, context: { params: Promise<{ sessio
   ["payments/stripe/fullstack/next/src/app/api/payments/stripe/checkout/route.ts.hbs", `import { NextResponse } from "next/server";
 import { createStripeEmbeddedCheckout } from "{{packageScope}}/payments/lib/stripe";
 
-export async function POST(request: Request) {
-	return NextResponse.json({ data: await createStripeEmbeddedCheckout(request.url), success: true, error: null });
+export async function POST() {
+	return NextResponse.json({ data: await createStripeEmbeddedCheckout(), success: true, error: null });
 }
 `],
   ["payments/stripe/fullstack/next/src/app/api/payments/stripe/webhook/route.ts.hbs", `import { processStripeWebhook } from "{{packageScope}}/payments/lib/stripe";
@@ -37653,7 +37666,7 @@ export async function POST(request: Request) {
 }
 `],
   ["payments/stripe/fullstack/nuxt/server/api/payments/stripe/checkout.post.ts.hbs", `import { createStripeEmbeddedCheckout } from '{{packageScope}}/payments/lib/stripe';
-export default defineEventHandler((event) => createStripeEmbeddedCheckout(getRequestURL(event).toString()).then((data) => ({ data, success: true, error: null })));
+export default defineEventHandler(() => createStripeEmbeddedCheckout().then((data) => ({ data, success: true, error: null })));
 `],
   ["payments/stripe/fullstack/nuxt/server/api/payments/stripe/checkout/[sessionId].get.ts.hbs", `import { getStripeCheckoutSession } from '{{packageScope}}/payments/lib/stripe';
 export default defineEventHandler(async (event) => { try { return { data: await getStripeCheckoutSession(getRouterParam(event, 'sessionId')!), success: true, error: null }; } catch { throw createError({ statusCode: 404, statusMessage: 'Checkout session not found' }); } });
@@ -37665,14 +37678,14 @@ export default defineEventHandler(async (event) => { const signature = getHeader
 export const GET = async ({ params }) => { try { return Response.json({ data: await getStripeCheckoutSession(params.sessionId), success: true, error: null }); } catch { return Response.json({ error: 'Checkout session not found' }, { status: 404 }); } };
 `],
   ["payments/stripe/fullstack/svelte/src/routes/api/payments/stripe/checkout/+server.ts.hbs", `import { createStripeEmbeddedCheckout } from '{{packageScope}}/payments/lib/stripe';
-export const POST = ({ request }) => createStripeEmbeddedCheckout(request.url).then((data) => Response.json({ data, success: true, error: null }));
+export const POST = () => createStripeEmbeddedCheckout().then((data) => Response.json({ data, success: true, error: null }));
 `],
   ["payments/stripe/fullstack/svelte/src/routes/api/payments/stripe/webhook/+server.ts.hbs", `import { processStripeWebhook } from '{{packageScope}}/payments/lib/stripe';
 export const POST = async ({ request }) => { const signature = request.headers.get('stripe-signature'); if (!signature) return Response.json({ error: 'Missing Stripe-Signature' }, { status: 400 }); const result = await processStripeWebhook(await request.text(), signature); return Response.json(result.body, { status: result.status }); };
 `],
   ["payments/stripe/fullstack/tanstack-start/src/routes/api/payments/stripe/checkout.ts.hbs", `import { createFileRoute } from "@tanstack/react-router";
 import { createStripeEmbeddedCheckout } from "{{packageScope}}/payments/lib/stripe";
-export const Route = createFileRoute("/api/payments/stripe/checkout")({ server: { handlers: { POST: ({ request }) => createStripeEmbeddedCheckout(request.url).then((data) => Response.json({ data, success: true, error: null })) } } });
+export const Route = createFileRoute("/api/payments/stripe/checkout")({ server: { handlers: { POST: () => createStripeEmbeddedCheckout().then((data) => Response.json({ data, success: true, error: null })) } } });
 `],
   ["payments/stripe/fullstack/tanstack-start/src/routes/api/payments/stripe/checkout/$sessionId.ts.hbs", `import { createFileRoute } from "@tanstack/react-router";
 import { getStripeCheckoutSession } from "{{packageScope}}/payments/lib/stripe";
@@ -37705,16 +37718,18 @@ function createIntegrationIdentifier() {
 	return \`kubo_\${Array.from(bytes, (byte) => alphabet[byte % alphabet.length]).join("")}\`;
 }
 
-function getOrigin(requestUrl?: string) {
-	return requestUrl ? new URL(requestUrl).origin : env.CORS_ORIGIN;
+// The request is not a safe source: behind a proxy its URL is the container address, and the Origin
+// and Host headers are chosen by the client. CORS_ORIGIN is the public address of the web app.
+function getReturnUrl() {
+	return \`\${new URL("/checkout/return", env.CORS_ORIGIN).href}?session_id={CHECKOUT_SESSION_ID}\`;
 }
 
-export async function createStripeEmbeddedCheckout(requestUrl?: string) {
+export async function createStripeEmbeddedCheckout() {
 	const session = await stripe.checkout.sessions.create({
 		mode: "payment",
 		ui_mode: "embedded",
 		line_items: [{ price: env.STRIPE_PRICE_ID, quantity: 1 }],
-		return_url: \`\${getOrigin(requestUrl)}/checkout/return?session_id={CHECKOUT_SESSION_ID}\`,
+		return_url: getReturnUrl(),
 		integration_identifier: createIntegrationIdentifier(),
 	});
 

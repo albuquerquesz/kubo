@@ -689,6 +689,20 @@ export function processEnvVariables(vfs: VirtualFileSystem, config: ProjectConfi
       : "VITE_CLERK_PUBLISHABLE_KEY";
     const rootComposeVars: EnvVariable[] = [
       {
+        key: "APP_URL",
+        value: "http://localhost:3001",
+        condition: backend === "self" || serverDeploy === "docker",
+        comment:
+          "Public address of the web app. Use your domain (https://shop.com, no trailing slash) when you publish it",
+      },
+      {
+        key: "SERVER_URL",
+        value: "http://localhost:3000",
+        condition: !["self", "convex", "none"].includes(backend),
+        comment:
+          "Public address of the API. Use its domain (https://api.shop.com, no trailing slash) when you publish it",
+      },
+      {
         key: convexBuildArg,
         value: CONVEX_URL_PLACEHOLDER,
         condition: backend === "convex" && !hasNuxt,
