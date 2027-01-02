@@ -29810,9 +29810,7 @@ async function openCheckout() {
   </UContainer>
 </template>
 `],
-  ["frontend/nuxt/nuxt.config.ts.hbs", `import "{{packageScope}}/env/web";
-
-// https://nuxt.com/docs/api/configuration/nuxt-config
+  ["frontend/nuxt/nuxt.config.ts.hbs", `// https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
   compatibilityDate: 'latest',
   devtools: { enabled: true },
@@ -29828,6 +29826,12 @@ export default defineNuxtConfig({
   css: ['~/assets/css/main.css'],
   devServer: {
     port: 3001
+  },
+  hooks: {
+    // \`nuxt prepare\` runs on install, before the .env files are filled in
+    async ready(nuxt) {
+      if (!nuxt.options._prepare) await import("{{packageScope}}/env/web")
+    },
   },
   {{#if (eq backend "convex")}}
   convex: {

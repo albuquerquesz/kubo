@@ -310,3 +310,35 @@ describe("addresses in a Cloudflare deploy", () => {
     expect(two.output).toContain("CORS_ORIGIN must be a single address");
   });
 });
+
+describe("environment validation in Nuxt", () => {
+  const loadConfig = async (isPrepare: boolean, key: string) => {
+    const file = await writeGenerated("apps/web/nuxt.config.ts", { frontend: ["nuxt"] });
+    await Bun.write(
+      join(directory, "node_modules/@shop/env/web.ts"),
+      'if (!process.env.NUXT_PUBLIC_STRIPE_PUBLISHABLE_KEY) throw new Error("INVALID ENV");',
+    );
+    const load = `globalThis.defineNuxtConfig = (config) => config;
+      const { default: config } = await import(${JSON.stringify(file)});
+      await config.hooks.ready({ options: { _prepare: ${isPrepare} } });
+      console.log("READY")`;
+    return run(["-e", load], { NUXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: key });
+  };
+
+  // `nuxt prepare` runs on install, when the keys are still empty.
+  it("does not validate on install", async () => {
+    const { output, exitCode } = await loadConfig(true, "");
+
+    expect(output).toContain("READY");
+    expect(exitCode).toBe(0);
+  });
+
+  it("stops dev and build without the public key", async () => {
+    const missing = await loadConfig(false, "");
+    const filled = await loadConfig(false, "pk_test_x");
+
+    expect(missing.exitCode).not.toBe(0);
+    expect(missing.output).toContain("INVALID ENV");
+    expect(filled.output).toContain("READY");
+  });
+});
