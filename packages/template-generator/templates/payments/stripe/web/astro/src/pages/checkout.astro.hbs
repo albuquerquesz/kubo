@@ -7,7 +7,7 @@
   const stripe = await loadStripe(import.meta.env.PUBLIC_STRIPE_PUBLISHABLE_KEY);
   const element = document.querySelector<HTMLElement>('#checkout');
   if (stripe && element) {
-    const baseUrl = {{#if (eq backend "self")}}""{{else}}import.meta.env.PUBLIC_SERVER_URL{{/if}};
+    const baseUrl = {{#if (eq backend "self")}}""{{else}}import.meta.env.PUBLIC_SERVER_URL.replace(/\/+$/, ""){{/if}};
     const checkout = await stripe.initEmbeddedCheckout({ fetchClientSecret: () => fetchStripeClientSecret(baseUrl) });
     checkout.mount(element);
   }
