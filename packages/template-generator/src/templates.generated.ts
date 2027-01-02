@@ -16197,14 +16197,14 @@ services:
 {{/if}}
     healthcheck:
 {{#if (or (includes frontend "tanstack-router") (includes frontend "solid"))}}
-      test: ["CMD", "wget", "-q", "--spider", "http://localhost:80/"]
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:80/"]
 {{else}}
       test:
         [
           "CMD",
           "node",
           "-e",
-          "fetch('http://localhost:3001/').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))",
+          "fetch('http://127.0.0.1:3001/').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))",
         ]
 {{/if}}
       interval: 10s
@@ -16253,7 +16253,7 @@ services:
           "CMD",
           "node",
           "-e",
-          "fetch('http://localhost:3000/').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))",
+          "fetch('http://127.0.0.1:3000/').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))",
         ]
       interval: 10s
       timeout: 5s
@@ -32758,7 +32758,12 @@ export const variables = defineEnvVars({
 {{#if (eq backend "convex")}}
 	PUBLIC_CONVEX_URL: { public: true, static: true },
 {{else if (and (ne backend "self") (ne backend "none"))}}
-	PUBLIC_SERVER_URL: { public: true, static: true },
+	// Pages join this address and a path, so a trailing slash would be doubled.
+	PUBLIC_SERVER_URL: {
+		public: true,
+		static: true,
+		schema: (value) => (value ?? "").replace(/\\/+$/, ""),
+	},
 {{/if}}
 {{#if (includes observability "himetrica")}}
 	// Optional: an empty key keeps the tracker off.
@@ -33459,6 +33464,17 @@ const runtimeEnv = {
 };
 
 {{/if}}
+// Compared with the Origin header, so it must be one address without a path or trailing slash.
+const originSchema = z
+	.string()
+	.regex(/^[a-z][a-z\\d+.-]*:\\/\\/[^\\s,/]+\\/*$/i, "Use a single address without a path, such as https://shop.com")
+	.transform((value) => value.replace(/\\/+$/, ""));
+
+{{#if (includes payments "abacatepay")}}
+// Docker Compose joins APP_URL and the path, so a trailing slash in APP_URL would be doubled.
+const pageUrlSchema = z.url().transform((value) => value.replace(/([^:])\\/{2,}/g, "$1/"));
+
+{{/if}}
 export const env = createEnv({
 	server: {
 {{#if (ne database "none")}}
@@ -33475,7 +33491,7 @@ export const env = createEnv({
 {{/if}}
 {{#if (eq auth "better-auth")}}
 		BETTER_AUTH_SECRET: z.string().min(32),
-		BETTER_AUTH_URL: z.url(),
+		BETTER_AUTH_URL: z.url().transform((value) => value.replace(/\\/+$/, "")),
 {{/if}}
 {{#if (eq auth "clerk")}}
 		CLERK_SECRET_KEY: z.string().min(1),
@@ -33488,15 +33504,15 @@ export const env = createEnv({
 		ABACATEPAY_API_KEY: z.string().min(1),
 		ABACATEPAY_WEBHOOK_SECRET: z.string().min(1),
 		ABACATEPAY_PUBLIC_KEY: z.string().min(1),
-		ABACATEPAY_RETURN_URL: z.url(),
-		ABACATEPAY_COMPLETION_URL: z.url(),
+		ABACATEPAY_RETURN_URL: pageUrlSchema,
+		ABACATEPAY_COMPLETION_URL: pageUrlSchema,
 {{/if}}
 {{#if (includes payments "stripe")}}
 		STRIPE_SECRET_KEY: z.string().min(1),
 		STRIPE_PRICE_ID: z.string().min(1),
 		STRIPE_WEBHOOK_SECRET: z.string().min(1),
 {{/if}}
-		CORS_ORIGIN: z.url(),
+		CORS_ORIGIN: originSchema,
 		NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
 	{{#if (includes communication "millionsend")}}
     MILLIONSEND_API_KEY: z.string().min(1),
@@ -33537,6 +33553,10 @@ const serverUrlSchema = z.union([
 	z.url(),
 	z.string().regex(/^\\/(?!\\/)/, "Use an absolute URL or a same-origin path like /api"),
 ]);
+
+{{else if (and (ne backend "self") (ne backend "none") (ne backend "convex"))}}
+// Pages join this address and a path, so a trailing slash would be doubled.
+const serverUrlSchema = z.url().transform((value) => value.replace(/\\/+$/, ""));
 
 {{/if}}
 {{#if (eq backend "convex")}}
@@ -33688,7 +33708,7 @@ export const env = createEnv({
 {{else if (ne backend "none")}}
 {{#if (includes frontend "next")}}
 	client: {
-		NEXT_PUBLIC_SERVER_URL: {{#if (and (eq webDeploy "vercel") (eq serverDeploy "vercel"))}}serverUrlSchema{{else}}z.url(){{/if}},
+		NEXT_PUBLIC_SERVER_URL: serverUrlSchema,
 {{#if (eq auth "clerk")}}
 		NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: z.string().min(1),
 {{/if}}
@@ -33713,7 +33733,7 @@ export const env = createEnv({
 	},
 {{else if (includes frontend "nuxt")}}
 	client: {
-		NUXT_PUBLIC_SERVER_URL: {{#if (and (eq webDeploy "vercel") (eq serverDeploy "vercel"))}}serverUrlSchema{{else}}z.url(){{/if}},
+		NUXT_PUBLIC_SERVER_URL: serverUrlSchema,
 {{#if (includes observability "himetrica")}}
 		NUXT_PUBLIC_HIMETRICA_API_KEY: z.string().min(1).optional(),
 {{/if}}
@@ -33724,7 +33744,7 @@ export const env = createEnv({
 {{else if (or (includes frontend "svelte") (includes frontend "astro"))}}
 	clientPrefix: "PUBLIC_",
 	client: {
-		PUBLIC_SERVER_URL: {{#if (and (eq webDeploy "vercel") (eq serverDeploy "vercel"))}}serverUrlSchema{{else}}z.url(){{/if}},
+		PUBLIC_SERVER_URL: serverUrlSchema,
 {{#if (includes observability "himetrica")}}
 		PUBLIC_HIMETRICA_API_KEY: z.string().min(1).optional(),
 {{/if}}
@@ -33736,7 +33756,7 @@ export const env = createEnv({
 {{else}}
 	clientPrefix: "VITE_",
 	client: {
-		VITE_SERVER_URL: {{#if (and (eq webDeploy "vercel") (eq serverDeploy "vercel"))}}serverUrlSchema{{else}}z.url(){{/if}},
+		VITE_SERVER_URL: serverUrlSchema,
 {{#if (eq auth "clerk")}}
 		VITE_CLERK_PUBLISHABLE_KEY: z.string().min(1),
 {{/if}}
@@ -33816,6 +33836,47 @@ config({ path: "{{layoutRelative "package:infra" "app:server" ".env"}}" });
 {{/if}}
 
 const app = await alchemy("{{projectName}}");
+{{#if (or (eq serverDeploy "cloudflare") (and (eq webDeploy "cloudflare") (eq backend "self")))}}
+
+// Compared with the Origin header, so it must be one address without a path or trailing slash.
+const corsOrigin = process.env.CORS_ORIGIN?.replace(/\\/+$/, "") ?? "";
+if (!/^[a-z][a-z\\d+.-]*:\\/\\/[^\\s,/]+$/i.test(corsOrigin)) {
+  throw new Error(
+    \`CORS_ORIGIN must be a single address without a path, such as https://shop.com. Received: "\${corsOrigin}"\`,
+  );
+}
+process.env.CORS_ORIGIN = corsOrigin;
+{{#if (or (includes payments "stripe") (includes payments "abacatepay"))}}
+
+// Customers go back to these addresses after paying, so a deploy must not use the local ones.
+const localPaymentUrls = [
+  {{#if (includes payments "stripe")}}
+  "CORS_ORIGIN",
+  {{/if}}
+  {{#if (includes payments "abacatepay")}}
+  "ABACATEPAY_RETURN_URL",
+  "ABACATEPAY_COMPLETION_URL",
+  {{/if}}
+].flatMap((name) => {
+  const url = process.env[name] ?? "";
+  const isLocal = /^[a-z]+:\\/\\/(localhost|127\\.0\\.0\\.1|0\\.0\\.0\\.0|\\[::1\\])([:/]|$)/i.test(url);
+  return isLocal ? [{ name, example: url.replace(/^.*?:\\/\\/[^/]+/, "https://shop.com") }] : [];
+});
+
+if (!app.local && app.phase === "up" && localPaymentUrls.length > 0) {
+  throw new Error(
+    [
+      \`Customers would land on localhost after paying. Set the public address of the web app in: \${localPaymentUrls.map(({ name }) => name).join(", ")}.\`,
+      "To keep the local .env as it is, pass the values only to this deploy, from {{layoutPath "package:infra"}}:",
+      \`  \${localPaymentUrls.map(({ name, example }) => \`\${name}=\${example}\`).join(" ")} {{packageManager}} run deploy\`,
+      {{#if (eq webDeploy "cloudflare")}}
+      \`Without a domain, the address is https://\${app.appName}-web-\${app.stage}.<your-subdomain>.workers.dev\`,
+      {{/if}}
+    ].join("\\n"),
+  );
+}
+{{/if}}
+{{/if}}
 
 {{#if (and (or (eq serverDeploy "cloudflare") (and (eq webDeploy "cloudflare") (eq backend "self"))) (eq dbSetup "d1"))}}
 const db = await D1Database("database", {
@@ -37386,9 +37447,13 @@ export async function createAbacatePayHostedCheckout(identity: AbacatePayCheckou
 	};
 }
 
-/** Accepts the local order ID or the AbacatePay checkout ID. */
+/**
+ * Accepts the local order ID or the AbacatePay checkout ID. The route that calls it is public and the
+ * order ID is in the URL of the success page, so it must not return customer data.
+ */
 export async function getStoredAbacatePayCheckout(id: string) {
-	return findAbacatePayCheckout(id);
+	const checkout = await findAbacatePayCheckout(id);
+	return checkout ? { status: checkout.status } : null;
 }
 
 export function verifyAbacatePayWebhookSignature(rawBody: string, signatureFromHeader: string) {
@@ -37490,7 +37555,7 @@ const checkout = ref<{ status?: string } | null>(null)
 onMounted(async () => {
   if (!orderId.value) return
 
-  const baseUrl = {{#if (eq backend "self")}}""{{else}}useRuntimeConfig().public.serverUrl{{/if}}
+  const baseUrl = {{#if (eq backend "self")}}""{{else}}useRuntimeConfig().public.serverUrl.replace(/\\/+$/, ""){{/if}}
   const payload = await $fetch<{ data?: { status?: string } }>(
     \`\${baseUrl}/api/payments/abacatepay/checkout/\${encodeURIComponent(orderId.value)}\`,
   ).catch(() => null)
@@ -37563,7 +37628,6 @@ import { useSearchParams } from "react-router";
 
 type CheckoutStatus = {
 	status?: string;
-	localOrderId?: string;
 };
 
 export default function SuccessPage() {
@@ -37606,7 +37670,6 @@ import { useEffect, useState } from "react";
 
 type CheckoutStatus = {
 	status?: string;
-	localOrderId?: string;
 };
 
 export const Route = createFileRoute("/success")({
@@ -37655,7 +37718,6 @@ import { useEffect, useState } from "react";
 
 type CheckoutStatus = {
 	status?: string;
-	localOrderId?: string;
 };
 
 export const Route = createFileRoute("/success")({
@@ -37886,8 +37948,8 @@ export async function createStripeEmbeddedCheckout() {
 
 export async function getStripeCheckoutSession(sessionId: string) {
 	const session = await stripe.checkout.sessions.retrieve(sessionId);
+	// The route that calls it is public, so it must not return customer data.
 	return {
-		id: session.id,
 		status: session.status,
 		paymentStatus: session.payment_status,
 	};
@@ -37938,7 +38000,7 @@ export async function processStripeWebhook(
   const stripe = await loadStripe(import.meta.env.PUBLIC_STRIPE_PUBLISHABLE_KEY);
   const element = document.querySelector<HTMLElement>('#checkout');
   if (stripe && element) {
-    const baseUrl = {{#if (eq backend "self")}}""{{else}}import.meta.env.PUBLIC_SERVER_URL{{/if}};
+    const baseUrl = {{#if (eq backend "self")}}""{{else}}import.meta.env.PUBLIC_SERVER_URL.replace(/\\/+$/, ""){{/if}};
     const checkout = await stripe.initEmbeddedCheckout({ fetchClientSecret: () => fetchStripeClientSecret(baseUrl) });
     checkout.mount(element);
   }
@@ -37989,7 +38051,7 @@ onMounted(async () => {
   const config = useRuntimeConfig()
   const stripe = await loadStripe(config.public.stripePublishableKey)
   if (!stripe || !container.value) return
-  const baseUrl = {{#if (eq backend "self")}}""{{else}}config.public.serverUrl{{/if}}
+  const baseUrl = {{#if (eq backend "self")}}""{{else}}config.public.serverUrl.replace(/\\/+$/, ""){{/if}}
   const checkout = await stripe.initEmbeddedCheckout({ fetchClientSecret: () => fetchStripeClientSecret(baseUrl) })
   checkout.mount(container.value)
 })
@@ -38002,7 +38064,7 @@ onMounted(async () => {
   const sessionId = new URLSearchParams(window.location.search).get('session_id')
   if (!sessionId) return
   const config = useRuntimeConfig()
-  const baseUrl = {{#if (eq backend "self")}}''{{else}}config.public.serverUrl{{/if}}
+  const baseUrl = {{#if (eq backend "self")}}''{{else}}config.public.serverUrl.replace(/\\/+$/, ''){{/if}}
   const payload = await $fetch<{ data?: { paymentStatus?: string } }>(\`\${baseUrl}/api/payments/stripe/checkout/\${encodeURIComponent(sessionId)}\`).catch(() => null)
   status.value = payload?.data?.paymentStatus ?? 'pending'
 })

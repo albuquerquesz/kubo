@@ -45,8 +45,8 @@ export async function createStripeEmbeddedCheckout() {
 
 export async function getStripeCheckoutSession(sessionId: string) {
 	const session = await stripe.checkout.sessions.retrieve(sessionId);
+	// The route that calls it is public, so it must not return customer data.
 	return {
-		id: session.id,
 		status: session.status,
 		paymentStatus: session.payment_status,
 	};

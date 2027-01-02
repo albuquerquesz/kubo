@@ -245,6 +245,37 @@ describe("address that payment providers send customers back to", () => {
   );
 });
 
+describe("public payment lookup", () => {
+  it("returns only the status of the payment", async () => {
+    const read = await generateFiles({ payments: ["stripe", "abacatepay"] });
+    const abacatepay = read("packages/payments/src/lib/abacatepay.ts");
+    const stripe = read("packages/payments/src/lib/stripe.ts");
+
+    expect(abacatepay).toContain("return checkout ? { status: checkout.status } : null;");
+    expect(stripe).toMatch(
+      /return \{\s+status: session\.status,\s+paymentStatus: session\.payment_status,\s+\};/,
+    );
+  });
+});
+
+describe("Docker health checks", () => {
+  // `localhost` can resolve to ::1, where nginx does not listen.
+  it.each([
+    { name: "nginx", config: hono, frontend: "tanstack-router", ports: ["80", "3000"] },
+    { name: "fullstack", config: {}, frontend: "next", ports: ["3001"] },
+  ] satisfies Array<{
+    name: string;
+    config: Partial<ProjectConfig>;
+    frontend: Frontend;
+    ports: string[];
+  }>)("use the IPv4 address in $name", async ({ config, frontend, ports }) => {
+    const read = await generateFiles({ ...config, frontend: [frontend] });
+    const checks = read("docker-compose.yml").match(/http:\/\/[^/\s]+\/(?=["'])/g) ?? [];
+
+    expect(checks).toEqual(ports.map((port) => `http://127.0.0.1:${port}/`));
+  });
+});
+
 describe("payment setup in the README", () => {
   it("points Docker users to the root .env", async () => {
     const docker = await generateFiles({});

@@ -549,6 +549,13 @@ BETTER_AUTH_URL=https://my-app-server.your-subdomain.workers.dev
 
 Substitua `your-subdomain` pelo subdomain real dos Cloudflare Workers (encontrado no dashboard da Cloudflare em Workers & Pages).
 
+Com Stripe ou AbacatePay, o cliente volta para esses endereços depois de pagar. Por isso, `deploy` para com um erro se `CORS_ORIGIN` (Stripe) ou `ABACATEPAY_RETURN_URL` e `ABACATEPAY_COMPLETION_URL` (AbacatePay) ainda apontarem para `localhost`. O desenvolvimento local não é afetado. Para manter o `.env` local como está, passe os valores só para o deploy:
+
+```bash
+cd packages/infra
+CORS_ORIGIN=https://shop.com bun run deploy
+```
+
 ### Configuração de cookies para auth
 
 Ao usar Better-Auth com Workers web e server separados, cookies precisam de configuração especial para funcionar entre subdomínios. Em `packages/auth/src/auth.ts`, configure:

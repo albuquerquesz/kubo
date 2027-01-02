@@ -15,6 +15,10 @@ const serverUrlSchema = z.union([
 	z.string().regex(/^\/(?!\/)/, "Use an absolute URL or a same-origin path like /api"),
 ]);
 
+{{else if (and (ne backend "self") (ne backend "none") (ne backend "convex"))}}
+// Pages join this address and a path, so a trailing slash would be doubled.
+const serverUrlSchema = z.url().transform((value) => value.replace(/\/+$/, ""));
+
 {{/if}}
 {{#if (eq backend "convex")}}
 const convexUrlSchema = (exampleHost: string) =>
@@ -165,7 +169,7 @@ export const env = createEnv({
 {{else if (ne backend "none")}}
 {{#if (includes frontend "next")}}
 	client: {
-		NEXT_PUBLIC_SERVER_URL: {{#if (and (eq webDeploy "vercel") (eq serverDeploy "vercel"))}}serverUrlSchema{{else}}z.url(){{/if}},
+		NEXT_PUBLIC_SERVER_URL: serverUrlSchema,
 {{#if (eq auth "clerk")}}
 		NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: z.string().min(1),
 {{/if}}
@@ -190,7 +194,7 @@ export const env = createEnv({
 	},
 {{else if (includes frontend "nuxt")}}
 	client: {
-		NUXT_PUBLIC_SERVER_URL: {{#if (and (eq webDeploy "vercel") (eq serverDeploy "vercel"))}}serverUrlSchema{{else}}z.url(){{/if}},
+		NUXT_PUBLIC_SERVER_URL: serverUrlSchema,
 {{#if (includes observability "himetrica")}}
 		NUXT_PUBLIC_HIMETRICA_API_KEY: z.string().min(1).optional(),
 {{/if}}
@@ -201,7 +205,7 @@ export const env = createEnv({
 {{else if (or (includes frontend "svelte") (includes frontend "astro"))}}
 	clientPrefix: "PUBLIC_",
 	client: {
-		PUBLIC_SERVER_URL: {{#if (and (eq webDeploy "vercel") (eq serverDeploy "vercel"))}}serverUrlSchema{{else}}z.url(){{/if}},
+		PUBLIC_SERVER_URL: serverUrlSchema,
 {{#if (includes observability "himetrica")}}
 		PUBLIC_HIMETRICA_API_KEY: z.string().min(1).optional(),
 {{/if}}
@@ -213,7 +217,7 @@ export const env = createEnv({
 {{else}}
 	clientPrefix: "VITE_",
 	client: {
-		VITE_SERVER_URL: {{#if (and (eq webDeploy "vercel") (eq serverDeploy "vercel"))}}serverUrlSchema{{else}}z.url(){{/if}},
+		VITE_SERVER_URL: serverUrlSchema,
 {{#if (eq auth "clerk")}}
 		VITE_CLERK_PUBLISHABLE_KEY: z.string().min(1),
 {{/if}}

@@ -94,7 +94,7 @@ Depois de `docker:up`:
 | server   | `http://localhost:3000`             | com health check; o web espera ele ficar healthy |
 | database | `localhost:5432` / `3306` / `27017` | somente com `--db-setup docker`                  |
 
-A ordem de startup usa `depends_on` + `condition: service_healthy`: o banco precisa passar no health check antes do server iniciar, e o server precisa passar no health check `fetch('http://localhost:3000/')` antes do container web iniciar.
+A ordem de startup usa `depends_on` + `condition: service_healthy`: o banco precisa passar no health check antes do server iniciar, e o server precisa passar no health check `fetch('http://127.0.0.1:3000/')` antes do container web iniciar.
 
 Com `--db-setup docker` você também ganha scripts de banco com escopo para desenvolvimento local sem a stack completa:
 
