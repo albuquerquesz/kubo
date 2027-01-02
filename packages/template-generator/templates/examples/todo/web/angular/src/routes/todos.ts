@@ -1,7 +1,9 @@
-import { Component, signal } from "@angular/core";
+import { Component, type ElementRef, signal, viewChild } from "@angular/core";
 import { injectMutation, injectQuery } from "@tanstack/angular-query";
 
-import { orpc } from "@/utils/orpc";
+import { type client, orpc } from "@/utils/orpc";
+
+type Todo = Awaited<ReturnType<typeof client.todo.getAll>>[number];
 
 @Component({
   selector: "app-todos",
@@ -11,7 +13,7 @@ import { orpc } from "@/utils/orpc";
         <h1 class="text-xl font-semibold">Todo List</h1>
         <p class="mb-4 text-sm text-muted-foreground">Manage your tasks efficiently</p>
 
-        <form class="mb-6 flex gap-2" (submit)="add($event)">
+        <form class="flex gap-2" (submit)="add($event)">
           <input
             #input
             class="input"
@@ -19,7 +21,7 @@ import { orpc } from "@/utils/orpc";
             placeholder="Add a new task..."
             [value]="text()"
             (input)="text.set(input.value)"
-            [disabled]="create.isPending()"
+            [readonly]="create.isPending()"
           />
           <button
             type="submit"
@@ -29,6 +31,7 @@ import { orpc } from "@/utils/orpc";
             Add
           </button>
         </form>
+        <p role="alert" class="my-3 text-sm text-destructive">{{ error() }}</p>
 
         @if (todos.isPending()) {
           <p class="py-4 text-center text-sm text-muted-foreground">Loading...</p>
@@ -42,10 +45,11 @@ import { orpc } from "@/utils/orpc";
               <li class="flex items-center justify-between rounded-lg border border-border p-2">
                 <label class="flex min-w-0 items-center gap-2 text-sm">
                   <input
+                    #box
                     type="checkbox"
                     class="size-4 shrink-0 accent-primary"
                     [checked]="todo.completed"
-                    (change)="toggle.mutate({ id: todo.id, completed: !todo.completed })"
+                    (change)="setCompleted(todo.id, box)"
                   />
                   <span
                     class="wrap-anywhere"
@@ -57,7 +61,7 @@ import { orpc } from "@/utils/orpc";
                   type="button"
                   class="button button-ghost size-8 shrink-0 px-0"
                   aria-label="Delete todo"
-                  (click)="remove.mutate({ id: todo.id })"
+                  (click)="delete(todo.id)"
                 >
                   <svg
                     viewBox="0 0 24 24"
@@ -86,14 +90,45 @@ import { orpc } from "@/utils/orpc";
 })
 export class Todos {
   protected readonly text = signal("");
+  protected readonly error = signal("");
+  private readonly input = viewChild.required<ElementRef<HTMLInputElement>>("input");
   protected readonly todos = injectQuery(() => orpc.todo.getAll.queryOptions());
   private readonly refresh = { onSuccess: () => this.todos.refetch() };
   protected readonly create = injectMutation(() => orpc.todo.create.mutationOptions(this.refresh));
-  protected readonly toggle = injectMutation(() => orpc.todo.toggle.mutationOptions(this.refresh));
-  protected readonly remove = injectMutation(() => orpc.todo.delete.mutationOptions(this.refresh));
+  private readonly toggle = injectMutation(() => orpc.todo.toggle.mutationOptions(this.refresh));
+  private readonly remove = injectMutation(() => orpc.todo.delete.mutationOptions(this.refresh));
 
-  protected add(event: SubmitEvent) {
+  protected async add(event: SubmitEvent) {
     event.preventDefault();
-    this.create.mutate({ text: this.text().trim() }, { onSuccess: () => this.text.set("") });
+    const text = this.text().trim();
+    if (!text || this.create.isPending()) return;
+
+    const added = await this.save(this.create.mutateAsync({ text }), "Could not add the todo.");
+    if (added) this.text.set("");
+    this.input().nativeElement.focus();
+  }
+
+  protected async setCompleted(id: Todo["id"], box: HTMLInputElement) {
+    const completed = box.checked;
+    const change = this.toggle.mutateAsync({ id, completed });
+    if (await this.save(change, "Could not update the todo.")) return;
+    // The list did not change, so the checkbox has to go back by hand.
+    box.checked = !completed;
+  }
+
+  protected delete(id: Todo["id"]) {
+    return this.save(this.remove.mutateAsync({ id }), "Could not delete the todo.");
+  }
+
+  /** Waits for a change and tells the person when it fails. */
+  private async save(change: Promise<unknown>, message: string) {
+    this.error.set("");
+    try {
+      await change;
+      return true;
+    } catch {
+      this.error.set(`${message} Try again.`);
+      return false;
+    }
   }
 }

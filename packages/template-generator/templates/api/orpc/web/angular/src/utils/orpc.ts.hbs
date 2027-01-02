@@ -6,6 +6,8 @@ import type { AppRouterClient } from "{{packageScope}}/api/routers/index";
 import { env } from "{{packageScope}}/env/web";
 
 export const queryClient = new QueryClient({
+  // Offline, a change fails right away instead of waiting in silence for the connection.
+  defaultOptions: { mutations: { networkMode: "always" } },
   queryCache: new QueryCache({
     onError: (error) => console.error(`Error: ${error.message}`),
   }),
