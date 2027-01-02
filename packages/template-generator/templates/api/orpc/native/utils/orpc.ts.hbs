@@ -22,13 +22,15 @@ export const queryClient = new QueryClient({
 async function expoFetch(request: Request, init?: RequestInit) {
 	const { fetch } = await import("expo/fetch");
 
-	return fetch(request.url, {
+	const response = await fetch(request.url, {
 		body: await request.blob(),
 		headers: request.headers,
 		method: request.method,
 		signal: request.signal,
 		...init,
 	});
+	// It works like a Response, but lacks `textStream`, which Bun's types add to the global one.
+	return response as unknown as Response;
 }
 
 export const link = new RPCLink({
