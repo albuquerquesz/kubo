@@ -24,6 +24,7 @@ export const FRONTEND_CAPABILITIES = {
   svelte: { isWeb: true, isReact: false, isNative: false, publicEnvPrefix: "PUBLIC_" },
   solid: { isWeb: true, isReact: false, isNative: false, publicEnvPrefix: "VITE_" },
   astro: { isWeb: true, isReact: false, isNative: false, publicEnvPrefix: "PUBLIC_" },
+  angular: { isWeb: true, isReact: false, isNative: false, publicEnvPrefix: "NG_APP_" },
   none: { isWeb: false, isReact: false, isNative: false, publicEnvPrefix: null },
 } as const satisfies Record<Frontend, FrontendCapabilities>;
 
@@ -49,9 +50,35 @@ export const CONVEX_BETTER_AUTH_INCOMPATIBLE_FRONTENDS = [
   "svelte",
   "solid",
   "astro",
+  "angular",
 ] as const satisfies readonly Frontend[];
 
-const publicEnvFrontendPriority = ["next", "nuxt", "svelte", "astro"] as const;
+/** Web frontends without a Convex template. */
+export const CONVEX_UNSUPPORTED_FRONTENDS = [
+  "solid",
+  "astro",
+  "angular",
+] as const satisfies readonly Frontend[];
+
+/** Web frontends without a template for the AI example. */
+export const AI_UNSUPPORTED_FRONTENDS = [
+  "solid",
+  "astro",
+  "angular",
+] as const satisfies readonly Frontend[];
+
+/** Web frontends without payment templates yet. */
+export const PAYMENTS_UNSUPPORTED_FRONTENDS = ["angular"] as const satisfies readonly Frontend[];
+
+/** Web frontends without observability templates yet. */
+export const OBSERVABILITY_UNSUPPORTED_FRONTENDS = [
+  "angular",
+] as const satisfies readonly Frontend[];
+
+/** Node.js versions the Angular CLI runs on. */
+export const ANGULAR_NODE_RANGE = "^22.22.3 || ^24.15.0 || >=26.0.0";
+
+const publicEnvFrontendPriority = ["next", "nuxt", "svelte", "astro", "angular"] as const;
 
 export function isFrontend(value: unknown): value is Frontend {
   if (typeof value !== "string") return false;

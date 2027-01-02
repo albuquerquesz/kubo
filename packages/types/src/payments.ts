@@ -1,10 +1,11 @@
 import { isDesktopWebFrontend } from "./constants";
-import { getPublicEnvKey } from "./frontend";
+import { getPublicEnvKey, hasAnyFrontend, PAYMENTS_UNSUPPORTED_FRONTENDS } from "./frontend";
 import type { PaymentProvider, Payments } from "./types";
 
 export type PaymentCompatibilityIssue =
   | "convex-unsupported"
   | "requires-web-frontend"
+  | "frontend-unsupported"
   | "native-only-unsupported"
   | "sql-database-required";
 
@@ -72,6 +73,7 @@ export function getPaymentCompatibilityIssue({
     ["native-bare", "native-uniwind", "native-unistyles"].includes(frontend),
   );
   if (capabilities.requiresWebFrontend && !hasWebFrontend) return "requires-web-frontend";
+  if (hasAnyFrontend(frontends, PAYMENTS_UNSUPPORTED_FRONTENDS)) return "frontend-unsupported";
   if (capabilities.disallowsNativeFrontend && hasNativeFrontend) return "native-only-unsupported";
 
   if (

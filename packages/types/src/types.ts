@@ -106,6 +106,7 @@ export type WebFrontend = Extract<
   | "svelte"
   | "solid"
   | "astro"
+  | "angular"
   | "none"
 >;
 
