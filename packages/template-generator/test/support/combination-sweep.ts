@@ -44,8 +44,8 @@ const FRAMEWORK_GLOBALS = {
     "useRuntimeConfig useState useToast",
     // The project's own composable, which Nuxt also imports.
     "useServerUrl",
-    "createError defineEventHandler getHeader getRouterParam readBody readRawBody",
-    "setResponseStatus toWebRequest",
+    "createError defineEventHandler getHeader getRequestURL getRouterParam readBody",
+    "readRawBody setResponseStatus toWebRequest",
   ],
   // Runes, and the store the dashboard reads with the `$` prefix.
   svelte: ["$derived $effect $props $state $sessionQuery"],
