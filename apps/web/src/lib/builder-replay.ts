@@ -1,4 +1,6 @@
-import type { PostHogConfig } from "posthog-js";
+import type { PostHog, PostHogConfig } from "posthog-js";
+
+import { hasAnalyticsConsent, subscribeConsent } from "@/lib/consent";
 
 /** Tags every kubojs.dev event; the PostHog project is shared with breakbot (`app: "breakbot"`). */
 export const BUILDER_REPLAY_APP = "kubojs-web";
@@ -32,4 +34,20 @@ export function builderReplayConfig(host: string | undefined): Partial<PostHogCo
       maskTextSelector: "[data-replay-mask]",
     },
   };
+}
+
+/**
+ * Turns PostHog off when the visitor refuses, on any page: once loaded by the builder it keeps
+ * sending page views after the builder is closed. Opting out first drops what stopping would flush.
+ */
+export function stopWithoutConsent(
+  posthog: Pick<PostHog, "opt_out_capturing" | "stopSessionRecording">,
+): void {
+  const stop = () => {
+    if (hasAnalyticsConsent()) return;
+    posthog.opt_out_capturing();
+    posthog.stopSessionRecording();
+  };
+  subscribeConsent(stop);
+  stop();
 }

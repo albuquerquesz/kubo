@@ -4,7 +4,13 @@ import { useEffect } from "react";
 
 import { useAnalyticsConsent } from "@/components/consent/use-analytics-consent";
 import { env } from "@/env/client";
-import { BUILDER_REPLAY_APP, builderReplayConfig } from "@/lib/builder-replay";
+import {
+  BUILDER_REPLAY_APP,
+  builderReplayConfig,
+  DEFAULT_POSTHOG_HOST,
+  stopWithoutConsent,
+} from "@/lib/builder-replay";
+import { gateTracker } from "@/lib/tracker-gate";
 
 type PostHogInstance = (typeof import("posthog-js"))["default"];
 
@@ -14,9 +20,11 @@ let posthogPromise: Promise<PostHogInstance | null> | null = null;
 function loadPostHog(): Promise<PostHogInstance | null> {
   const key = env.NEXT_PUBLIC_POSTHOG_KEY;
   if (!key || typeof window === "undefined") return Promise.resolve(null);
+  gateTracker(env.NEXT_PUBLIC_POSTHOG_HOST ?? DEFAULT_POSTHOG_HOST);
   posthogPromise ??= import("posthog-js").then(({ default: posthog }) => {
     posthog.init(key, builderReplayConfig(env.NEXT_PUBLIC_POSTHOG_HOST));
     posthog.register({ app: BUILDER_REPLAY_APP });
+    stopWithoutConsent(posthog);
     return posthog;
   });
   return posthogPromise;
@@ -30,16 +38,7 @@ export function useBuilderSessionReplay(): void {
   const consent = useAnalyticsConsent();
 
   useEffect(() => {
-    if (consent !== "granted") {
-      // Only touch PostHog if it was already loaded (consent given earlier in this visit).
-      if (consent === "denied" && posthogPromise) {
-        void posthogPromise.then((posthog) => {
-          posthog?.stopSessionRecording();
-          posthog?.opt_out_capturing();
-        });
-      }
-      return;
-    }
+    if (consent !== "granted") return;
     let active = true;
     void loadPostHog().then((posthog) => {
       if (!active || !posthog) return;

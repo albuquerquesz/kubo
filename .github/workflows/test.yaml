@@ -54,9 +54,9 @@ jobs:
         working-directory: packages/backend
         run: bun test
 
-      - name: Test Page View Counter
+      - name: Test Site Privacy
         working-directory: apps/web
-        run: bun test test/page-views.test.ts
+        run: bun test page-views consent himetrica-client builder-replay tracker-refusal
 
       - name: Build Template Generator
         run: cd packages/template-generator && bun run build
