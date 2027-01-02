@@ -651,7 +651,7 @@
       "packages/payments/src/index.ts": "55061b2ab7236bee",
       "packages/payments/src/lib/stripe.ts": "48ac585abb159690",
       "packages/payments/tsconfig.json": "0a8356aaeaa2902f",
-      "README.md": "38f1f3798cdb73d7",
+      "README.md": "ee5ff34f94270beb",
       "scripts/sync-vercel-env.ts": "4ee2294a3237592a",
       "tsconfig.json": "e7e1ccf2c2572453",
       "vercel.json": "b9e64fa6e499c2ec"
@@ -880,7 +880,7 @@
       "packages/ui/tsconfig.json": "c4d7c6e120d2fbf3",
       "playwright.config.ts": "e629bb41c8d7a0c4",
       "pnpm-workspace.yaml": "ba2b062efab2c1da",
-      "README.md": "2a2f57f1d2728811",
+      "README.md": "b3c1e3a91d7ddd8c",
       "scripts/sync-vercel-env.ts": "b384c651b8ebfbb2",
       "tsconfig.json": "e7e1ccf2c2572453",
       "vercel.json": "54f1462606329f80"
@@ -1425,7 +1425,7 @@
       "packages/payments/src/index.ts": "55061b2ab7236bee",
       "packages/payments/src/lib/stripe.ts": "48ac585abb159690",
       "packages/payments/tsconfig.json": "0a8356aaeaa2902f",
-      "README.md": "2993b6e3a3cca840",
+      "README.md": "8ed0b449d2b4da7c",
       "scripts/sync-vercel-env.ts": "4ee2294a3237592a",
       "tsconfig.json": "e7e1ccf2c2572453",
       "vercel.json": "b9e64fa6e499c2ec"
@@ -1490,7 +1490,7 @@
       "packages/payments/tsconfig.json": "0a8356aaeaa2902f",
       "playwright.config.ts": "e629bb41c8d7a0c4",
       "pnpm-workspace.yaml": "ceb765d936a86a42",
-      "README.md": "58125eda16dc1b6c",
+      "README.md": "497d37f50e8adee1",
       "tsconfig.json": "e7e1ccf2c2572453"
     }
   },
@@ -1660,7 +1660,7 @@
       "packages/ui/tsconfig.json": "c4d7c6e120d2fbf3",
       "playwright.config.ts": "e629bb41c8d7a0c4",
       "pnpm-workspace.yaml": "8abcb3fa14c36a81",
-      "README.md": "cb8fdab5ba797d6b",
+      "README.md": "df9ccbb81c51a683",
       "scripts/sync-vercel-env.ts": "b384c651b8ebfbb2",
       "tsconfig.json": "e7e1ccf2c2572453",
       "vercel.json": "54f1462606329f80"
@@ -2206,7 +2206,7 @@
       "packages/payments/src/index.ts": "55061b2ab7236bee",
       "packages/payments/src/lib/stripe.ts": "48ac585abb159690",
       "packages/payments/tsconfig.json": "0a8356aaeaa2902f",
-      "README.md": "d4e71fe2735656d9",
+      "README.md": "2c969bf7cfce6d95",
       "scripts/sync-vercel-env.ts": "4ee2294a3237592a",
       "tsconfig.json": "e7e1ccf2c2572453",
       "vercel.json": "b9e64fa6e499c2ec"
