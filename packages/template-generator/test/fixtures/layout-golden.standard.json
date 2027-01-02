@@ -1459,7 +1459,7 @@
       "apps/web/src/routes/dashboard.tsx": "06b75916cc22241d",
       "apps/web/src/routes/index.tsx": "62749dcb8c674eb6",
       "apps/web/src/routes/login.tsx": "45e0f38cf3e3e1c4",
-      "apps/web/src/routes/success.tsx": "0f8c25f91d5de507",
+      "apps/web/src/routes/success.tsx": "8cac5d794e2b19de",
       "apps/web/src/styles.css": "bd1c67e290fd76fa",
       "apps/web/tsconfig.json": "862b66edee12c433",
       "apps/web/vite.config.ts": "55091b0c463c4430",
