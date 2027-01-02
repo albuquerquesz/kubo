@@ -41,6 +41,10 @@ type AbacatePayWebhookPayload = {
 	};
 };
 
+type AbacatePayWebhookResult =
+	| { ok: true; status: 200; body: { ok: true; duplicate?: true; ignored?: true } }
+	| { ok: false; status: 400 | 401; body: { error: string } };
+
 type AbacatePayCheckoutIdentity = {
 	userId?: string | null;
 	customerEmail?: string | null;
@@ -144,19 +148,22 @@ export function verifyAbacatePayWebhookSignature(rawBody: string, signatureFromH
 	);
 }
 
-export async function processAbacatePayWebhook(rawBody: string, signatureFromHeader: string) {
+export async function processAbacatePayWebhook(
+	rawBody: string,
+	signatureFromHeader: string,
+): Promise<AbacatePayWebhookResult> {
 	if (!verifyAbacatePayWebhookSignature(rawBody, signatureFromHeader)) {
-		return { ok: false as const, status: 401, body: { error: "Invalid signature" } };
+		return { ok: false, status: 401, body: { error: "Invalid signature" } };
 	}
 
 	const payload = JSON.parse(rawBody) as AbacatePayWebhookPayload;
 	if (!payload.id) {
-		return { ok: false as const, status: 400, body: { error: "Missing event id" } };
+		return { ok: false, status: 400, body: { error: "Missing event id" } };
 	}
 
 	const alreadyProcessed = await hasAbacatePayWebhookEvent(payload.id);
 	if (alreadyProcessed) {
-		return { ok: true as const, status: 200, body: { ok: true, duplicate: true } };
+		return { ok: true, status: 200, body: { ok: true, duplicate: true } };
 	}
 
 	await recordAbacatePayWebhookEvent({
@@ -166,12 +173,12 @@ export async function processAbacatePayWebhook(rawBody: string, signatureFromHea
 	});
 
 	if (payload.event !== "checkout.completed") {
-		return { ok: true as const, status: 200, body: { ok: true, ignored: true } };
+		return { ok: true, status: 200, body: { ok: true, ignored: true } };
 	}
 
 	const checkoutId = getCheckoutIdFromWebhook(payload);
 	if (!checkoutId) {
-		return { ok: true as const, status: 200, body: { ok: true, ignored: true } };
+		return { ok: true, status: 200, body: { ok: true, ignored: true } };
 	}
 
 	await markAbacatePayCheckoutCompleted({
@@ -180,5 +187,5 @@ export async function processAbacatePayWebhook(rawBody: string, signatureFromHea
 		status: getCheckoutStatusFromWebhook(payload) ?? "PAID",
 	});
 
-	return { ok: true as const, status: 200, body: { ok: true } };
+	return { ok: true, status: 200, body: { ok: true } };
 }

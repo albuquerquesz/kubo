@@ -1,6 +1,7 @@
 import { describe, expect, it } from "bun:test";
 
 import type { ProjectConfig } from "@kubojs/types";
+import { Project } from "ts-morph";
 
 import { generate } from "../src/generator";
 import { EMBEDDED_TEMPLATES } from "../src/templates.generated";
@@ -186,5 +187,57 @@ describe("generated code under noUnusedLocals and vue-tsc", () => {
       "apps/web/app/pages/ai.vue",
     );
     expect(page).toContain('@reload="regenerate()"');
+  });
+});
+
+describe("AbacatePay under check-types", () => {
+  const abacatepay: Partial<ProjectConfig> = { payments: ["abacatepay"], api: "none" };
+
+  // Imports stay unresolved, so only errors of the file itself count.
+  function findErrors(source: string) {
+    const project = new Project({
+      useInMemoryFileSystem: true,
+      compilerOptions: { strict: true, noUnusedLocals: true, noUnusedParameters: true },
+    });
+    const file = project.createSourceFile("file.ts", source);
+    const ownErrors = new Set([2322, 6133, 6192, 6198]);
+    return file
+      .getPreEmitDiagnostics()
+      .filter((diagnostic) => ownErrors.has(diagnostic.getCode()))
+      .map((diagnostic) => `${diagnostic.getLineNumber()}: ${diagnostic.getMessageText()}`);
+  }
+
+  it.each(
+    (["hono", "express", "fastify", "elysia"] as const).flatMap((backend) =>
+      (["none", "better-auth"] as const).map((auth) => ({ backend, auth })),
+    ),
+  )("has no unused variable in $backend with auth $auth", async ({ backend, auth }) => {
+    const source = await generateFile({ ...abacatepay, backend, auth }, "apps/server/src/index.ts");
+
+    expect(findErrors(source)).toEqual([]);
+    // Without Better Auth there is no BETTER_AUTH_URL to parse the webhook address with.
+    expect(source).not.toContain("env.BETTER_AUTH_URL");
+  });
+
+  it.each(["drizzle", "prisma"] as const)("imports only what %s uses", async (orm) => {
+    const path = "packages/db/src/abacatepay.ts";
+    const server = await generateFile({ ...abacatepay, orm }, path);
+    const workers = await generateFile(
+      { ...abacatepay, orm, runtime: "workers", serverDeploy: "cloudflare", dbSetup: "d1" },
+      path,
+    );
+
+    expect(findErrors(server)).toEqual([]);
+    expect(findErrors(workers)).toEqual([]);
+  });
+
+  // Hono and Elysia reject a plain `number` as a status.
+  it("returns literal statuses from the webhook", async () => {
+    const source = await generateFile(abacatepay, "packages/payments/src/lib/abacatepay.ts");
+    const check = `export async function check(): Promise<200 | 400 | 401> {
+      return (await processAbacatePayWebhook("", "")).status;
+    }`;
+
+    expect(findErrors(`${source}\n${check}`)).toEqual([]);
   });
 });

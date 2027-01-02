@@ -161,7 +161,7 @@ fastify.route({
 {{/if}}
 
 {{#if (includes payments "abacatepay")}}
-fastify.post("/api/payments/abacatepay/checkout", async (request, reply) => {
+fastify.post("/api/payments/abacatepay/checkout", async ({{#if (eq auth "better-auth")}}request{{else}}_request{{/if}}, reply) => {
 	{{#if (eq auth "better-auth")}}
 	const headers = new Headers();
 	Object.entries(request.headers).forEach(([key, value]) => {
@@ -187,7 +187,7 @@ fastify.post(
 		},
 	},
 	async (request, reply) => {
-		const requestUrl = new URL(request.url, env.BETTER_AUTH_URL);
+		const requestUrl = new URL(request.url, "http://localhost");
 		if (requestUrl.searchParams.get("webhookSecret") !== env.ABACATEPAY_WEBHOOK_SECRET) {
 			reply.status(401).send({ error: "Unauthorized" });
 			return;

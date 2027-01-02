@@ -14253,7 +14253,7 @@ const apiHandler = new OpenAPIHandler(appRouter, {
 	})
 {{/if}}
 {{#if (includes payments "abacatepay")}}
-	.post("/api/payments/abacatepay/checkout", async ({ request, status }) => {
+	.post("/api/payments/abacatepay/checkout", async ({{#if (eq auth "better-auth")}}{ request }{{/if}}) => {
 		{{#if (eq auth "better-auth")}}
 		const session = await auth.api.getSession({
 			headers: request.headers,
@@ -14470,7 +14470,7 @@ app.post(
 	"/api/payments/abacatepay/webhook",
 	express.text({ type: "*/*" }),
 	async (req, res) => {
-		const requestUrl = new URL(req.originalUrl, env.BETTER_AUTH_URL);
+		const requestUrl = new URL(req.originalUrl, "http://localhost");
 		if (requestUrl.searchParams.get("webhookSecret") !== env.ABACATEPAY_WEBHOOK_SECRET) {
 			res.status(401).json({ error: "Unauthorized" });
 			return;
@@ -14750,7 +14750,7 @@ fastify.route({
 {{/if}}
 
 {{#if (includes payments "abacatepay")}}
-fastify.post("/api/payments/abacatepay/checkout", async (request, reply) => {
+fastify.post("/api/payments/abacatepay/checkout", async ({{#if (eq auth "better-auth")}}request{{else}}_request{{/if}}, reply) => {
 	{{#if (eq auth "better-auth")}}
 	const headers = new Headers();
 	Object.entries(request.headers).forEach(([key, value]) => {
@@ -14776,7 +14776,7 @@ fastify.post(
 		},
 	},
 	async (request, reply) => {
-		const requestUrl = new URL(request.url, env.BETTER_AUTH_URL);
+		const requestUrl = new URL(request.url, "http://localhost");
 		if (requestUrl.searchParams.get("webhookSecret") !== env.ABACATEPAY_WEBHOOK_SECRET) {
 			reply.status(401).send({ error: "Unauthorized" });
 			return;
@@ -36440,7 +36440,7 @@ export function cn(...inputs: ClassValue[]) {
 {{#if (and (eq backend "self") (eq webDeploy "cloudflare") (includes frontend "svelte"))}}
 import { env } from "{{packageScope}}/env/server";
 {{/if}}
-import { createDb{{#if (and (ne serverDeploy "cloudflare") (or (ne backend "self") (ne webDeploy "cloudflare")))}}, db{{/if}} } from "./index";
+import { {{#if (and (ne serverDeploy "cloudflare") (or (ne backend "self") (ne webDeploy "cloudflare")))}}db{{else}}createDb{{/if}} } from "./index";
 import { abacatePayCheckout, abacatePayWebhookEvent } from "./schema/abacatepay";
 
 function getDb() {
@@ -36539,7 +36539,7 @@ export const abacatePayWebhookEvent = mysqlTable("abacatepay_webhook_event", {
 {{#if (and (eq backend "self") (eq webDeploy "cloudflare") (includes frontend "svelte"))}}
 import { env } from "{{packageScope}}/env/server";
 {{/if}}
-import { createDb{{#if (and (ne serverDeploy "cloudflare") (or (ne backend "self") (ne webDeploy "cloudflare")))}}, db{{/if}} } from "./index";
+import { {{#if (and (ne serverDeploy "cloudflare") (or (ne backend "self") (ne webDeploy "cloudflare")))}}db{{else}}createDb{{/if}} } from "./index";
 import { abacatePayCheckout, abacatePayWebhookEvent } from "./schema/abacatepay";
 
 function getDb() {
@@ -36638,7 +36638,7 @@ export const abacatePayWebhookEvent = pgTable("abacatepay_webhook_event", {
 {{#if (and (eq backend "self") (eq webDeploy "cloudflare") (includes frontend "svelte"))}}
 import { env } from "{{packageScope}}/env/server";
 {{/if}}
-import { createDb{{#if (and (ne serverDeploy "cloudflare") (or (ne backend "self") (ne webDeploy "cloudflare")))}}, db{{/if}} } from "./index";
+import { {{#if (and (ne serverDeploy "cloudflare") (or (ne backend "self") (ne webDeploy "cloudflare")))}}db{{else}}createDb{{/if}} } from "./index";
 import { abacatePayCheckout, abacatePayWebhookEvent } from "./schema/abacatepay";
 
 function getDb() {
@@ -36769,7 +36769,7 @@ model AbacatePayWebhookEvent {
   ["payments/abacatepay/db/prisma/mysql/src/abacatepay.ts.hbs", `{{#if (and (eq backend "self") (eq webDeploy "cloudflare") (includes frontend "svelte"))}}
 import { env } from "{{packageScope}}/env/server";
 {{/if}}
-import { createPrismaClient{{#if (and (ne serverDeploy "cloudflare") (or (ne backend "self") (ne webDeploy "cloudflare")))}}, default as prisma{{/if}} } from "./index";
+import {{#if (and (ne serverDeploy "cloudflare") (or (ne backend "self") (ne webDeploy "cloudflare")))}}prisma{{else}}{ createPrismaClient }{{/if}} from "./index";
 
 function getPrisma() {
 {{#if (and (ne serverDeploy "cloudflare") (or (ne backend "self") (ne webDeploy "cloudflare")))}}
@@ -36859,7 +36859,7 @@ model AbacatePayWebhookEvent {
   ["payments/abacatepay/db/prisma/postgres/src/abacatepay.ts.hbs", `{{#if (and (eq backend "self") (eq webDeploy "cloudflare") (includes frontend "svelte"))}}
 import { env } from "{{packageScope}}/env/server";
 {{/if}}
-import { createPrismaClient{{#if (and (ne serverDeploy "cloudflare") (or (ne backend "self") (ne webDeploy "cloudflare")))}}, default as prisma{{/if}} } from "./index";
+import {{#if (and (ne serverDeploy "cloudflare") (or (ne backend "self") (ne webDeploy "cloudflare")))}}prisma{{else}}{ createPrismaClient }{{/if}} from "./index";
 
 function getPrisma() {
 {{#if (and (ne serverDeploy "cloudflare") (or (ne backend "self") (ne webDeploy "cloudflare")))}}
@@ -36949,7 +36949,7 @@ model AbacatePayWebhookEvent {
   ["payments/abacatepay/db/prisma/sqlite/src/abacatepay.ts.hbs", `{{#if (and (eq backend "self") (eq webDeploy "cloudflare") (includes frontend "svelte"))}}
 import { env } from "{{packageScope}}/env/server";
 {{/if}}
-import { createPrismaClient{{#if (and (ne serverDeploy "cloudflare") (or (ne backend "self") (ne webDeploy "cloudflare")))}}, default as prisma{{/if}} } from "./index";
+import {{#if (and (ne serverDeploy "cloudflare") (or (ne backend "self") (ne webDeploy "cloudflare")))}}prisma{{else}}{ createPrismaClient }{{/if}} from "./index";
 
 function getPrisma() {
 {{#if (and (ne serverDeploy "cloudflare") (or (ne backend "self") (ne webDeploy "cloudflare")))}}
@@ -37381,6 +37381,10 @@ type AbacatePayWebhookPayload = {
 	};
 };
 
+type AbacatePayWebhookResult =
+	| { ok: true; status: 200; body: { ok: true; duplicate?: true; ignored?: true } }
+	| { ok: false; status: 400 | 401; body: { error: string } };
+
 type AbacatePayCheckoutIdentity = {
 	userId?: string | null;
 	customerEmail?: string | null;
@@ -37484,19 +37488,22 @@ export function verifyAbacatePayWebhookSignature(rawBody: string, signatureFromH
 	);
 }
 
-export async function processAbacatePayWebhook(rawBody: string, signatureFromHeader: string) {
+export async function processAbacatePayWebhook(
+	rawBody: string,
+	signatureFromHeader: string,
+): Promise<AbacatePayWebhookResult> {
 	if (!verifyAbacatePayWebhookSignature(rawBody, signatureFromHeader)) {
-		return { ok: false as const, status: 401, body: { error: "Invalid signature" } };
+		return { ok: false, status: 401, body: { error: "Invalid signature" } };
 	}
 
 	const payload = JSON.parse(rawBody) as AbacatePayWebhookPayload;
 	if (!payload.id) {
-		return { ok: false as const, status: 400, body: { error: "Missing event id" } };
+		return { ok: false, status: 400, body: { error: "Missing event id" } };
 	}
 
 	const alreadyProcessed = await hasAbacatePayWebhookEvent(payload.id);
 	if (alreadyProcessed) {
-		return { ok: true as const, status: 200, body: { ok: true, duplicate: true } };
+		return { ok: true, status: 200, body: { ok: true, duplicate: true } };
 	}
 
 	await recordAbacatePayWebhookEvent({
@@ -37506,12 +37513,12 @@ export async function processAbacatePayWebhook(rawBody: string, signatureFromHea
 	});
 
 	if (payload.event !== "checkout.completed") {
-		return { ok: true as const, status: 200, body: { ok: true, ignored: true } };
+		return { ok: true, status: 200, body: { ok: true, ignored: true } };
 	}
 
 	const checkoutId = getCheckoutIdFromWebhook(payload);
 	if (!checkoutId) {
-		return { ok: true as const, status: 200, body: { ok: true, ignored: true } };
+		return { ok: true, status: 200, body: { ok: true, ignored: true } };
 	}
 
 	await markAbacatePayCheckoutCompleted({
@@ -37520,7 +37527,7 @@ export async function processAbacatePayWebhook(rawBody: string, signatureFromHea
 		status: getCheckoutStatusFromWebhook(payload) ?? "PAID",
 	});
 
-	return { ok: true as const, status: 200, body: { ok: true } };
+	return { ok: true, status: 200, body: { ok: true } };
 }
 `],
   ["payments/abacatepay/web/astro/src/pages/success.astro.hbs", `---
