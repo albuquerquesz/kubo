@@ -1386,7 +1386,7 @@ export abstract class AuthService {
   static privateData(ctx: Context): AuthModel.PrivateData {
     return {
       message: "This is private",
-      user: ctx.session?.user,
+      user: {{#if (eq auth "clerk")}}ctx.auth?.userId{{else}}ctx.session?.user{{/if}},
     };
   }
 }
@@ -2429,7 +2429,7 @@ export abstract class AuthService {
   static privateData(ctx: Context): AuthModel.PrivateData {
     return {
       message: "This is private",
-      user: ctx.session?.user,
+      user: {{#if (eq auth "clerk")}}ctx.auth?.userId{{else}}ctx.session?.user{{/if}},
     };
   }
 }
@@ -3459,6 +3459,7 @@ const styles = StyleSheet.create((theme) => ({
     alignItems: "center",
   },
   buttonText: {
+    color: theme.colors.primaryForeground,
     fontWeight: "500",
   },
 }));
@@ -3695,6 +3696,7 @@ const styles = StyleSheet.create((theme) => ({
     alignItems: "center",
   },
   buttonText: {
+    color: theme.colors.primaryForeground,
     fontWeight: "500",
   },
 }));
@@ -6979,6 +6981,7 @@ const styles = StyleSheet.create((theme) => ({
     alignItems: "center",
   },
   buttonText: {
+    color: theme.colors.primaryForeground,
     fontWeight: "500",
   },
 }));
@@ -7227,6 +7230,7 @@ const styles = StyleSheet.create((theme) => ({
     alignItems: "center",
   },
   buttonText: {
+    color: theme.colors.primaryForeground,
     fontWeight: "500",
   },
 }));
@@ -11830,7 +11834,11 @@ function RouteComponent() {
 				await authClient.signIn.email(
 					{ email: value.email, password: value.password },
 					{
-						onSuccess: () => goto('/dashboard'),
+						onSuccess: async () => {
+							// The dashboard redirects to /login while the cached session is empty.
+							await authClient.useSession().get().refetch();
+							await goto('/dashboard');
+						},
 						onError: (error) => {
 							console.log(error.error.message || 'Sign in failed. Please try again.');
 						},
@@ -11948,8 +11956,10 @@ function RouteComponent() {
 						name: value.name,
 					},
 					{
-						onSuccess: () => {
-							goto('/dashboard');
+						onSuccess: async () => {
+							// The dashboard redirects to /login while the cached session is empty.
+							await authClient.useSession().get().refetch();
+							await goto('/dashboard');
 						},
 						onError: (error) => {
 							console.log(error.error.message || 'Sign up failed. Please try again.');
@@ -16126,8 +16136,12 @@ services:
       - path: {{layoutPath "app:web"}}/.env
         required: false
 {{#if (eq backend "self")}}
-{{#if (or (eq dbSetup "docker") (eq auth "better-auth"))}}
+{{#if (or (eq dbSetup "docker") (eq auth "better-auth") (includes frontend "svelte"))}}
     environment:
+{{#if (includes frontend "svelte")}}
+      # adapter-node assumes https without it, and the auth and checkout URLs stop matching
+      ORIGIN: http://localhost:3001
+{{/if}}
 {{#if (eq auth "better-auth")}}
       BETTER_AUTH_URL: http://localhost:3001
       CORS_ORIGIN: http://localhost:3001
@@ -16303,7 +16317,7 @@ WORKDIR /app
 ENV SKIP_ENV_VALIDATION=1
 {{#if (eq orm "prisma")}}
 # prisma generate resolves DATABASE_URL at install time; the real value comes from compose at runtime
-ENV DATABASE_URL={{#if (eq database "mysql")}}mysql://build:build@localhost:3306/build{{else if (eq database "mongodb")}}mongodb://localhost:27017/build{{else if (eq database "sqlite")}}file:./build.db{{else}}postgresql://build:build@localhost:5432/build{{/if}}
+ENV DATABASE_URL={{> buildDatabaseUrl}}
 {{/if}}
 
 COPY . .
@@ -16346,7 +16360,7 @@ ENV BETTER_AUTH_SECRET=build-time-placeholder-secret-not-used-at-runtime
 {{/if}}
 {{#if (eq orm "prisma")}}
 # prisma generate resolves DATABASE_URL at install time; the real value comes from compose at runtime
-ENV DATABASE_URL={{#if (eq database "mysql")}}mysql://build:build@localhost:3306/build{{else if (eq database "mongodb")}}mongodb://localhost:27017/build{{else if (eq database "sqlite")}}file:./build.db{{else}}postgresql://build:build@localhost:5432/build{{/if}}
+ENV DATABASE_URL={{> buildDatabaseUrl}}
 {{/if}}
 
 COPY . .
@@ -16398,7 +16412,7 @@ ENV BETTER_AUTH_SECRET=build-time-placeholder-secret-not-used-at-runtime
 {{/if}}
 {{#if (eq orm "prisma")}}
 # prisma generate resolves DATABASE_URL at install time; the real value comes from compose at runtime
-ENV DATABASE_URL={{#if (eq database "mysql")}}mysql://build:build@localhost:3306/build{{else if (eq database "mongodb")}}mongodb://localhost:27017/build{{else if (eq database "sqlite")}}file:./build.db{{else}}postgresql://build:build@localhost:5432/build{{/if}}
+ENV DATABASE_URL={{> buildDatabaseUrl}}
 {{/if}}
 
 COPY . .
@@ -16438,9 +16452,13 @@ ENV SKIP_ENV_VALIDATION=1
 # the build evaluates the auth config; the real secret comes from compose at runtime
 ENV BETTER_AUTH_SECRET=build-time-placeholder-secret-not-used-at-runtime
 {{/if}}
-{{#if (eq orm "prisma")}}
-# prisma generate resolves DATABASE_URL at install time; the real value comes from compose at runtime
-ENV DATABASE_URL={{#if (eq database "mysql")}}mysql://build:build@localhost:3306/build{{else if (eq database "mongodb")}}mongodb://localhost:27017/build{{else if (eq database "sqlite")}}file:./build.db{{else}}postgresql://build:build@localhost:5432/build{{/if}}
+{{#if (or (eq orm "prisma") (and (eq backend "self") (ne database "none") (ne dbSetup "planetscale")))}}
+# prisma generate and next build need a DATABASE_URL to load; the real value comes from compose at runtime
+ENV DATABASE_URL={{> buildDatabaseUrl}}
+{{/if}}
+{{#if (and (eq backend "self") (includes payments "stripe"))}}
+# next build loads the Stripe client; the real key comes from compose at runtime
+ENV STRIPE_SECRET_KEY=build-time-placeholder
 {{/if}}
 
 COPY . .
@@ -16498,7 +16516,7 @@ ENV BETTER_AUTH_SECRET=build-time-placeholder-secret-not-used-at-runtime
 {{/if}}
 {{#if (eq orm "prisma")}}
 # prisma generate resolves DATABASE_URL at install time; the real value comes from compose at runtime
-ENV DATABASE_URL={{#if (eq database "mysql")}}mysql://build:build@localhost:3306/build{{else if (eq database "mongodb")}}mongodb://localhost:27017/build{{else if (eq database "sqlite")}}file:./build.db{{else}}postgresql://build:build@localhost:5432/build{{/if}}
+ENV DATABASE_URL={{> buildDatabaseUrl}}
 {{/if}}
 
 COPY . .
@@ -16549,7 +16567,7 @@ ENV BETTER_AUTH_SECRET=build-time-placeholder-secret-not-used-at-runtime
 {{/if}}
 {{#if (eq orm "prisma")}}
 # prisma generate resolves DATABASE_URL at install time; the real value comes from compose at runtime
-ENV DATABASE_URL={{#if (eq database "mysql")}}mysql://build:build@localhost:3306/build{{else if (eq database "mongodb")}}mongodb://localhost:27017/build{{else if (eq database "sqlite")}}file:./build.db{{else}}postgresql://build:build@localhost:5432/build{{/if}}
+ENV DATABASE_URL={{> buildDatabaseUrl}}
 {{/if}}
 
 COPY . .
@@ -16616,7 +16634,7 @@ ENV BETTER_AUTH_SECRET=build-time-placeholder-secret-not-used-at-runtime
 {{/if}}
 {{#if (eq orm "prisma")}}
 # prisma generate resolves DATABASE_URL at install time; the real value comes from compose at runtime
-ENV DATABASE_URL={{#if (eq database "mysql")}}mysql://build:build@localhost:3306/build{{else if (eq database "mongodb")}}mongodb://localhost:27017/build{{else if (eq database "sqlite")}}file:./build.db{{else}}postgresql://build:build@localhost:5432/build{{/if}}
+ENV DATABASE_URL={{> buildDatabaseUrl}}
 {{/if}}
 
 COPY . .
@@ -16673,7 +16691,7 @@ ENV BETTER_AUTH_SECRET=build-time-placeholder-secret-not-used-at-runtime
 {{/if}}
 {{#if (eq orm "prisma")}}
 # prisma generate resolves DATABASE_URL at install time; the real value comes from compose at runtime
-ENV DATABASE_URL={{#if (eq database "mysql")}}mysql://build:build@localhost:3306/build{{else if (eq database "mongodb")}}mongodb://localhost:27017/build{{else if (eq database "sqlite")}}file:./build.db{{else}}postgresql://build:build@localhost:5432/build{{/if}}
+ENV DATABASE_URL={{> buildDatabaseUrl}}
 {{/if}}
 
 COPY . .
@@ -16736,7 +16754,7 @@ ENV BETTER_AUTH_SECRET=build-time-placeholder-secret-not-used-at-runtime
 {{/if}}
 {{#if (eq orm "prisma")}}
 # prisma generate resolves DATABASE_URL at install time; the real value comes from compose at runtime
-ENV DATABASE_URL={{#if (eq database "mysql")}}mysql://build:build@localhost:3306/build{{else if (eq database "mongodb")}}mongodb://localhost:27017/build{{else if (eq database "sqlite")}}file:./build.db{{else}}postgresql://build:build@localhost:5432/build{{/if}}
+ENV DATABASE_URL={{> buildDatabaseUrl}}
 {{/if}}
 
 COPY . .
@@ -26080,7 +26098,7 @@ const DARK_THEME = {
 };
 
 export const unstable_settings = {
-  initialRouteName: "(drawer)",
+  anchor: "(drawer)",
 };
 
 {{#if (eq backend "convex")}}
@@ -27228,7 +27246,7 @@ import { useUnistyles } from "react-native-unistyles";
 import { StatusBar } from "expo-status-bar";
 
 export const unstable_settings = {
-  initialRouteName: "(drawer)",
+  anchor: "(drawer)",
 };
 
 {{#if (eq backend "convex")}}
@@ -28552,7 +28570,7 @@ import { AppThemeProvider } from "@/contexts/app-theme-context";
 {{/if}}
 
 export const unstable_settings = {
-  initialRouteName: "(drawer)",
+  anchor: "(drawer)",
 };
 
 {{#if (eq backend "convex")}}
@@ -32844,6 +32862,26 @@ const alchemyConfigPath = fileURLToPath(new URL("./.alchemy/local/wrangler.jsonc
 {{/if}}
 export default defineConfig({
   plugins: [
+{{#if (and (eq backend "self") (ne webDeploy "cloudflare"))}}
+    {
+      // SvelteKit loads the server code during \`vite build\`. These values only let it load: they
+      // stay out of the output, and the server validates the real ones when it starts.
+      name: "build-env",
+      apply: "build",
+      config() {
+        process.env.SKIP_ENV_VALIDATION ??= "1";
+{{#if (eq auth "better-auth")}}
+        process.env.BETTER_AUTH_SECRET ??= "build-time-placeholder-secret-not-used-at-runtime";
+{{/if}}
+{{#if (and (ne database "none") (ne dbSetup "planetscale"))}}
+        process.env.DATABASE_URL ??= "{{> buildDatabaseUrl}}";
+{{/if}}
+{{#if (includes payments "stripe")}}
+        process.env.STRIPE_SECRET_KEY ??= "build-time-placeholder";
+{{/if}}
+      },
+    },
+{{/if}}
     tailwindcss(),
     sveltekit({
 {{#if (or (includes addons "electrobun") (includes addons "tauri"))}}
@@ -37574,10 +37612,18 @@ export const Route = createFileRoute("/api/payments/stripe/webhook")({ server: {
 import { env } from "{{packageScope}}/env/server";
 
 const stripe = new Stripe(env.STRIPE_SECRET_KEY, {
-	apiVersion: "2026-07-29.dahlia",
+	apiVersion: "2026-08-26.dahlia",
 });
 
 export type StripeWebhookEventHandler = (event: Stripe.Event) => void | Promise<void>;
+
+type StripeWebhookResult =
+	| {
+			ok: true;
+			status: 200;
+			body: { received: true; eventId: string; eventType: string; checkoutSessionId?: string };
+	  }
+	| { ok: false; status: 400 | 500; body: { error: string } };
 
 function createIntegrationIdentifier() {
 	const alphabet = "abcdefghijklmnopqrstuvwxyz";
@@ -37618,19 +37664,19 @@ export async function processStripeWebhook(
 	rawBody: string,
 	signature: string,
 	onEvent?: StripeWebhookEventHandler,
-) {
+): Promise<StripeWebhookResult> {
 	let event: Stripe.Event;
 	try {
 		event = stripe.webhooks.constructEvent(rawBody, signature, env.STRIPE_WEBHOOK_SECRET);
 	} catch {
-		return { ok: false as const, status: 400, body: { error: "Invalid signature" } };
+		return { ok: false, status: 400, body: { error: "Invalid signature" } };
 	}
 
 	if (onEvent) {
 		try {
 			await onEvent(event);
 		} catch {
-			return { ok: false as const, status: 500, body: { error: "Stripe event handling failed" } };
+			return { ok: false, status: 500, body: { error: "Stripe event handling failed" } };
 		}
 	}
 
@@ -37639,7 +37685,7 @@ export async function processStripeWebhook(
 		: undefined;
 
 	return {
-		ok: true as const,
+		ok: true,
 		status: 200,
 		body: {
 			received: true,
@@ -37804,7 +37850,9 @@ function CheckoutPage() {
 `],
   ["payments/stripe/web/react/tanstack-start/src/routes/checkout-return.tsx.hbs", `import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
+{{#if (ne backend "self")}}
 import { env } from "{{packageScope}}/env/web";
+{{/if}}
 
 export const Route = createFileRoute("/checkout/return")({ component: CheckoutReturnPage });
 function CheckoutReturnPage() {

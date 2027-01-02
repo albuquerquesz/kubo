@@ -218,7 +218,8 @@ describe("Resend communication", () => {
     expect(action).toContain("import { getArara }");
     expect(action).toContain("arara.messages.send");
     expect(action).toContain("arara.templates.create");
-    expect(env).toContain("ARARA_API_KEY=");
+    expect(env).toContain("# npx convex env set ARARA_API_KEY your_arara_api_key");
+    expect(env).not.toContain("ARARA_API_KEY=");
     expect(backendPackage.dependencies?.["@arara-convex-app/arara"]).toBe("workspace:*");
   });
 

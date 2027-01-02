@@ -57,7 +57,8 @@ export function processBackendDeps(vfs: VirtualFileSystem, config: ProjectConfig
 
   if (auth === "better-auth") deps.push("better-auth");
 
-  if (runtime === "node") devDeps.push("tsx", "@types/node");
+  if (runtime === "node" && backend !== "nestjs") devDeps.push("tsx");
+  if (runtime === "node") devDeps.push("@types/node");
   else if (runtime === "bun") devDeps.push("@types/bun");
 
   if (deps.length > 0 || devDeps.length > 0) {

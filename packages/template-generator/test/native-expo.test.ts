@@ -125,4 +125,26 @@ describe("native templates on Expo SDK 58", () => {
     expect(read("apps/native/app/(drawer)/ai.tsx")).toContain("useRef<ScrollViewInstance>(null)");
     expect(read("apps/native/components/sign-in.tsx")).not.toContain("useRef<TextInput>");
   });
+
+  it.each(["sign-in", "sign-up"])(
+    "colors the %s button text from the Unistyles theme",
+    async (form) => {
+      const read = await generateNative("native-unistyles", { auth: "better-auth" });
+
+      expect(read(`apps/native/components/${form}.tsx`)).toMatch(
+        /buttonText: \{\s+color: theme\.colors\.primaryForeground,/,
+      );
+    },
+  );
+
+  it.each(nativeFrontends)(
+    "sets the router anchor of %s with the SDK 58 name",
+    async (frontend) => {
+      const read = await generateNative(frontend);
+      const layout = read("apps/native/app/_layout.tsx");
+
+      expect(layout).toContain('anchor: "(drawer)"');
+      expect(layout).not.toContain("initialRouteName");
+    },
+  );
 });
