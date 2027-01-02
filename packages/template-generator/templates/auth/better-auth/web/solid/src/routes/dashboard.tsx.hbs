@@ -45,6 +45,7 @@ function RouteComponent() {
 			{{/if}}
 			{{#if (includes payments "abacatepay")}}
 			<button
+				type="button"
 				onClick={async () => {
 					const baseUrl = {{#if (eq backend "self")}}""{{else}}env.VITE_SERVER_URL{{/if}};
 					const response = await fetch(`${baseUrl}/api/payments/abacatepay/checkout`, {

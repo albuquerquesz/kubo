@@ -2,11 +2,21 @@ import { HimetricaClient } from "@himetrica/tracker-js";
 
 import { env } from "@/env/client";
 import { hasAnalyticsConsent } from "@/lib/consent";
+import { gateTracker } from "@/lib/tracker-gate";
 
 type HimetricaClientFactory = (apiKey: string) => HimetricaClient;
 
-const createClient: HimetricaClientFactory = (apiKey) =>
-  new HimetricaClient({ apiKey, autoTrackErrors: true, trackVitals: true });
+const HIMETRICA_URL = "https://app.himetrica.com";
+
+/** The SDK cannot stop measuring vitals, so a client created after a new acceptance reuses them. */
+let vitalsStarted = false;
+
+const createClient: HimetricaClientFactory = (apiKey) => {
+  gateTracker(HIMETRICA_URL);
+  const trackVitals = !vitalsStarted;
+  vitalsStarted = true;
+  return new HimetricaClient({ apiKey, apiUrl: HIMETRICA_URL, autoTrackErrors: true, trackVitals });
+};
 
 /**
  * One client per page, created outside React render. The SDK's own provider builds its
@@ -22,7 +32,12 @@ export function createHimetricaClientGetter(
 
   return () => {
     // Nothing is created (and nothing is sent) until the visitor accepts analytics.
-    if (typeof window === "undefined" || !apiKey || !canTrack()) return null;
+    if (typeof window === "undefined" || !apiKey) return null;
+    if (!canTrack()) {
+      client?.destroy();
+      client = null;
+      return null;
+    }
     client ??= create(apiKey);
     return client;
   };

@@ -42,7 +42,7 @@
 	"linter": {
 		"enabled": true,
 		"rules": {
-			"recommended": true,
+			"preset": "recommended",
 			"a11y": {
 				"noLabelWithoutControl": "off",
 				"useKeyWithClickEvents": "off",
@@ -52,12 +52,9 @@
 				"useExhaustiveDependencies": "info"
 			},
 			"nursery": {
-				"useSortedClasses": {
+				"useTailwindSortedClasses": {
 					"level": "warn",
-					"fix": "safe",
-					"options": {
-						"functions": ["clsx", "cva", "cn"]
-					}
+					"fix": "safe"
 				}
 			},
 			"style": {
@@ -86,12 +83,17 @@
 		"parser": {
 			"tailwindDirectives": true
 		}
+	},
+	"tailwind": {
+		"mergeFunctions": ["clsx", "cn"],
+		"variantFunctions": ["cva"]
 	}
-	{{#if (or (includes frontend "svelte") (includes frontend "nuxt"))}}
+	{{#if (or (includes frontend "svelte") (includes frontend "nuxt") (includes frontend "astro") (includes frontend "native-uniwind") (includes frontend "native-bare"))}}
 	,
 	"overrides": [
+		{{#if (or (includes frontend "svelte") (includes frontend "nuxt") (includes frontend "astro"))}}
 		{
-			"includes": ["**/*.svelte", "**/*.vue"],
+			"includes": ["**/*.svelte", "**/*.vue", "**/*.astro"],
 			"linter": {
 				"rules": {
 					"style": {
@@ -104,7 +106,25 @@
 					}
 				}
 			}
+		}{{#if (or (includes frontend "native-uniwind") (includes frontend "native-bare"))}},{{/if}}
+		{{/if}}
+		{{#if (or (includes frontend "native-uniwind") (includes frontend "native-bare"))}}
+		{
+			"includes": ["apps/native/**"],
+			"linter": {
+				"rules": {
+					"correctness": {
+						"noReactNativeRawText": {
+							"level": "error",
+							"options": {
+								"skip": [{{#if (includes frontend "native-bare")}}"ExpoUIText"{{else}}"Label", "Button.Label", "Card.Title", "Card.Description", "Chip.Label"{{/if}}]
+							}
+						}
+					}
+				}
+			}
 		}
+		{{/if}}
 	]
 	{{/if}}
 }

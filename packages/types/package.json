@@ -1,6 +1,6 @@
 {
   "name": "@kubojs/types",
-  "version": "0.7.3",
+  "version": "0.8.0",
   "description": "TypeScript types and schemas for kubojs CLI",
   "keywords": [
     "cli",

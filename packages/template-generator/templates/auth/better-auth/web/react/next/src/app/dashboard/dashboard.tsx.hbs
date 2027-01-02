@@ -3,7 +3,6 @@
 import { Button } from "{{packageScope}}/ui/components/button";
 import { env } from "{{packageScope}}/env/web";
 {{/if}}
-import { authClient } from "@/lib/auth-client";
 {{#if (eq api "orpc")}}
 import { useQuery } from "@tanstack/react-query";
 import { orpc } from "@/utils/orpc";
@@ -13,13 +12,7 @@ import { useQuery } from "@tanstack/react-query";
 import { trpc } from "@/utils/trpc";
 {{/if}}
 
-export default function Dashboard({
-
-	session
-}: {
-
-	session: typeof authClient.$Infer.Session;
-}) {
+export default function Dashboard() {
 	{{#if (eq api "orpc")}}
 	const privateData = useQuery(orpc.privateData.queryOptions());
 	{{/if}}

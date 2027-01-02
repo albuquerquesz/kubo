@@ -8,8 +8,8 @@ import { getHimetricaClient } from "@/lib/himetrica";
 export function KuboHimetricaProvider({ children }: { children: React.ReactNode }) {
   const consent = useAnalyticsConsent();
   useEffect(() => {
-    // Starts once the visitor accepts; a reload after refusing keeps it off.
-    if (consent === "granted") getHimetricaClient();
+    // Starts once the visitor accepts and shuts down as soon as they refuse.
+    getHimetricaClient();
   }, [consent]);
 
   return children;

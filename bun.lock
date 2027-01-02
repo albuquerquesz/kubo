@@ -53,7 +53,7 @@
     },
     "apps/cli": {
       "name": "create-kubojs",
-      "version": "0.7.3",
+      "version": "0.8.0",
       "bin": {
         "create-kubojs": "dist/cli.mjs",
         "kubojs": "dist/cli.mjs",
@@ -237,12 +237,13 @@
       },
       "devDependencies": {
         "@types/node": "catalog:",
+        "convex-test": "^0.0.54",
         "typescript": "catalog:",
       },
     },
     "packages/config": {
       "name": "@kubojs/config",
-      "version": "0.7.3",
+      "version": "0.8.0",
       "dependencies": {
         "@kubojs/types": "workspace:*",
       },
@@ -307,9 +308,9 @@
     },
     "packages/template-generator": {
       "name": "@kubojs/template-generator",
-      "version": "0.7.3",
+      "version": "0.8.0",
       "dependencies": {
-        "@kubojs/types": "^0.7.3",
+        "@kubojs/types": "^0.8.0",
         "better-result": "^2.9.2",
         "handlebars": "^4.7.9",
         "memfs": "4.65.0",
@@ -333,7 +334,7 @@
     },
     "packages/types": {
       "name": "@kubojs/types",
-      "version": "0.7.3",
+      "version": "0.8.0",
       "dependencies": {
         "zod": "~4.4.3",
       },
@@ -1831,6 +1832,8 @@
     "convex": ["convex@1.38.0", "", { "dependencies": { "esbuild": "0.27.0", "prettier": "^3.0.0", "ws": "8.18.0" }, "peerDependencies": { "@auth0/auth0-react": "^2.0.1", "@clerk/clerk-react": "^4.12.8 || ^5.0.0", "@clerk/react": "^6.4.3", "react": "^18.0.0 || ^19.0.0-0 || ^19.0.0" }, "optionalPeers": ["@auth0/auth0-react", "@clerk/clerk-react", "@clerk/react", "react"], "bin": { "convex": "bin/main.js" } }, "sha512-122AC6y5lUS7mr39cluLw9+TOtRX5d/XxeivHhHObs/NTXoVvOnIgDzexVcxaz6Rk0oLFSoydSR1rDCltEz/0A=="],
 
     "convex-helpers": ["convex-helpers@0.1.116", "", { "peerDependencies": { "@standard-schema/spec": "^1.0.0", "convex": "^1.32.0", "hono": "^4.0.5", "react": "^17.0.2 || ^18.0.0 || ^19.0.0", "typescript": "^5.5 || ^6.0.0", "zod": "^3.25.0 || ^4.0.0" }, "optionalPeers": ["@standard-schema/spec", "hono", "react", "typescript", "zod"], "bin": { "convex-helpers": "bin.cjs" } }, "sha512-kw+jqwkeXDc9LpiOurJgPiWrnJZKHrE32mpsyPes2UwLtRw3oLi9cXkc37G0dOJp7iaCXDJ8V9OmXDeXcKvEGw=="],
+
+    "convex-test": ["convex-test@0.0.54", "", { "peerDependencies": { "convex": "^1.32.0" } }, "sha512-C0v2SQcuxrELAJRNzE6fQ686XDPor7UFoC22jcoJXeCRqhLo8ZIMZ4jyUHoo1UdAL2enCb0AbiprCVpLDN8u9Q=="],
 
     "cookie": ["cookie@2.0.2", "", {}, "sha512-SL0cVuEdETEp7pN0FuZb01toc3vnODEfVUCooxG1SJN0yIirh7JMb9X9bvfCFf0vzzbT68RdbKDHYTiWy7a7iw=="],
 

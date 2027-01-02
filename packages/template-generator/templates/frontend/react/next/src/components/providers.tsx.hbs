@@ -23,7 +23,7 @@ import { env } from "{{packageScope}}/env/web";
 {{/if}}
 {{else}}
 {{#unless (eq api "none")}}
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { {{#if (eq api "orval")}}QueryClient, {{/if}}QueryClientProvider } from "@tanstack/react-query";
 import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
 {{#if (eq api "orpc")}}
 import { queryClient } from "@/utils/orpc";
