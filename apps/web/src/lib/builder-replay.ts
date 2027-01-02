@@ -7,6 +7,35 @@ export const BUILDER_REPLAY_APP = "kubojs-web";
 
 export const DEFAULT_POSTHOG_HOST = "https://us.i.posthog.com";
 
+const POSTHOG_CLOUD = /^https:\/\/(?:app|(us|eu)(?:-assets)?)(?:\.i)?\.posthog\.com(?:\/|$)/;
+
+/** Every address PostHog talks to: on its cloud, settings and scripts come from a second host. */
+export function postHogUrls(host = DEFAULT_POSTHOG_HOST): string[] {
+  const cloud = POSTHOG_CLOUD.exec(host);
+  if (!cloud) return [host];
+  const region = cloud[1] ?? "us";
+  return [`https://${region}.i.posthog.com`, `https://${region}-assets.i.posthog.com`];
+}
+
+/**
+ * Runs `load` once and starts the result only if the visitor still accepts when it arrives. After a
+ * refusal in the meantime nothing starts, and a new acceptance loads again.
+ */
+export function createConsentedLoader<Client>(
+  load: () => Promise<(() => Client) | null>,
+): () => Promise<Client | null> {
+  let loading: Promise<Client | null> | null = null;
+
+  return () => {
+    loading ??= load().then((start) => {
+      if (start && hasAnalyticsConsent()) return start();
+      loading = null;
+      return null;
+    });
+    return loading;
+  };
+}
+
 /**
  * PostHog setup for the stack builder: session replay only, no click autocapture, inputs masked
  * (the auth modal email never reaches a recording), Do Not Track respected, no cookies.
