@@ -12,6 +12,15 @@ const PUBLIC_PREFIX = "NG_APP_";
 // Variables that are already set win over the file.
 config({ path: ".env", quiet: true });
 
+// The page is static, so a missing variable could only show up as a blank page later.
+try {
+  await import("{{packageScope}}/env/web");
+} catch (error) {
+  console.error(error.message);
+  console.error("Set the variables above in the .env file of the web app or in your hosting service.");
+  process.exit(1);
+}
+
 const publicEnv = Object.fromEntries(
   Object.entries(process.env).filter(([key]) => key.startsWith(PUBLIC_PREFIX)),
 );
