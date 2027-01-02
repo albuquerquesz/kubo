@@ -9,15 +9,15 @@ type CheckoutStatus = {
 
 export default function SuccessPage() {
 	const [searchParams] = useSearchParams();
-	const checkoutId = searchParams.get("checkout_id") ?? "";
+	const orderId = searchParams.get("order_id") ?? "";
 	const [checkout, setCheckout] = useState<CheckoutStatus | null>(null);
 
 	useEffect(() => {
-		if (!checkoutId) return;
+		if (!orderId) return;
 
 		const controller = new AbortController();
 		const baseUrl = {{#if (eq backend "self")}}""{{else}}env.VITE_SERVER_URL{{/if}};
-		void fetch(`${baseUrl}/api/payments/abacatepay/checkout/${checkoutId}`, {
+		void fetch(`${baseUrl}/api/payments/abacatepay/checkout/${encodeURIComponent(orderId)}`, {
 			signal: controller.signal,
 		})
 			.then(async (response) => {
@@ -30,12 +30,12 @@ export default function SuccessPage() {
 			});
 
 		return () => controller.abort();
-	}, [checkoutId]);
+	}, [orderId]);
 
 	return (
 		<div className="container mx-auto px-4 py-8">
 			<h1>Checkout Status</h1>
-			{checkoutId ? <p>Checkout ID: {checkoutId}</p> : <p>Missing checkout_id.</p>}
+			{orderId ? <p>Order ID: {orderId}</p> : <p>Missing order_id.</p>}
 			{checkout ? <p>Status: {checkout.status}</p> : <p>Waiting for local confirmation.</p>}
 		</div>
 	);

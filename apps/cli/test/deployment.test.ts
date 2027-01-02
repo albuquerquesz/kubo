@@ -1062,14 +1062,14 @@ describe("Deployment Configurations", () => {
       expect(compose).toContain("dockerfile: apps/server/Dockerfile");
       expect(compose).toContain('"3001:80"');
       expect(compose).toContain('"3000:3000"');
-      expect(compose).toContain("CORS_ORIGIN: http://localhost:3001");
+      expect(compose).toContain("CORS_ORIGIN: ${APP_URL:-http://localhost:3001}");
       expect(compose).toContain(
         // biome-ignore format: compose interpolation syntax
         "DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:-password}@postgres:5432/docker-full-stack",
       );
       expect(compose).toContain("condition: service_healthy");
       // public client values are baked via build args, not .env files in the context
-      expect(compose).toContain("VITE_SERVER_URL: http://localhost:3000");
+      expect(compose).toContain("VITE_SERVER_URL: ${SERVER_URL:-http://localhost:3000}");
       expect(webDockerfile).toContain("ARG VITE_SERVER_URL");
       expect(files.get(".dockerignore")).toContain("**/.env");
       expect(webDockerfile).toContain("FROM node:24-slim AS builder");
@@ -1123,7 +1123,7 @@ describe("Deployment Configurations", () => {
       expect(files.has("apps/server/Dockerfile")).toBe(false);
       expect(compose).not.toContain("dockerfile: apps/server/Dockerfile");
       expect(compose).toContain('"3001:3001"');
-      expect(compose).toContain("BETTER_AUTH_URL: http://localhost:3001");
+      expect(compose).toContain("BETTER_AUTH_URL: ${APP_URL:-http://localhost:3001}");
       expect(compose).toContain(
         // biome-ignore format: compose interpolation syntax
         "DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:-password}@postgres:5432/docker-self-next",

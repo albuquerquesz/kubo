@@ -14343,7 +14343,7 @@ const apiHandler = new OpenAPIHandler(appRouter, {
 	})
 {{/if}}
 {{#if (includes payments "stripe")}}
-	.post("/api/payments/stripe/checkout", async ({ request }) => ({ data: await createStripeEmbeddedCheckout(request.headers.get("origin") ?? request.url), success: true, error: null }))
+	.post("/api/payments/stripe/checkout", async () => ({ data: await createStripeEmbeddedCheckout(), success: true, error: null }))
 	.post("/api/payments/stripe/webhook", async ({ request, status }) => {
 		const signature = request.headers.get("stripe-signature");
 		if (!signature) return status(400, { error: "Missing Stripe-Signature" });
@@ -14548,8 +14548,8 @@ app.use(async (req, res, next) => {
 app.use(express.json());
 
 {{#if (includes payments "stripe")}}
-app.post("/api/payments/stripe/checkout", async (req, res) => {
-	res.json({ data: await createStripeEmbeddedCheckout(req.get("origin") ?? \`\${req.protocol}://\${req.get("host")}\${req.originalUrl}\`), success: true, error: null });
+app.post("/api/payments/stripe/checkout", async (_req, res) => {
+	res.json({ data: await createStripeEmbeddedCheckout(), success: true, error: null });
 });
 app.post("/api/payments/stripe/webhook", async (req, res) => {
 	const signature = req.header("Stripe-Signature");
@@ -14839,8 +14839,8 @@ fastify.post('/ai', async function (request) {
 {{/if}}
 
 {{#if (includes payments "stripe")}}
-fastify.post("/api/payments/stripe/checkout", async (request) => ({
-	data: await createStripeEmbeddedCheckout(request.headers.origin ?? request.url), success: true, error: null,
+fastify.post("/api/payments/stripe/checkout", async () => ({
+	data: await createStripeEmbeddedCheckout(), success: true, error: null,
 }));
 fastify.post("/api/payments/stripe/webhook", { config: { rawBody: true } }, async (request, reply) => {
 	const signature = request.headers["stripe-signature"];
@@ -14992,7 +14992,7 @@ app.get("/api/payments/abacatepay/checkout/:checkoutId", async (c) => {
 {{/if}}
 {{#if (includes payments "stripe")}}
 app.post("/api/payments/stripe/checkout", async (c) => {
-	const checkout = await createStripeEmbeddedCheckout(c.req.header("Origin") ?? c.req.url);
+	const checkout = await createStripeEmbeddedCheckout();
 	return c.json({ data: checkout, success: true, error: null });
 });
 
@@ -16113,13 +16113,16 @@ services:
     build:
       context: .
       dockerfile: {{layoutPath "app:web"}}/Dockerfile
-{{#if (and (not (includes frontend "nuxt")) (or (includes observability "himetrica") (and (ne backend "self") (ne backend "none") (ne backend "convex")) (eq backend "convex") (and (eq auth "clerk") (or (includes frontend "next") (includes frontend "react-router") (includes frontend "tanstack-router") (includes frontend "tanstack-start"))) (and (includes payments "stripe") (not (includes frontend "svelte")))))}}
+{{#if (and (not (includes frontend "nuxt")) (or (includes observability "himetrica") (and (ne backend "self") (ne backend "none") (ne backend "convex")) (eq backend "convex") (and (eq auth "clerk") (or (includes frontend "next") (includes frontend "react-router") (includes frontend "tanstack-router") (includes frontend "tanstack-start"))) (and (includes payments "stripe") (not (includes frontend "svelte"))) (and (eq backend "self") (includes frontend "astro"))))}}
       args:
 {{#if (includes observability "himetrica")}}
         {{#if (includes frontend "next")}}NEXT_PUBLIC_HIMETRICA_API_KEY: \${NEXT_PUBLIC_HIMETRICA_API_KEY:-}{{else if (or (includes frontend "svelte") (includes frontend "astro"))}}PUBLIC_HIMETRICA_API_KEY: \${PUBLIC_HIMETRICA_API_KEY:-}{{else}}VITE_HIMETRICA_API_KEY: \${VITE_HIMETRICA_API_KEY:-}{{/if}}
 {{/if}}
 {{#if (and (ne backend "self") (ne backend "none") (ne backend "convex"))}}
-        {{#if (includes frontend "next")}}NEXT_PUBLIC_SERVER_URL{{else if (or (includes frontend "svelte") (includes frontend "astro"))}}PUBLIC_SERVER_URL{{else}}VITE_SERVER_URL{{/if}}: http://localhost:3000
+        {{#if (includes frontend "next")}}NEXT_PUBLIC_SERVER_URL{{else if (or (includes frontend "svelte") (includes frontend "astro"))}}PUBLIC_SERVER_URL{{else}}VITE_SERVER_URL{{/if}}: \${SERVER_URL:-http://localhost:3000}
+{{/if}}
+{{#if (and (eq backend "self") (includes frontend "astro"))}}
+        CORS_ORIGIN: \${APP_URL:-http://localhost:3001}
 {{/if}}
 {{#if (eq backend "convex")}}
         {{#if (includes frontend "next")}}NEXT_PUBLIC_CONVEX_URL: \${NEXT_PUBLIC_CONVEX_URL:-}{{else if (or (includes frontend "svelte") (includes frontend "astro"))}}PUBLIC_CONVEX_URL: \${PUBLIC_CONVEX_URL:-}{{else}}VITE_CONVEX_URL: \${VITE_CONVEX_URL:-}{{/if}}
@@ -16145,15 +16148,18 @@ services:
       - path: {{layoutPath "app:web"}}/.env
         required: false
 {{#if (eq backend "self")}}
-{{#if (or (eq dbSetup "docker") (eq auth "better-auth") (includes frontend "svelte"))}}
     environment:
 {{#if (includes frontend "svelte")}}
       # adapter-node assumes https without it, and the auth and checkout URLs stop matching
-      ORIGIN: http://localhost:3001
+      ORIGIN: \${APP_URL:-http://localhost:3001}
 {{/if}}
 {{#if (eq auth "better-auth")}}
-      BETTER_AUTH_URL: http://localhost:3001
-      CORS_ORIGIN: http://localhost:3001
+      BETTER_AUTH_URL: \${APP_URL:-http://localhost:3001}
+{{/if}}
+      CORS_ORIGIN: \${APP_URL:-http://localhost:3001}
+{{#if (includes payments "abacatepay")}}
+      ABACATEPAY_RETURN_URL: \${APP_URL:-http://localhost:3001}/dashboard
+      ABACATEPAY_COMPLETION_URL: \${APP_URL:-http://localhost:3001}/success
 {{/if}}
 {{#if (and (eq dbSetup "docker") (eq database "postgres"))}}
       DATABASE_URL: postgresql://postgres:\${POSTGRES_PASSWORD:-password}@postgres:5432/{{projectName}}
@@ -16163,7 +16169,6 @@ services:
 {{/if}}
 {{#if (and (eq dbSetup "docker") (eq database "mongodb"))}}
       DATABASE_URL: mongodb://root:\${MONGO_PASSWORD:-password}@mongodb:27017/{{projectName}}?authSource=admin
-{{/if}}
 {{/if}}
 {{#if (eq dbSetup "docker")}}
     depends_on:
@@ -16182,6 +16187,7 @@ services:
 {{/if}}
 {{#if (includes frontend "nuxt")}}
       NUXT_SERVER_URL: http://server:3000
+      NUXT_PUBLIC_SERVER_URL: \${SERVER_URL:-http://localhost:3000}
 {{/if}}
 {{/if}}
     depends_on:
@@ -16222,7 +16228,14 @@ services:
 {{#if (or (eq webDeploy "docker") (eq dbSetup "docker"))}}
     environment:
 {{#if (eq webDeploy "docker")}}
-      CORS_ORIGIN: http://localhost:3001
+      CORS_ORIGIN: \${APP_URL:-http://localhost:3001}
+{{#if (eq auth "better-auth")}}
+      BETTER_AUTH_URL: \${SERVER_URL:-http://localhost:3000}
+{{/if}}
+{{#if (includes payments "abacatepay")}}
+      ABACATEPAY_RETURN_URL: \${APP_URL:-http://localhost:3001}/dashboard
+      ABACATEPAY_COMPLETION_URL: \${APP_URL:-http://localhost:3001}/success
+{{/if}}
 {{/if}}
 {{#if (and (eq dbSetup "docker") (eq database "postgres"))}}
       DATABASE_URL: postgresql://postgres:\${POSTGRES_PASSWORD:-password}@postgres:5432/{{projectName}}
@@ -16399,6 +16412,10 @@ ENV PUBLIC_CONVEX_URL=\${PUBLIC_CONVEX_URL}
 {{#if (includes payments "stripe")}}
 ARG PUBLIC_STRIPE_PUBLISHABLE_KEY
 ENV PUBLIC_STRIPE_PUBLISHABLE_KEY=\${PUBLIC_STRIPE_PUBLISHABLE_KEY}
+{{/if}}
+{{#if (eq backend "self")}}
+# astro.config.mjs turns it into the only domain trusted behind a proxy
+ARG CORS_ORIGIN
 {{/if}}
 ENV NODE_ENV=production
 RUN cd {{layoutPath "app:web"}} && {{packageManager}} run build
@@ -25768,6 +25785,11 @@ pnpm-debug.log*
 .idea/
 `],
   ["frontend/astro/astro.config.mjs.hbs", `// @ts-check
+{{#if (eq backend "self")}}
+import { existsSync, readFileSync } from "node:fs";
+import { parseEnv } from "node:util";
+
+{{/if}}
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig, envField } from "astro/config";
 {{#if (or (includes addons "electrobun") (includes addons "tauri"))}}
@@ -25777,6 +25799,19 @@ import vercel from "@astrojs/vercel";
 import node from "@astrojs/node";
 {{/if}}
 
+{{#if (eq backend "self")}}
+// Behind a proxy, Astro only accepts form-like POST requests (such as creating a checkout) from
+// domains listed here. CORS_ORIGIN is the public address of the web app.
+function getAllowedDomains() {
+  const envFile = existsSync(".env") ? parseEnv(readFileSync(".env", "utf8")) : {};
+  const webUrl = process.env.CORS_ORIGIN || envFile.CORS_ORIGIN;
+  if (!webUrl) return [];
+
+  const { protocol, hostname, port } = new URL(webUrl);
+  return [{ protocol: protocol.slice(0, -1), hostname, port: port || undefined }];
+}
+
+{{/if}}
 // https://astro.build/config
 export default defineConfig({
 {{#if (or (includes addons "electrobun") (includes addons "tauri"))}}
@@ -25787,6 +25822,11 @@ export default defineConfig({
 {{else}}
   output: "server",
   adapter: node({ mode: "standalone" }),
+{{/if}}
+{{#if (eq backend "self")}}
+  security: {
+    allowedDomains: getAllowedDomains(),
+  },
 {{/if}}
 {{#if (ne backend "self")}}
   env: {
@@ -36321,7 +36361,7 @@ export function cn(...inputs: ClassValue[]) {
   "exclude": ["node_modules"]
 }
 `],
-  ["payments/abacatepay/db/drizzle/mysql/src/abacatepay.ts.hbs", `import { eq } from "drizzle-orm";
+  ["payments/abacatepay/db/drizzle/mysql/src/abacatepay.ts.hbs", `import { eq, or } from "drizzle-orm";
 {{#if (and (eq backend "self") (eq webDeploy "cloudflare") (includes frontend "svelte"))}}
 import { env } from "{{packageScope}}/env/server";
 {{/if}}
@@ -36351,11 +36391,11 @@ export async function createAbacatePayCheckout(input: {
 	return input;
 }
 
-export async function getAbacatePayCheckoutByCheckoutId(checkoutId: string) {
+export async function findAbacatePayCheckout(id: string) {
 	const [record] = await getDb()
 		.select()
 		.from(abacatePayCheckout)
-		.where(eq(abacatePayCheckout.abacatepayCheckoutId, checkoutId))
+		.where(or(eq(abacatePayCheckout.localOrderId, id), eq(abacatePayCheckout.abacatepayCheckoutId, id)))
 		.limit(1);
 
 	return record ?? null;
@@ -36420,7 +36460,7 @@ export const abacatePayWebhookEvent = mysqlTable("abacatepay_webhook_event", {
 	createdAt: timestamp("created_at", { fsp: 3 }).defaultNow().notNull(),
 });
 `],
-  ["payments/abacatepay/db/drizzle/postgres/src/abacatepay.ts.hbs", `import { eq } from "drizzle-orm";
+  ["payments/abacatepay/db/drizzle/postgres/src/abacatepay.ts.hbs", `import { eq, or } from "drizzle-orm";
 {{#if (and (eq backend "self") (eq webDeploy "cloudflare") (includes frontend "svelte"))}}
 import { env } from "{{packageScope}}/env/server";
 {{/if}}
@@ -36450,11 +36490,11 @@ export async function createAbacatePayCheckout(input: {
 	return input;
 }
 
-export async function getAbacatePayCheckoutByCheckoutId(checkoutId: string) {
+export async function findAbacatePayCheckout(id: string) {
 	const [record] = await getDb()
 		.select()
 		.from(abacatePayCheckout)
-		.where(eq(abacatePayCheckout.abacatepayCheckoutId, checkoutId))
+		.where(or(eq(abacatePayCheckout.localOrderId, id), eq(abacatePayCheckout.abacatepayCheckoutId, id)))
 		.limit(1);
 
 	return record ?? null;
@@ -36519,7 +36559,7 @@ export const abacatePayWebhookEvent = pgTable("abacatepay_webhook_event", {
 	createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 `],
-  ["payments/abacatepay/db/drizzle/sqlite/src/abacatepay.ts.hbs", `import { eq } from "drizzle-orm";
+  ["payments/abacatepay/db/drizzle/sqlite/src/abacatepay.ts.hbs", `import { eq, or } from "drizzle-orm";
 {{#if (and (eq backend "self") (eq webDeploy "cloudflare") (includes frontend "svelte"))}}
 import { env } from "{{packageScope}}/env/server";
 {{/if}}
@@ -36549,11 +36589,11 @@ export async function createAbacatePayCheckout(input: {
 	return input;
 }
 
-export async function getAbacatePayCheckoutByCheckoutId(checkoutId: string) {
+export async function findAbacatePayCheckout(id: string) {
 	const [record] = await getDb()
 		.select()
 		.from(abacatePayCheckout)
-		.where(eq(abacatePayCheckout.abacatepayCheckoutId, checkoutId))
+		.where(or(eq(abacatePayCheckout.localOrderId, id), eq(abacatePayCheckout.abacatepayCheckoutId, id)))
 		.limit(1);
 
 	return record ?? null;
@@ -36679,12 +36719,10 @@ export async function createAbacatePayCheckout(input: {
 	return input;
 }
 
-export async function getAbacatePayCheckoutByCheckoutId(checkoutId: string) {
-	return (
-		(await getPrisma().abacatePayCheckout.findUnique({
-			where: { abacatepayCheckoutId: checkoutId },
-		})) ?? null
-	);
+export async function findAbacatePayCheckout(id: string) {
+	return getPrisma().abacatePayCheckout.findFirst({
+		where: { OR: [{ localOrderId: id }, { abacatepayCheckoutId: id }] },
+	});
 }
 
 export async function hasAbacatePayWebhookEvent(eventId: string) {
@@ -36771,12 +36809,10 @@ export async function createAbacatePayCheckout(input: {
 	return input;
 }
 
-export async function getAbacatePayCheckoutByCheckoutId(checkoutId: string) {
-	return (
-		(await getPrisma().abacatePayCheckout.findUnique({
-			where: { abacatepayCheckoutId: checkoutId },
-		})) ?? null
-	);
+export async function findAbacatePayCheckout(id: string) {
+	return getPrisma().abacatePayCheckout.findFirst({
+		where: { OR: [{ localOrderId: id }, { abacatepayCheckoutId: id }] },
+	});
 }
 
 export async function hasAbacatePayWebhookEvent(eventId: string) {
@@ -36863,12 +36899,10 @@ export async function createAbacatePayCheckout(input: {
 	return input;
 }
 
-export async function getAbacatePayCheckoutByCheckoutId(checkoutId: string) {
-	return (
-		(await getPrisma().abacatePayCheckout.findUnique({
-			where: { abacatepayCheckoutId: checkoutId },
-		})) ?? null
-	);
+export async function findAbacatePayCheckout(id: string) {
+	return getPrisma().abacatePayCheckout.findFirst({
+		where: { OR: [{ localOrderId: id }, { abacatepayCheckoutId: id }] },
+	});
 }
 
 export async function hasAbacatePayWebhookEvent(eventId: string) {
@@ -37233,7 +37267,7 @@ export const Route = createFileRoute("/api/payments/abacatepay/webhook")({
 import { env } from "{{packageScope}}/env/server";
 import {
 	createAbacatePayCheckout,
-	getAbacatePayCheckoutByCheckoutId,
+	findAbacatePayCheckout,
 	hasAbacatePayWebhookEvent,
 	markAbacatePayCheckoutCompleted,
 	recordAbacatePayWebhookEvent,
@@ -37307,6 +37341,13 @@ function getCheckoutStatusFromWebhook(payload: AbacatePayWebhookPayload) {
 	return payload.data?.status ?? payload.data?.checkout?.status ?? payload.data?.billing?.status;
 }
 
+// AbacatePay does not document any parameter added to the completion URL, so the order goes in it.
+function getCompletionUrl(localOrderId: string) {
+	const url = new URL(env.ABACATEPAY_COMPLETION_URL);
+	url.searchParams.set("order_id", localOrderId);
+	return url.href;
+}
+
 export async function createAbacatePayHostedCheckout(identity: AbacatePayCheckoutIdentity = {}) {
 	const localOrderId = crypto.randomUUID();
 	const userId = identity.userId ?? null;
@@ -37317,7 +37358,7 @@ export async function createAbacatePayHostedCheckout(identity: AbacatePayCheckou
 			items: [{ id: ABACATEPAY_PRODUCT_ID, quantity: 1 }],
 			externalId: localOrderId,
 			returnUrl: env.ABACATEPAY_RETURN_URL,
-			completionUrl: env.ABACATEPAY_COMPLETION_URL,
+			completionUrl: getCompletionUrl(localOrderId),
 			metadata: {
 				localOrderId,
 				...(userId ? { userId } : {}),
@@ -37345,8 +37386,9 @@ export async function createAbacatePayHostedCheckout(identity: AbacatePayCheckou
 	};
 }
 
-export async function getStoredAbacatePayCheckout(checkoutId: string) {
-	return getAbacatePayCheckoutByCheckoutId(checkoutId);
+/** Accepts the local order ID or the AbacatePay checkout ID. */
+export async function getStoredAbacatePayCheckout(id: string) {
+	return findAbacatePayCheckout(id);
 }
 
 export function verifyAbacatePayWebhookSignature(rawBody: string, signatureFromHeader: string) {
@@ -37406,28 +37448,28 @@ export async function processAbacatePayWebhook(rawBody: string, signatureFromHea
 {{#if (eq backend "self")}}
 import { getStoredAbacatePayCheckout } from "{{packageScope}}/payments/lib/abacatepay";
 
-async function getCheckoutStatus(checkoutId: string) {
-  const checkout = await getStoredAbacatePayCheckout(checkoutId);
+async function getCheckoutStatus(orderId: string) {
+  const checkout = await getStoredAbacatePayCheckout(orderId);
   return checkout?.status;
 }
 {{else}}
 {{> getServerUrlSpaces}}
 
-async function getCheckoutStatus(checkoutId: string) {
+async function getCheckoutStatus(orderId: string) {
   // import.meta.env is inlined at build time. In Docker Compose, the runtime value is the address
   // of the server container.
   const serverUrl = getServerUrl(process.env.PUBLIC_SERVER_URL ?? import.meta.env.PUBLIC_SERVER_URL);
   const response = await fetch(
-    \`\${serverUrl}/api/payments/abacatepay/checkout/\${encodeURIComponent(checkoutId)}\`,
+    \`\${serverUrl}/api/payments/abacatepay/checkout/\${encodeURIComponent(orderId)}\`,
   );
   const payload: { data?: { status?: string } } = await response.json();
   return payload.data?.status;
 }
 {{/if}}
 
-const checkoutId = Astro.url.searchParams.get("checkout_id");
-const status = checkoutId
-  ? await getCheckoutStatus(checkoutId).catch((error: unknown) => {
+const orderId = Astro.url.searchParams.get("order_id");
+const status = orderId
+  ? await getCheckoutStatus(orderId).catch((error: unknown) => {
       console.error("Unable to load the checkout", error);
       return undefined;
     })
@@ -37436,21 +37478,21 @@ const status = checkoutId
 
 <div class="container mx-auto px-4 py-8">
   <h1>Checkout Status</h1>
-  {checkoutId ? <p>Checkout ID: {checkoutId}</p> : <p>Missing checkout_id.</p>}
+  {orderId ? <p>Order ID: {orderId}</p> : <p>Missing order_id.</p>}
   {status ? <p>Status: {status}</p> : <p>Waiting for local confirmation.</p>}
 </div>
 `],
   ["payments/abacatepay/web/nuxt/app/pages/success.vue.hbs", `<script setup lang="ts">
 const route = useRoute()
-const checkoutId = computed(() => route.query.checkout_id as string | undefined)
+const orderId = computed(() => route.query.order_id as string | undefined)
 const checkout = ref<{ status?: string } | null>(null)
 
 onMounted(async () => {
-  if (!checkoutId.value) return
+  if (!orderId.value) return
 
   const baseUrl = {{#if (eq backend "self")}}""{{else}}useRuntimeConfig().public.serverUrl{{/if}}
   const payload = await $fetch<{ data?: { status?: string } }>(
-    \`\${baseUrl}/api/payments/abacatepay/checkout/\${checkoutId.value}\`,
+    \`\${baseUrl}/api/payments/abacatepay/checkout/\${encodeURIComponent(orderId.value)}\`,
   ).catch(() => null)
 
   checkout.value = payload?.data ?? null
@@ -37460,8 +37502,8 @@ onMounted(async () => {
 <template>
   <div class="container mx-auto px-4 py-8">
     <h1 class="text-2xl font-bold mb-4">Checkout Status</h1>
-    <p v-if="checkoutId">Checkout ID: \\{{ checkoutId }}</p>
-    <p v-else>Missing checkout_id.</p>
+    <p v-if="orderId">Order ID: \\{{ orderId }}</p>
+    <p v-else>Missing order_id.</p>
     <p v-if="checkout">Status: \\{{ checkout.status }}</p>
     <p v-else>Waiting for local confirmation.</p>
   </div>
@@ -37470,8 +37512,8 @@ onMounted(async () => {
   ["payments/abacatepay/web/react/next/src/app/success/page.tsx.hbs", `{{#if (eq backend "self")}}
 import { getStoredAbacatePayCheckout } from "{{packageScope}}/payments/lib/abacatepay";
 
-async function getCheckoutStatus(checkoutId: string) {
-	const checkout = await getStoredAbacatePayCheckout(checkoutId);
+async function getCheckoutStatus(orderId: string) {
+	const checkout = await getStoredAbacatePayCheckout(orderId);
 	return checkout?.status;
 }
 {{else}}
@@ -37479,12 +37521,12 @@ import { env } from "{{packageScope}}/env/web";
 
 {{> getServerUrl}}
 
-async function getCheckoutStatus(checkoutId: string) {
+async function getCheckoutStatus(orderId: string) {
 	// Next.js inlines env.NEXT_PUBLIC_SERVER_URL at build time. Destructuring reads the runtime
 	// value, which in Docker Compose is the address of the server container.
 	const { NEXT_PUBLIC_SERVER_URL = env.NEXT_PUBLIC_SERVER_URL } = process.env;
 	const response = await fetch(
-		\`\${getServerUrl(NEXT_PUBLIC_SERVER_URL)}/api/payments/abacatepay/checkout/\${encodeURIComponent(checkoutId)}\`,
+		\`\${getServerUrl(NEXT_PUBLIC_SERVER_URL)}/api/payments/abacatepay/checkout/\${encodeURIComponent(orderId)}\`,
 		{ cache: "no-store" },
 	);
 	const payload: { data?: { status?: string } } = await response.json();
@@ -37495,12 +37537,12 @@ async function getCheckoutStatus(checkoutId: string) {
 export default async function SuccessPage({
 	searchParams,
 }: {
-	searchParams: Promise<{ checkout_id?: string }>;
+	searchParams: Promise<{ order_id?: string }>;
 }) {
 	const params = await searchParams;
-	const checkoutId = params.checkout_id ?? "";
-	const status = checkoutId
-		? await getCheckoutStatus(checkoutId).catch((error: unknown) => {
+	const orderId = params.order_id ?? "";
+	const status = orderId
+		? await getCheckoutStatus(orderId).catch((error: unknown) => {
 				console.error("Unable to load the checkout", error);
 				return undefined;
 			})
@@ -37509,7 +37551,7 @@ export default async function SuccessPage({
 	return (
 		<div className="px-4 py-8">
 			<h1>Checkout Status</h1>
-			{checkoutId ? <p>Checkout ID: {checkoutId}</p> : <p>Missing checkout_id.</p>}
+			{orderId ? <p>Order ID: {orderId}</p> : <p>Missing order_id.</p>}
 			{status ? <p>Status: {status}</p> : <p>Waiting for local confirmation.</p>}
 		</div>
 	);
@@ -37526,15 +37568,15 @@ type CheckoutStatus = {
 
 export default function SuccessPage() {
 	const [searchParams] = useSearchParams();
-	const checkoutId = searchParams.get("checkout_id") ?? "";
+	const orderId = searchParams.get("order_id") ?? "";
 	const [checkout, setCheckout] = useState<CheckoutStatus | null>(null);
 
 	useEffect(() => {
-		if (!checkoutId) return;
+		if (!orderId) return;
 
 		const controller = new AbortController();
 		const baseUrl = {{#if (eq backend "self")}}""{{else}}env.VITE_SERVER_URL{{/if}};
-		void fetch(\`\${baseUrl}/api/payments/abacatepay/checkout/\${checkoutId}\`, {
+		void fetch(\`\${baseUrl}/api/payments/abacatepay/checkout/\${encodeURIComponent(orderId)}\`, {
 			signal: controller.signal,
 		})
 			.then(async (response) => {
@@ -37547,12 +37589,12 @@ export default function SuccessPage() {
 			});
 
 		return () => controller.abort();
-	}, [checkoutId]);
+	}, [orderId]);
 
 	return (
 		<div className="container mx-auto px-4 py-8">
 			<h1>Checkout Status</h1>
-			{checkoutId ? <p>Checkout ID: {checkoutId}</p> : <p>Missing checkout_id.</p>}
+			{orderId ? <p>Order ID: {orderId}</p> : <p>Missing order_id.</p>}
 			{checkout ? <p>Status: {checkout.status}</p> : <p>Waiting for local confirmation.</p>}
 		</div>
 	);
@@ -37570,20 +37612,20 @@ type CheckoutStatus = {
 export const Route = createFileRoute("/success")({
 	component: SuccessPage,
 	validateSearch: (search) => ({
-		checkout_id: search.checkout_id as string,
+		order_id: search.order_id as string,
 	}),
 });
 
 function SuccessPage() {
-	const { checkout_id } = useSearch({ from: "/success" });
+	const { order_id: orderId } = useSearch({ from: "/success" });
 	const [checkout, setCheckout] = useState<CheckoutStatus | null>(null);
 
 	useEffect(() => {
-		if (!checkout_id) return;
+		if (!orderId) return;
 
 		const controller = new AbortController();
 		const baseUrl = {{#if (eq backend "self")}}""{{else}}env.VITE_SERVER_URL{{/if}};
-		void fetch(\`\${baseUrl}/api/payments/abacatepay/checkout/\${checkout_id}\`, {
+		void fetch(\`\${baseUrl}/api/payments/abacatepay/checkout/\${encodeURIComponent(orderId)}\`, {
 			signal: controller.signal,
 		})
 			.then(async (response) => {
@@ -37596,12 +37638,12 @@ function SuccessPage() {
 			});
 
 		return () => controller.abort();
-	}, [checkout_id]);
+	}, [orderId]);
 
 	return (
 		<div className="container mx-auto px-4 py-8">
 			<h1>Checkout Status</h1>
-			{checkout_id ? <p>Checkout ID: {checkout_id}</p> : <p>Missing checkout_id.</p>}
+			{orderId ? <p>Order ID: {orderId}</p> : <p>Missing order_id.</p>}
 			{checkout ? <p>Status: {checkout.status}</p> : <p>Waiting for local confirmation.</p>}
 		</div>
 	);
@@ -37619,20 +37661,20 @@ type CheckoutStatus = {
 export const Route = createFileRoute("/success")({
 	component: SuccessPage,
 	validateSearch: (search) => ({
-		checkout_id: search.checkout_id as string,
+		order_id: search.order_id as string,
 	}),
 });
 
 function SuccessPage() {
-	const { checkout_id } = useSearch({ from: "/success" });
+	const { order_id: orderId } = useSearch({ from: "/success" });
 	const [checkout, setCheckout] = useState<CheckoutStatus | null>(null);
 
 	useEffect(() => {
-		if (!checkout_id) return;
+		if (!orderId) return;
 
 		const controller = new AbortController();
 		const baseUrl = {{#if (eq backend "self")}}""{{else}}env.VITE_SERVER_URL{{/if}};
-		void fetch(\`\${baseUrl}/api/payments/abacatepay/checkout/\${checkout_id}\`, {
+		void fetch(\`\${baseUrl}/api/payments/abacatepay/checkout/\${encodeURIComponent(orderId)}\`, {
 			signal: controller.signal,
 		})
 			.then(async (response) => {
@@ -37645,12 +37687,12 @@ function SuccessPage() {
 			});
 
 		return () => controller.abort();
-	}, [checkout_id]);
+	}, [orderId]);
 
 	return (
 		<div className="container mx-auto px-4 py-8">
 			<h1>Checkout Status</h1>
-			{checkout_id ? <p>Checkout ID: {checkout_id}</p> : <p>Missing checkout_id.</p>}
+			{orderId ? <p>Order ID: {orderId}</p> : <p>Missing order_id.</p>}
 			{checkout ? <p>Status: {checkout.status}</p> : <p>Waiting for local confirmation.</p>}
 		</div>
 	);
@@ -37663,17 +37705,17 @@ import { Show, createResource } from "solid-js";
 export const Route = createFileRoute("/success")({
 	component: SuccessPage,
 	validateSearch: (search) => ({
-		checkout_id: search.checkout_id as string,
+		order_id: search.order_id as string,
 	}),
 });
 
 function SuccessPage() {
 	const searchParams = Route.useSearch();
-	const checkoutId = () => searchParams().checkout_id;
-	const [status] = createResource(checkoutId, async (value) => {
+	const orderId = () => searchParams().order_id;
+	const [status] = createResource(orderId, async (value) => {
 		if (!value) return null;
 		const baseUrl = {{#if (eq backend "self")}}""{{else}}env.VITE_SERVER_URL{{/if}};
-		const response = await fetch(\`\${baseUrl}/api/payments/abacatepay/checkout/\${value}\`);
+		const response = await fetch(\`\${baseUrl}/api/payments/abacatepay/checkout/\${encodeURIComponent(value)}\`);
 		if (!response.ok) return null;
 		const payload = (await response.json()) as { data?: { status?: string } };
 		return payload.data?.status ?? null;
@@ -37682,8 +37724,8 @@ function SuccessPage() {
 	return (
 		<div class="container mx-auto px-4 py-8">
 			<h1>Checkout Status</h1>
-			<Show when={checkoutId()} fallback={<p>Missing checkout_id.</p>}>
-				<p>Checkout ID: {checkoutId()}</p>
+			<Show when={orderId()} fallback={<p>Missing order_id.</p>}>
+				<p>Order ID: {orderId()}</p>
 			</Show>
 			<Show when={status()} fallback={<p>Waiting for local confirmation.</p>}>
 				<p>Status: {status()}</p>
@@ -37698,14 +37740,14 @@ function SuccessPage() {
 {{/if}}
 	import { page } from '$app/state';
 
-	const checkoutId = $derived(page.url.searchParams.get('checkout_id'));
+	const orderId = $derived(page.url.searchParams.get('order_id'));
 	let status = $state<string | null>(null);
 
 	$effect(() => {
-		if (!checkoutId) return;
+		if (!orderId) return;
 		const baseUrl = {{#if (eq backend "self")}}''{{else}}PUBLIC_SERVER_URL{{/if}};
 
-		void fetch(\`\${baseUrl}/api/payments/abacatepay/checkout/\${checkoutId}\`)
+		void fetch(\`\${baseUrl}/api/payments/abacatepay/checkout/\${encodeURIComponent(orderId)}\`)
 			.then(async (response) => {
 				if (!response.ok) return null;
 				const payload = (await response.json()) as { data?: { status?: string } };
@@ -37719,10 +37761,10 @@ function SuccessPage() {
 
 <div class="container mx-auto px-4 py-8">
 	<h1>Checkout Status</h1>
-	{#if checkoutId}
-		<p>Checkout ID: {checkoutId}</p>
+	{#if orderId}
+		<p>Order ID: {orderId}</p>
 	{:else}
-		<p>Missing checkout_id.</p>
+		<p>Missing order_id.</p>
 	{/if}
 	{#if status}
 		<p>Status: {status}</p>
@@ -37737,7 +37779,7 @@ export const GET: APIRoute = async ({ params }) => { try { return Response.json(
 `],
   ["payments/stripe/fullstack/astro/src/pages/api/payments/stripe/checkout/index.ts.hbs", `import type { APIRoute } from 'astro';
 import { createStripeEmbeddedCheckout } from '{{packageScope}}/payments/lib/stripe';
-export const POST: APIRoute = ({ request }) => createStripeEmbeddedCheckout(request.url).then((data) => Response.json({ data, success: true, error: null }));
+export const POST: APIRoute = () => createStripeEmbeddedCheckout().then((data) => Response.json({ data, success: true, error: null }));
 `],
   ["payments/stripe/fullstack/astro/src/pages/api/payments/stripe/webhook.ts.hbs", `import type { APIRoute } from 'astro';
 import { processStripeWebhook } from '{{packageScope}}/payments/lib/stripe';
@@ -37754,8 +37796,8 @@ export async function GET(_request: Request, context: { params: Promise<{ sessio
   ["payments/stripe/fullstack/next/src/app/api/payments/stripe/checkout/route.ts.hbs", `import { NextResponse } from "next/server";
 import { createStripeEmbeddedCheckout } from "{{packageScope}}/payments/lib/stripe";
 
-export async function POST(request: Request) {
-	return NextResponse.json({ data: await createStripeEmbeddedCheckout(request.url), success: true, error: null });
+export async function POST() {
+	return NextResponse.json({ data: await createStripeEmbeddedCheckout(), success: true, error: null });
 }
 `],
   ["payments/stripe/fullstack/next/src/app/api/payments/stripe/webhook/route.ts.hbs", `import { processStripeWebhook } from "{{packageScope}}/payments/lib/stripe";
@@ -37768,7 +37810,7 @@ export async function POST(request: Request) {
 }
 `],
   ["payments/stripe/fullstack/nuxt/server/api/payments/stripe/checkout.post.ts.hbs", `import { createStripeEmbeddedCheckout } from '{{packageScope}}/payments/lib/stripe';
-export default defineEventHandler((event) => createStripeEmbeddedCheckout(getRequestURL(event).toString()).then((data) => ({ data, success: true, error: null })));
+export default defineEventHandler(() => createStripeEmbeddedCheckout().then((data) => ({ data, success: true, error: null })));
 `],
   ["payments/stripe/fullstack/nuxt/server/api/payments/stripe/checkout/[sessionId].get.ts.hbs", `import { getStripeCheckoutSession } from '{{packageScope}}/payments/lib/stripe';
 export default defineEventHandler(async (event) => { try { return { data: await getStripeCheckoutSession(getRouterParam(event, 'sessionId')!), success: true, error: null }; } catch { throw createError({ statusCode: 404, statusMessage: 'Checkout session not found' }); } });
@@ -37780,14 +37822,14 @@ export default defineEventHandler(async (event) => { const signature = getHeader
 export const GET = async ({ params }) => { try { return Response.json({ data: await getStripeCheckoutSession(params.sessionId), success: true, error: null }); } catch { return Response.json({ error: 'Checkout session not found' }, { status: 404 }); } };
 `],
   ["payments/stripe/fullstack/svelte/src/routes/api/payments/stripe/checkout/+server.ts.hbs", `import { createStripeEmbeddedCheckout } from '{{packageScope}}/payments/lib/stripe';
-export const POST = ({ request }) => createStripeEmbeddedCheckout(request.url).then((data) => Response.json({ data, success: true, error: null }));
+export const POST = () => createStripeEmbeddedCheckout().then((data) => Response.json({ data, success: true, error: null }));
 `],
   ["payments/stripe/fullstack/svelte/src/routes/api/payments/stripe/webhook/+server.ts.hbs", `import { processStripeWebhook } from '{{packageScope}}/payments/lib/stripe';
 export const POST = async ({ request }) => { const signature = request.headers.get('stripe-signature'); if (!signature) return Response.json({ error: 'Missing Stripe-Signature' }, { status: 400 }); const result = await processStripeWebhook(await request.text(), signature); return Response.json(result.body, { status: result.status }); };
 `],
   ["payments/stripe/fullstack/tanstack-start/src/routes/api/payments/stripe/checkout.ts.hbs", `import { createFileRoute } from "@tanstack/react-router";
 import { createStripeEmbeddedCheckout } from "{{packageScope}}/payments/lib/stripe";
-export const Route = createFileRoute("/api/payments/stripe/checkout")({ server: { handlers: { POST: ({ request }) => createStripeEmbeddedCheckout(request.url).then((data) => Response.json({ data, success: true, error: null })) } } });
+export const Route = createFileRoute("/api/payments/stripe/checkout")({ server: { handlers: { POST: () => createStripeEmbeddedCheckout().then((data) => Response.json({ data, success: true, error: null })) } } });
 `],
   ["payments/stripe/fullstack/tanstack-start/src/routes/api/payments/stripe/checkout/$sessionId.ts.hbs", `import { createFileRoute } from "@tanstack/react-router";
 import { getStripeCheckoutSession } from "{{packageScope}}/payments/lib/stripe";
@@ -37820,16 +37862,18 @@ function createIntegrationIdentifier() {
 	return \`kubo_\${Array.from(bytes, (byte) => alphabet[byte % alphabet.length]).join("")}\`;
 }
 
-function getOrigin(requestUrl?: string) {
-	return requestUrl ? new URL(requestUrl).origin : env.CORS_ORIGIN;
+// The request is not a safe source: behind a proxy its URL is the container address, and the Origin
+// and Host headers are chosen by the client. CORS_ORIGIN is the public address of the web app.
+function getReturnUrl() {
+	return \`\${new URL("/checkout/return", env.CORS_ORIGIN).href}?session_id={CHECKOUT_SESSION_ID}\`;
 }
 
-export async function createStripeEmbeddedCheckout(requestUrl?: string) {
+export async function createStripeEmbeddedCheckout() {
 	const session = await stripe.checkout.sessions.create({
 		mode: "payment",
 		ui_mode: "embedded",
 		line_items: [{ price: env.STRIPE_PRICE_ID, quantity: 1 }],
-		return_url: \`\${getOrigin(requestUrl)}/checkout/return?session_id={CHECKOUT_SESSION_ID}\`,
+		return_url: getReturnUrl(),
 		integration_identifier: createIntegrationIdentifier(),
 	});
 
@@ -37959,7 +38003,7 @@ onMounted(async () => {
   if (!sessionId) return
   const config = useRuntimeConfig()
   const baseUrl = {{#if (eq backend "self")}}''{{else}}config.public.serverUrl{{/if}}
-  const payload = await $fetch<{ data?: { paymentStatus?: string } }>(\`\${baseUrl}/api/payments/stripe/checkout/\${sessionId}\`).catch(() => null)
+  const payload = await $fetch<{ data?: { paymentStatus?: string } }>(\`\${baseUrl}/api/payments/stripe/checkout/\${encodeURIComponent(sessionId)}\`).catch(() => null)
   status.value = payload?.data?.paymentStatus ?? 'pending'
 })
 </script>
@@ -38055,7 +38099,7 @@ export default function CheckoutReturnPage() {
 		const sessionId = new URLSearchParams(window.location.search).get("session_id");
 		if (!sessionId) return;
 		const baseUrl = {{#if (eq backend "self")}}""{{else}}env.VITE_SERVER_URL{{/if}};
-		void fetch(\`\${baseUrl}/api/payments/stripe/checkout/\${sessionId}\`).then((response) => response.json()).then((payload: { data?: { paymentStatus?: string } }) => setStatus(payload.data?.paymentStatus ?? "pending"));
+		void fetch(\`\${baseUrl}/api/payments/stripe/checkout/\${encodeURIComponent(sessionId)}\`).then((response) => response.json()).then((payload: { data?: { paymentStatus?: string } }) => setStatus(payload.data?.paymentStatus ?? "pending"));
 	}, []);
 	return <main><h1>Payment status</h1><p>{status}</p></main>;
 }
@@ -38083,7 +38127,7 @@ import { env } from "{{packageScope}}/env/web";
 export const Route = createFileRoute("/checkout_/return")({ component: CheckoutReturnPage });
 function CheckoutReturnPage() {
 	const [status, setStatus] = useState("pending");
-	useEffect(() => { const sessionId = new URLSearchParams(window.location.search).get("session_id"); if (!sessionId) return; const baseUrl = {{#if (eq backend "self")}}""{{else}}env.VITE_SERVER_URL{{/if}}; void fetch(\`\${baseUrl}/api/payments/stripe/checkout/\${sessionId}\`).then((response) => response.json()).then((payload: { data?: { paymentStatus?: string } }) => setStatus(payload.data?.paymentStatus ?? "pending")); }, []);
+	useEffect(() => { const sessionId = new URLSearchParams(window.location.search).get("session_id"); if (!sessionId) return; const baseUrl = {{#if (eq backend "self")}}""{{else}}env.VITE_SERVER_URL{{/if}}; void fetch(\`\${baseUrl}/api/payments/stripe/checkout/\${encodeURIComponent(sessionId)}\`).then((response) => response.json()).then((payload: { data?: { paymentStatus?: string } }) => setStatus(payload.data?.paymentStatus ?? "pending")); }, []);
 	return <main><h1>Payment status</h1><p>{status}</p></main>;
 }
 `],
@@ -38114,7 +38158,7 @@ import { env } from "{{packageScope}}/env/web";
 export const Route = createFileRoute("/checkout_/return")({ component: CheckoutReturnPage });
 function CheckoutReturnPage() {
 	const [status, setStatus] = useState("pending");
-	useEffect(() => { const sessionId = new URLSearchParams(window.location.search).get("session_id"); if (!sessionId) return; const baseUrl = {{#if (eq backend "self")}}""{{else}}env.VITE_SERVER_URL{{/if}}; void fetch(\`\${baseUrl}/api/payments/stripe/checkout/\${sessionId}\`).then((response) => response.json()).then((payload: { data?: { paymentStatus?: string } }) => setStatus(payload.data?.paymentStatus ?? "pending")); }, []);
+	useEffect(() => { const sessionId = new URLSearchParams(window.location.search).get("session_id"); if (!sessionId) return; const baseUrl = {{#if (eq backend "self")}}""{{else}}env.VITE_SERVER_URL{{/if}}; void fetch(\`\${baseUrl}/api/payments/stripe/checkout/\${encodeURIComponent(sessionId)}\`).then((response) => response.json()).then((payload: { data?: { paymentStatus?: string } }) => setStatus(payload.data?.paymentStatus ?? "pending")); }, []);
 	return <main><h1>Payment status</h1><p>{status}</p></main>;
 }
 `],
@@ -38143,7 +38187,7 @@ import { env } from "{{packageScope}}/env/web";
 export const Route = createFileRoute("/checkout_/return")({ component: CheckoutReturnPage });
 function CheckoutReturnPage() {
 	const [status, setStatus] = createSignal("pending");
-	onMount(() => { const sessionId = new URLSearchParams(window.location.search).get("session_id"); if (!sessionId) return; const baseUrl = {{#if (eq backend "self")}}""{{else}}env.VITE_SERVER_URL{{/if}}; void fetch(\`\${baseUrl}/api/payments/stripe/checkout/\${sessionId}\`).then((response) => response.json()).then((payload: { data?: { paymentStatus?: string } }) => setStatus(payload.data?.paymentStatus ?? "pending")); });
+	onMount(() => { const sessionId = new URLSearchParams(window.location.search).get("session_id"); if (!sessionId) return; const baseUrl = {{#if (eq backend "self")}}""{{else}}env.VITE_SERVER_URL{{/if}}; void fetch(\`\${baseUrl}/api/payments/stripe/checkout/\${encodeURIComponent(sessionId)}\`).then((response) => response.json()).then((payload: { data?: { paymentStatus?: string } }) => setStatus(payload.data?.paymentStatus ?? "pending")); });
 	return <main><h1>Payment status</h1><p>{status()}</p></main>;
 }
 `],
@@ -38182,7 +38226,7 @@ function CheckoutPage() {
 	import { PUBLIC_SERVER_URL } from '$app/env/public';
 {{/if}}
 	let status = 'pending';
-	onMount(() => { const sessionId = new URLSearchParams(window.location.search).get('session_id'); if (!sessionId) return; const baseUrl = {{#if (eq backend "self")}}''{{else}}PUBLIC_SERVER_URL{{/if}}; void fetch(\`\${baseUrl}/api/payments/stripe/checkout/\${sessionId}\`).then((response) => response.json()).then((payload: { data?: { paymentStatus?: string } }) => { status = payload.data?.paymentStatus ?? 'pending'; }); });
+	onMount(() => { const sessionId = new URLSearchParams(window.location.search).get('session_id'); if (!sessionId) return; const baseUrl = {{#if (eq backend "self")}}''{{else}}PUBLIC_SERVER_URL{{/if}}; void fetch(\`\${baseUrl}/api/payments/stripe/checkout/\${encodeURIComponent(sessionId)}\`).then((response) => response.json()).then((payload: { data?: { paymentStatus?: string } }) => { status = payload.data?.paymentStatus ?? 'pending'; }); });
 </script>
 <main><h1>Payment status</h1><p>{status}</p></main>
 `],

@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import { env } from "{{packageScope}}/env/server";
 import {
 	createAbacatePayCheckout,
-	getAbacatePayCheckoutByCheckoutId,
+	findAbacatePayCheckout,
 	hasAbacatePayWebhookEvent,
 	markAbacatePayCheckoutCompleted,
 	recordAbacatePayWebhookEvent,
@@ -76,6 +76,13 @@ function getCheckoutStatusFromWebhook(payload: AbacatePayWebhookPayload) {
 	return payload.data?.status ?? payload.data?.checkout?.status ?? payload.data?.billing?.status;
 }
 
+// AbacatePay does not document any parameter added to the completion URL, so the order goes in it.
+function getCompletionUrl(localOrderId: string) {
+	const url = new URL(env.ABACATEPAY_COMPLETION_URL);
+	url.searchParams.set("order_id", localOrderId);
+	return url.href;
+}
+
 export async function createAbacatePayHostedCheckout(identity: AbacatePayCheckoutIdentity = {}) {
 	const localOrderId = crypto.randomUUID();
 	const userId = identity.userId ?? null;
@@ -86,7 +93,7 @@ export async function createAbacatePayHostedCheckout(identity: AbacatePayCheckou
 			items: [{ id: ABACATEPAY_PRODUCT_ID, quantity: 1 }],
 			externalId: localOrderId,
 			returnUrl: env.ABACATEPAY_RETURN_URL,
-			completionUrl: env.ABACATEPAY_COMPLETION_URL,
+			completionUrl: getCompletionUrl(localOrderId),
 			metadata: {
 				localOrderId,
 				...(userId ? { userId } : {}),
@@ -114,8 +121,9 @@ export async function createAbacatePayHostedCheckout(identity: AbacatePayCheckou
 	};
 }
 
-export async function getStoredAbacatePayCheckout(checkoutId: string) {
-	return getAbacatePayCheckoutByCheckoutId(checkoutId);
+/** Accepts the local order ID or the AbacatePay checkout ID. */
+export async function getStoredAbacatePayCheckout(id: string) {
+	return findAbacatePayCheckout(id);
 }
 
 export function verifyAbacatePayWebhookSignature(rawBody: string, signatureFromHeader: string) {

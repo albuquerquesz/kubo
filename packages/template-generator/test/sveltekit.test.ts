@@ -191,8 +191,8 @@ describe("SvelteKit 3", () => {
     const compose = async (config: Partial<ProjectConfig>) =>
       (await generateFiles({ webDeploy: "docker", ...config })).get("docker-compose.yml");
 
-    expect(await compose({})).toContain("ORIGIN: http://localhost:3001");
-    expect(await compose({ auth: "none" })).toContain(" ORIGIN: http://localhost:3001");
+    expect(await compose({})).toContain("ORIGIN: ${APP_URL:-http://localhost:3001}");
+    expect(await compose({ auth: "none" })).toContain(" ORIGIN: ${APP_URL:-http://localhost:3001}");
     expect(await compose({ frontend: ["next"] })).not.toContain(" ORIGIN:");
   });
 

@@ -121,7 +121,7 @@ describe("pages that customers see after paying", () => {
       expect(read(`apps/web/${stripe}`)).toContain("await getStripeCheckoutSession(sessionId)");
       expect(read(`apps/web/${stripe}`)).not.toContain("fetch(");
       expect(read(`apps/web/${abacatepay}`)).toContain(
-        "await getStoredAbacatePayCheckout(checkoutId)",
+        "await getStoredAbacatePayCheckout(orderId)",
       );
       expect(read(`apps/web/${abacatepay}`)).not.toContain("fetch(");
     },
@@ -150,7 +150,9 @@ describe("pages that customers see after paying", () => {
     async ({ frontend, config }) => {
       const read = await generateFiles({ frontend: [frontend], ...config });
 
-      expect(read("packages/payments/src/lib/stripe.ts")).toContain("/checkout/return?session_id=");
+      expect(read("packages/payments/src/lib/stripe.ts")).toContain(
+        'new URL("/checkout/return", env.CORS_ORIGIN)',
+      );
       expect(read("apps/web/src/routes/checkout_.return.tsx")).toContain("Payment status");
       expect(read("apps/web/src/routes/checkout-return.tsx")).toBe("");
     },
@@ -163,5 +165,96 @@ describe("pages that customers see after paying", () => {
     expect(read("apps/web/app/pages/checkout/index.vue")).toContain("initEmbeddedCheckout");
     expect(read("apps/web/app/pages/checkout.vue")).toBe("");
     expect(read("apps/web/app/pages/checkout/return.vue")).toContain("{{ status }}");
+  });
+});
+
+describe("address that payment providers send customers back to", () => {
+  const fullstack: Array<{ frontend: Frontend; route: string }> = [
+    { frontend: "next", route: "src/app/api/payments/stripe/checkout/route.ts" },
+    { frontend: "astro", route: "src/pages/api/payments/stripe/checkout/index.ts" },
+    { frontend: "nuxt", route: "server/api/payments/stripe/checkout.post.ts" },
+    { frontend: "svelte", route: "src/routes/api/payments/stripe/checkout/+server.ts" },
+    { frontend: "tanstack-start", route: "src/routes/api/payments/stripe/checkout.ts" },
+  ];
+
+  it.each(fullstack)("ignores the request in fullstack $frontend", async ({ frontend, route }) => {
+    const read = await generateFiles({ frontend: [frontend] });
+
+    expect(read(`apps/web/${route}`)).toContain("createStripeEmbeddedCheckout()");
+    expect(read("packages/payments/src/lib/stripe.ts")).toContain(
+      'new URL("/checkout/return", env.CORS_ORIGIN)',
+    );
+    expect(read("docker-compose.yml")).toContain(" CORS_ORIGIN: ${APP_URL:-http://localhost:3001}");
+    expect(read(".env")).toContain("APP_URL=http://localhost:3001");
+  });
+
+  it.each(["hono", "express", "fastify", "elysia"] satisfies Array<ProjectConfig["backend"]>)(
+    "ignores the request in %s",
+    async (backend) => {
+      const read = await generateFiles({ ...hono, backend });
+
+      expect(read("apps/server/src/index.ts")).toContain("await createStripeEmbeddedCheckout()");
+      expect(read("docker-compose.yml")).toContain(
+        "NEXT_PUBLIC_SERVER_URL: ${SERVER_URL:-http://localhost:3000}",
+      );
+      expect(read(".env")).toContain("SERVER_URL=http://localhost:3000");
+    },
+  );
+
+  it("identifies the order in the AbacatePay completion URL", async () => {
+    const read = await generateFiles({ payments: ["abacatepay"] });
+    const source = read("packages/payments/src/lib/abacatepay.ts");
+
+    expect(source).toContain('url.searchParams.set("order_id", localOrderId)');
+    expect(source).toContain("completionUrl: getCompletionUrl(localOrderId)");
+    expect(read("apps/web/src/app/success/page.tsx")).toContain("params.order_id");
+    expect(read("docker-compose.yml")).toContain(
+      "ABACATEPAY_COMPLETION_URL: ${APP_URL:-http://localhost:3001}/success",
+    );
+  });
+
+  it("trusts only the configured domain in fullstack Astro", async () => {
+    const read = await generateFiles({ frontend: ["astro"] });
+    const separate = await generateFiles({ frontend: ["astro"], ...hono });
+
+    expect(read("apps/web/astro.config.mjs")).toContain("allowedDomains: getAllowedDomains()");
+    expect(read("apps/web/Dockerfile")).toContain("ARG CORS_ORIGIN\n");
+    expect(separate("apps/web/astro.config.mjs")).not.toContain("allowedDomains");
+  });
+
+  it.each(["nuxt", "svelte", "react-router", "tanstack-router", "solid"] satisfies Frontend[])(
+    "escapes the IDs that the browser puts in API paths in %s",
+    async (frontend) => {
+      const result = await generate({
+        config: {
+          ...baseConfig,
+          ...hono,
+          frontend: [frontend],
+          payments: ["stripe", "abacatepay"],
+        },
+        templates: EMBEDDED_TEMPLATES,
+      });
+      if (result.isErr()) throw result.error;
+
+      const calls = collectFiles(result.value.root)
+        .filter(([path]) => path.startsWith("apps/web/"))
+        .flatMap(([, content]) => content.match(/payments\/\w+\/checkout\/\$\{[^`]*/g) ?? []);
+      expect(calls.length).toBe(2);
+      expect(calls.every((call) => call.includes("${encodeURIComponent("))).toBe(true);
+    },
+  );
+});
+
+describe("payment setup in the README", () => {
+  it("points Docker users to the root .env", async () => {
+    const docker = await generateFiles({});
+    const vercel = await generateFiles({ webDeploy: "none" });
+
+    expect(docker("README.md")).toContain(
+      "`NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` in `apps/web/.env`",
+    );
+    expect(docker("README.md")).toContain("`.env` file at the **project root** too");
+    expect(docker("README.md")).toContain("set `APP_URL`");
+    expect(vercel("README.md")).not.toContain("project root** too");
   });
 });

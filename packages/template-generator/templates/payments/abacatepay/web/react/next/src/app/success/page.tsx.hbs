@@ -1,8 +1,8 @@
 {{#if (eq backend "self")}}
 import { getStoredAbacatePayCheckout } from "{{packageScope}}/payments/lib/abacatepay";
 
-async function getCheckoutStatus(checkoutId: string) {
-	const checkout = await getStoredAbacatePayCheckout(checkoutId);
+async function getCheckoutStatus(orderId: string) {
+	const checkout = await getStoredAbacatePayCheckout(orderId);
 	return checkout?.status;
 }
 {{else}}
@@ -10,12 +10,12 @@ import { env } from "{{packageScope}}/env/web";
 
 {{> getServerUrl}}
 
-async function getCheckoutStatus(checkoutId: string) {
+async function getCheckoutStatus(orderId: string) {
 	// Next.js inlines env.NEXT_PUBLIC_SERVER_URL at build time. Destructuring reads the runtime
 	// value, which in Docker Compose is the address of the server container.
 	const { NEXT_PUBLIC_SERVER_URL = env.NEXT_PUBLIC_SERVER_URL } = process.env;
 	const response = await fetch(
-		`${getServerUrl(NEXT_PUBLIC_SERVER_URL)}/api/payments/abacatepay/checkout/${encodeURIComponent(checkoutId)}`,
+		`${getServerUrl(NEXT_PUBLIC_SERVER_URL)}/api/payments/abacatepay/checkout/${encodeURIComponent(orderId)}`,
 		{ cache: "no-store" },
 	);
 	const payload: { data?: { status?: string } } = await response.json();
@@ -26,12 +26,12 @@ async function getCheckoutStatus(checkoutId: string) {
 export default async function SuccessPage({
 	searchParams,
 }: {
-	searchParams: Promise<{ checkout_id?: string }>;
+	searchParams: Promise<{ order_id?: string }>;
 }) {
 	const params = await searchParams;
-	const checkoutId = params.checkout_id ?? "";
-	const status = checkoutId
-		? await getCheckoutStatus(checkoutId).catch((error: unknown) => {
+	const orderId = params.order_id ?? "";
+	const status = orderId
+		? await getCheckoutStatus(orderId).catch((error: unknown) => {
 				console.error("Unable to load the checkout", error);
 				return undefined;
 			})
@@ -40,7 +40,7 @@ export default async function SuccessPage({
 	return (
 		<div className="px-4 py-8">
 			<h1>Checkout Status</h1>
-			{checkoutId ? <p>Checkout ID: {checkoutId}</p> : <p>Missing checkout_id.</p>}
+			{orderId ? <p>Order ID: {orderId}</p> : <p>Missing order_id.</p>}
 			{status ? <p>Status: {status}</p> : <p>Waiting for local confirmation.</p>}
 		</div>
 	);

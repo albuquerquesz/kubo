@@ -1,2 +1,2 @@
 import { createStripeEmbeddedCheckout } from '{{packageScope}}/payments/lib/stripe';
-export const POST = ({ request }) => createStripeEmbeddedCheckout(request.url).then((data) => Response.json({ data, success: true, error: null }));
+export const POST = () => createStripeEmbeddedCheckout().then((data) => Response.json({ data, success: true, error: null }));

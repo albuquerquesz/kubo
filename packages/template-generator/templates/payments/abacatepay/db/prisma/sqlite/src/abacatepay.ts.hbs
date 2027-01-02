@@ -26,12 +26,10 @@ export async function createAbacatePayCheckout(input: {
 	return input;
 }
 
-export async function getAbacatePayCheckoutByCheckoutId(checkoutId: string) {
-	return (
-		(await getPrisma().abacatePayCheckout.findUnique({
-			where: { abacatepayCheckoutId: checkoutId },
-		})) ?? null
-	);
+export async function findAbacatePayCheckout(id: string) {
+	return getPrisma().abacatePayCheckout.findFirst({
+		where: { OR: [{ localOrderId: id }, { abacatepayCheckoutId: id }] },
+	});
 }
 
 export async function hasAbacatePayWebhookEvent(eventId: string) {

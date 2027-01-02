@@ -113,11 +113,12 @@ Cada Dockerfile é um build multi-stage com a raiz do monorepo como contexto de 
 
 ## Variáveis de ambiente
 
-Três regras cobrem tudo:
+Quatro regras cobrem tudo:
 
 1. **Variáveis públicas do web são embutidas no build.** Valores como `VITE_SERVER_URL` são **build args** do compose — ficam inline no bundle do client quando a imagem é buildada. O padrão gerado é `http://localhost:3000` (a porta publicada do server). Mudá-los exige rebuild da imagem, não só restart.
 2. **Variáveis de runtime vêm do arquivo `.env` de cada app.** O compose carrega `apps/web/.env` e `apps/server/.env` via `env_file` (marcados como opcionais, para arquivos ausentes não quebrarem o startup).
-3. **Overrides do compose cuidam do networking dos containers.** Dentro da rede Docker, containers se alcançam pelo nome do serviço, não por `localhost` — então o compose define valores como `DATABASE_URL: postgresql://postgres:...@postgres:5432/my-app` e `CORS_ORIGIN: http://localhost:3001` no bloco `environment:`, que prevalece sobre `env_file`. Seus `.env` locais continuam apontando para localhost no desenvolvimento fora do Docker.
+3. **Endereços públicos vêm do `.env` da raiz.** `APP_URL` é o endereço do web (padrão `http://localhost:3001`) e `SERVER_URL`, o da API (padrão `http://localhost:3000`). O compose usa esses valores em `CORS_ORIGIN`, `BETTER_AUTH_URL`, nas páginas de retorno de pagamento e na URL da API embutida no web.
+4. **Overrides do compose cuidam do networking dos containers.** Dentro da rede Docker, containers se alcançam pelo nome do serviço, não por `localhost` — então o compose define valores como `DATABASE_URL: postgresql://postgres:...@postgres:5432/my-app` e `CORS_ORIGIN` no bloco `environment:`, que prevalece sobre `env_file`. Seus `.env` locais continuam apontando para localhost no desenvolvimento fora do Docker.
 
 Senhas de banco têm padrão `password` e podem ser sobrescritas com variáveis do compose (`POSTGRES_PASSWORD`, `MYSQL_PASSWORD`, `MONGO_PASSWORD`) — defina-as em um `.env` na raiz ou exporte antes de `docker:up`.
 
@@ -126,7 +127,7 @@ Senhas de banco têm padrão `password` e podem ser sobrescritas com variáveis 
 O compose gerado já tem forma de produção (imagens multi-stage, health checks, `restart: unless-stopped`, volumes nomeados), mas algumas coisas ainda estão dimensionadas para localhost:
 
 - **Coloque um reverse proxy na frente.** Termine TLS com Caddy, Traefik ou nginx e roteie seu domínio para o container web; pare de publicar as portas do server e do banco publicamente quando o proxy cuidar do roteamento.
-- **Atualize URLs embutidas para o seu domínio.** Rebuild a imagem web com o build arg da URL pública do server apontando para a origem real da API, e defina `CORS_ORIGIN` / `BETTER_AUTH_URL` no server com a origem real do web.
+- **Atualize URLs embutidas para o seu domínio.** No `.env` da raiz, defina `APP_URL` com o domínio do web e, se houver server separado, `SERVER_URL` com o domínio da API. Depois rode `docker:up`, que refaz as imagens. Faça o proxy repassar os cabeçalhos `Host` (ou `X-Forwarded-Host`) e `X-Forwarded-Proto`.
 - **Defina secrets reais.** Substitua a senha padrão do banco e coloque valores de produção no ambiente do server (`environment:` do compose, um `.env` no host ou o secret store do seu orquestrador).
 - **Faça backup do volume do banco.** Os dados ficam em um volume Docker nomeado (`<project>_postgres_data` etc.); `docker compose down -v` apaga.
 
@@ -150,4 +151,4 @@ Ele espera o health check do server. Veja `bun docker:logs` — se o server esti
 
 ### Erros de CORS no browser
 
-O compose define `CORS_ORIGIN: http://localhost:3001` quando o serviço web está presente. Se você acessar o app de outro host ou porta, atualize esse valor para a origem que está usando de fato e reinicie.
+O compose define `CORS_ORIGIN` com o valor de `APP_URL` quando o serviço web está presente. Se você acessar o app de outro host ou porta, ajuste `APP_URL` no `.env` da raiz e rode `docker:up` de novo.
