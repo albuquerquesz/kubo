@@ -14,10 +14,11 @@ services:
     volumes:
       - {{projectName}}_mysql_data:/var/lib/mysql
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1"]
       interval: 10s
       timeout: 5s
       retries: 5
+      start_period: 120s
     restart: unless-stopped
 
 volumes:

@@ -246,6 +246,91 @@ describe("AbacatePay under check-types", () => {
   });
 });
 
+describe("MySQL login without TLS", () => {
+  const mysql: Partial<ProjectConfig> = { database: "mysql", dbSetup: "docker", api: "none" };
+  const parameter = "allowPublicKeyRetrieval";
+  let directory = "";
+
+  beforeAll(async () => {
+    directory = await mkdtemp(join(tmpdir(), "kubo-mysql-"));
+  });
+
+  afterAll(() => rm(directory, { recursive: true, force: true }));
+
+  async function readAdapterConfig(runtime: ProjectConfig["runtime"], databaseUrl: string) {
+    const root = join(directory, runtime);
+    const files = {
+      "src/index.ts": await generateFile(
+        { ...mysql, orm: "prisma", runtime },
+        "packages/db/src/index.ts",
+      ),
+      "prisma/generated/client.ts":
+        "export class PrismaClient { constructor({ adapter }) { this.adapter = adapter; } }",
+      "node_modules/@generated/env/server.ts": "export const env = process.env;",
+      "node_modules/@prisma/adapter-mariadb/index.ts":
+        "export class PrismaMariaDb { constructor(config) { this.config = config; } }",
+    };
+    for (const [path, content] of Object.entries(files)) {
+      await Bun.write(join(root, path), content);
+    }
+
+    const script = `const { createPrismaClient } = await import("./src/index.ts");
+      console.log(JSON.stringify(createPrismaClient().adapter.config));`;
+    const child = Bun.spawn([process.execPath, "-e", script], {
+      cwd: root,
+      env: { PATH: process.env.PATH, DATABASE_URL: databaseUrl },
+      stdout: "pipe",
+      stderr: "inherit",
+    });
+    return JSON.parse(await new Response(child.stdout).text());
+  }
+
+  it.each(["bun", "node", "workers"] as const)(
+    "reaches the Prisma adapter only when the URL asks for it on %s",
+    async (runtime) => {
+      const url = "mysql://user:password@db.com:3307/shop";
+
+      expect(await readAdapterConfig(runtime, `${url}?${parameter}=true`)).toEqual({
+        host: "db.com",
+        port: 3307,
+        user: "user",
+        password: "password",
+        database: "shop",
+        [parameter]: true,
+      });
+      expect(await readAdapterConfig(runtime, url)).toMatchObject({ [parameter]: false });
+      expect(await readAdapterConfig(runtime, `${url}?${parameter}=false`)).toMatchObject({
+        [parameter]: false,
+      });
+    },
+  );
+
+  it("is allowed in the private network of the Compose deploy", async () => {
+    const url = `@mysql:3306/generated?${parameter}=true\n`;
+    const deploy = { ...mysql, runtime: "node", serverDeploy: "docker" } as const;
+    const fullstack = {
+      ...mysql,
+      frontend: ["next"],
+      backend: "self",
+      runtime: "none",
+      webDeploy: "docker",
+    } satisfies Partial<ProjectConfig>;
+
+    expect(await generateFile(deploy, "docker-compose.yml")).toContain(url);
+    expect(await generateFile(fullstack, "docker-compose.yml")).toContain(url);
+  });
+
+  it("is not a default", async () => {
+    const drizzle = await generateFile(mysql, "packages/db/src/index.ts");
+    // Without Docker, the URL is a placeholder that can become the address of a remote database.
+    const env = await generateFile({ ...mysql, dbSetup: "none" }, "apps/server/.env");
+
+    expect(drizzle).not.toContain(parameter);
+    expect(env).toContain("DATABASE_URL=mysql://");
+    expect(env).not.toContain(parameter);
+  });
+});
+
 describe.each(["node", "bun"] as const)("Fastify webhooks on %s", (runtime) => {
   const config: Partial<ProjectConfig> = {
     backend: "fastify",

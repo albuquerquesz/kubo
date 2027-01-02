@@ -15534,10 +15534,11 @@ services:
     volumes:
       - {{projectName}}_mysql_data:/var/lib/mysql
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1"]
       interval: 10s
       timeout: 5s
       retries: 5
+      start_period: 120s
     restart: unless-stopped
 
 volumes:
@@ -16022,6 +16023,7 @@ export function createPrismaClient() {
 		user: url.username,
 		password: url.password,
 		database: url.pathname.slice(1),
+		allowPublicKeyRetrieval: url.searchParams.get("allowPublicKeyRetrieval") === "true",
 	};
 
 	const adapter = new PrismaMariaDb(connectionConfig);
@@ -16055,6 +16057,7 @@ export function createPrismaClient({{#if (and (eq backend "self") (eq webDeploy 
 		user: url.username,
 		password: url.password,
 		database: url.pathname.slice(1),
+		allowPublicKeyRetrieval: url.searchParams.get("allowPublicKeyRetrieval") === "true",
 	};
 
 	const adapter = new PrismaMariaDb(connectionConfig);
@@ -16386,7 +16389,8 @@ services:
       DATABASE_URL: postgresql://postgres:\${POSTGRES_PASSWORD:-password}@postgres:5432/{{projectName}}
 {{/if}}
 {{#if (and (eq dbSetup "docker") (eq database "mysql"))}}
-      DATABASE_URL: mysql://user:\${MYSQL_PASSWORD:-password}@mysql:3306/{{projectName}}
+      # The parameter lets the driver log in without TLS. Keep it only inside this private network.
+      DATABASE_URL: mysql://user:\${MYSQL_PASSWORD:-password}@mysql:3306/{{projectName}}?allowPublicKeyRetrieval=true
 {{/if}}
 {{#if (and (eq dbSetup "docker") (eq database "mongodb"))}}
       DATABASE_URL: mongodb://root:\${MONGO_PASSWORD:-password}@mongodb:27017/{{projectName}}?authSource=admin
@@ -16462,7 +16466,8 @@ services:
       DATABASE_URL: postgresql://postgres:\${POSTGRES_PASSWORD:-password}@postgres:5432/{{projectName}}
 {{/if}}
 {{#if (and (eq dbSetup "docker") (eq database "mysql"))}}
-      DATABASE_URL: mysql://user:\${MYSQL_PASSWORD:-password}@mysql:3306/{{projectName}}
+      # The parameter lets the driver log in without TLS. Keep it only inside this private network.
+      DATABASE_URL: mysql://user:\${MYSQL_PASSWORD:-password}@mysql:3306/{{projectName}}?allowPublicKeyRetrieval=true
 {{/if}}
 {{#if (and (eq dbSetup "docker") (eq database "mongodb"))}}
       DATABASE_URL: mongodb://root:\${MONGO_PASSWORD:-password}@mongodb:27017/{{projectName}}?authSource=admin
@@ -16522,10 +16527,11 @@ services:
     volumes:
       - {{projectName}}_mysql_data:/var/lib/mysql
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1"]
       interval: 10s
       timeout: 5s
       retries: 5
+      start_period: 120s
     restart: unless-stopped
 {{/if}}
 {{#if (eq database "mongodb")}}
