@@ -21,6 +21,7 @@ const WEB_FRONTEND_VALUES: readonly Frontend[] = [
   "svelte",
   "solid",
   "astro",
+  "angular",
   "tanstack-start",
 ];
 
@@ -44,7 +45,7 @@ export async function getFrontendChoice(
         {
           value: "web",
           label: "Web",
-          hint: "React, Vue or Svelte Web Application",
+          hint: "React, Vue, Svelte or Angular Web Application",
         },
         {
           value: "native",
@@ -102,6 +103,11 @@ export async function getFrontendChoice(
           value: "astro" as const,
           label: "Astro",
           hint: "The web framework for content-driven websites",
+        },
+        {
+          value: "angular" as const,
+          label: "Angular",
+          hint: "Standalone components, signals and zoneless change detection",
         },
         {
           value: "tanstack-start" as const,

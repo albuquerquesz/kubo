@@ -146,6 +146,12 @@ function getAllMcpServers(config: ProjectConfig): McpServerDef[] {
       target: "https://mcp.docs.astro.build/mcp",
     },
     {
+      key: "angular-cli",
+      label: "Angular CLI",
+      name: "angular-cli",
+      target: "npx -y @angular/cli mcp",
+    },
+    {
       key: "planetscale",
       label: "PlanetScale",
       name: "planetscale",
@@ -221,6 +227,10 @@ export function getRecommendedMcpServers(
 
   if (config.frontend.includes("astro")) {
     recommendedServerKeys.push("astro-docs");
+  }
+
+  if (config.frontend.includes("angular")) {
+    recommendedServerKeys.push("angular-cli");
   }
 
   if (config.dbSetup === "planetscale") {

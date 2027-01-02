@@ -13,6 +13,7 @@ import type {
   WebDeploy,
 } from "../../types";
 import { isDesktopWebFrontend, getWebPort } from "../../types";
+import { getAngularNodeWarning, getInstalledNodeVersion } from "../../utils/angular-node";
 import { cliColors } from "../../utils/cli-colors";
 import { normalizeCommunication } from "../../utils/config-processing";
 import { getDockerStatus } from "../../utils/docker-utils";
@@ -147,6 +148,9 @@ export async function displayPostInstallInstructions(
 
   const bunWebNativeWarning =
     packageManager === "bun" && hasNative && hasWeb ? getBunWebNativeWarning() : "";
+  const angularNodeWarning = frontend?.includes("angular")
+    ? getAngularNodeWarning(await getInstalledNodeVersion())
+    : "";
   const noOrmWarning = !isConvex && database !== "none" && orm === "none" ? getNoOrmWarning() : "";
 
   let output = `${pc.bold("Next steps")}\n${pc.cyan("1.")} ${cdCmd}\n`;
@@ -240,6 +244,7 @@ export async function displayPostInstallInstructions(
   // Deploy steps come last so env sync happens after auth/payment keys exist
   if (alchemyDeployInstructions) output += `\n${alchemyDeployInstructions.trim()}\n`;
 
+  if (angularNodeWarning) output += `\n${angularNodeWarning}\n`;
   if (noOrmWarning) output += `\n${noOrmWarning.trim()}\n`;
   if (bunWebNativeWarning) output += `\n${bunWebNativeWarning.trim()}\n`;
 
