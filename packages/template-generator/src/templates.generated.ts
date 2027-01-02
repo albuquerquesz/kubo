@@ -16406,6 +16406,10 @@ ENV PUBLIC_CONVEX_URL=\${PUBLIC_CONVEX_URL}
 ARG PUBLIC_STRIPE_PUBLISHABLE_KEY
 ENV PUBLIC_STRIPE_PUBLISHABLE_KEY=\${PUBLIC_STRIPE_PUBLISHABLE_KEY}
 {{/if}}
+{{#if (eq backend "self")}}
+# astro.config.mjs turns it into the only domain trusted behind a proxy
+ARG CORS_ORIGIN
+{{/if}}
 ENV NODE_ENV=production
 RUN cd {{layoutPath "app:web"}} && {{packageManager}} run build
 ENV SKIP_ENV_VALIDATION=
@@ -25750,6 +25754,11 @@ pnpm-debug.log*
 .idea/
 `],
   ["frontend/astro/astro.config.mjs.hbs", `// @ts-check
+{{#if (eq backend "self")}}
+import { existsSync, readFileSync } from "node:fs";
+import { parseEnv } from "node:util";
+
+{{/if}}
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig, envField } from "astro/config";
 {{#if (or (includes addons "electrobun") (includes addons "tauri"))}}
@@ -25759,6 +25768,19 @@ import vercel from "@astrojs/vercel";
 import node from "@astrojs/node";
 {{/if}}
 
+{{#if (eq backend "self")}}
+// Behind a proxy, Astro only accepts form-like POST requests (such as creating a checkout) from
+// domains listed here. CORS_ORIGIN is the public address of the web app.
+function getAllowedDomains() {
+  const envFile = existsSync(".env") ? parseEnv(readFileSync(".env", "utf8")) : {};
+  const webUrl = process.env.CORS_ORIGIN || envFile.CORS_ORIGIN;
+  if (!webUrl) return [];
+
+  const { protocol, hostname, port } = new URL(webUrl);
+  return [{ protocol: protocol.slice(0, -1), hostname, port: port || undefined }];
+}
+
+{{/if}}
 // https://astro.build/config
 export default defineConfig({
 {{#if (or (includes addons "electrobun") (includes addons "tauri"))}}
@@ -25769,6 +25791,11 @@ export default defineConfig({
 {{else}}
   output: "server",
   adapter: node({ mode: "standalone" }),
+{{/if}}
+{{#if (eq backend "self")}}
+  security: {
+    allowedDomains: getAllowedDomains(),
+  },
 {{/if}}
 {{#if (ne backend "self")}}
   env: {
