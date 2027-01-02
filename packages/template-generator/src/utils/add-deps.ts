@@ -154,6 +154,7 @@ export const dependencyVersionMap = {
   "@tanstack/react-query": "^5.101.2",
   "@tanstack/react-form": "^1.33.0",
   "@tanstack/react-router-ssr-query": "^1.167.1",
+  "@tanstack/angular-query": "^5.109.0",
   "@tanstack/solid-form": "^1.33.0",
   "@tanstack/svelte-form": "^1.33.0",
 

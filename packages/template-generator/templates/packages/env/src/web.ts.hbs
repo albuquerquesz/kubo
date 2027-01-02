@@ -260,6 +260,12 @@ export const env = createEnv({
 {{/if}}
 	},
 	runtimeEnv: (import.meta as any).env,
+{{else if (includes frontend "angular")}}
+	clientPrefix: "NG_APP_",
+	client: {
+		NG_APP_SERVER_URL: serverUrlSchema,
+	},
+	runtimeEnv: (import.meta as any).env,
 {{else}}
 	clientPrefix: "VITE_",
 	client: {

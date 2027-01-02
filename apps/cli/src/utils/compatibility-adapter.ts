@@ -1,7 +1,9 @@
 import {
   ADDON_COMPATIBILITY,
+  ADDON_INCOMPATIBLE_FRONTENDS,
   CONVEX_BETTER_AUTH_INCOMPATIBLE_FRONTENDS,
   CONVEX_BETTER_AUTH_SUPPORTED_FRONTENDS,
+  CONVEX_UNSUPPORTED_FRONTENDS,
   evaluate,
   COMMUNICATION_PRODUCT_NAMES,
   getCommunicationCompatibilityIssue,
@@ -60,7 +62,9 @@ function normalizeCompatibilityInput(config: Partial<ProjectConfig>): Partial<Pr
 }
 
 function firstIncompatibleFrontend(frontends: readonly string[]): string | undefined {
-  return ["nuxt", "svelte", "solid", "astro"].find((frontend) => frontends.includes(frontend));
+  return ["nuxt", "svelte", "solid", "astro", "angular"].find((frontend) =>
+    frontends.includes(frontend),
+  );
 }
 
 function getBackendOwnedMessage(issue: CompatibilityIssue, config: Partial<ProjectConfig>): string {
@@ -181,6 +185,12 @@ function getAddonMessage(issue: CompatibilityIssue, config: Partial<ProjectConfi
     }
     return `${addon} addon is not compatible with Convex Better Auth on Next.js or TanStack Start because those templates use server auth bootstrap and cannot be exported as static desktop assets.`;
   }
+  const incompatibleFrontend =
+    isAddon(addon) &&
+    config.frontend?.find((frontend) => ADDON_INCOMPATIBLE_FRONTENDS[addon]?.includes(frontend));
+  if (incompatibleFrontend) {
+    return `${addon} addon is not compatible with the ${incompatibleFrontend} frontend yet. Please remove '${addon}' from --addons or choose a different frontend.`;
+  }
   const compatibleFrontends = isAddon(addon) ? ADDON_COMPATIBILITY[addon] : [];
   return `${addon} addon requires one of these frontends: ${compatibleFrontends.join(", ")}`;
 }
@@ -196,8 +206,8 @@ function getCompatibilityMessage(
 ): string {
   if (issue.code.startsWith("backend-none-") || issue.code.startsWith("backend-convex-")) {
     if (issue.code === "backend-convex-frontend") {
-      const incompatible = (config.frontend ?? []).filter(
-        (frontend) => frontend === "solid" || frontend === "astro",
+      const incompatible = (config.frontend ?? []).filter((frontend) =>
+        includesValue(CONVEX_UNSUPPORTED_FRONTENDS, frontend),
       );
       return `The following frontends are not compatible with '--backend convex': ${incompatible.join(
         ", ",
@@ -225,7 +235,7 @@ function getCompatibilityMessage(
     return "Backend 'self' (fullstack) requires '--runtime none'. Please remove the --runtime flag or set it to 'none'.";
   }
   if (issue.code === "frontend-web-cardinality") {
-    return "Cannot select multiple web frameworks. Choose only one of: tanstack-router, tanstack-start, react-router, next, nuxt, svelte, solid, astro";
+    return "Cannot select multiple web frameworks. Choose only one of: tanstack-router, tanstack-start, react-router, next, nuxt, svelte, solid, astro, angular";
   }
   if (issue.code === "frontend-native-cardinality") {
     return "Cannot select multiple native frameworks. Choose only one of: native-bare, native-uniwind, native-unistyles";
@@ -363,6 +373,9 @@ function getCompatibilityMessage(
     if (paymentIssue === "requires-web-frontend") {
       return `${label} payments requires a web frontend. Please choose next, tanstack-start, tanstack-router, react-router, nuxt, svelte, solid, or astro.`;
     }
+    if (paymentIssue === "frontend-unsupported") {
+      return `${label} payments is not available for Angular yet. Please choose a different web frontend or use '--payments none'.`;
+    }
     if (paymentIssue === "native-only-unsupported") {
       return `${label} payments is not compatible with native-only frontends. Please add a supported web frontend or leave payments unselected.`;
     }
@@ -372,16 +385,18 @@ function getCompatibilityMessage(
     return `${label} payments is not compatible with the selected project configuration.`;
   }
   if (issue.code === "observability") {
-    const isServerless = (config.observability ?? []).some(
-      (provider) =>
-        getObservabilityCompatibilityIssue({
-          provider,
-          backend: config.backend,
-          frontends: config.frontend,
-          webDeploy: config.webDeploy,
-        }) === "cloudflare-ssr-unsupported",
+    const observabilityIssues = (config.observability ?? []).map((provider) =>
+      getObservabilityCompatibilityIssue({
+        provider,
+        backend: config.backend,
+        frontends: config.frontend,
+        webDeploy: config.webDeploy,
+      }),
     );
-    return isServerless
+    if (observabilityIssues.includes("frontend-unsupported")) {
+      return "Observability is not available for Angular yet. Please choose a different web frontend or use '--observability none'.";
+    }
+    return observabilityIssues.includes("cloudflare-ssr-unsupported")
       ? "Sentry is not supported with '--web-deploy cloudflare' on server-rendered frontends (next, nuxt, svelte, astro, react-router, tanstack-start) yet. Use another web deployment, or tanstack-router or solid."
       : "Sentry requires a web frontend or a dedicated server backend. Native apps and Convex functions are not instrumented. Please add one or use '--observability none'.";
   }

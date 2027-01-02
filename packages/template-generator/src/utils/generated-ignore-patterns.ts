@@ -9,6 +9,7 @@ const FRONTEND_GENERATED_PATTERNS = {
   nuxt: ["apps/web/.nuxt/**", "apps/web/.output/**", "apps/web/.data/**", "apps/web/.nitro/**"],
   svelte: ["apps/web/.svelte-kit/**", "apps/web/build/**", "apps/web/.output/**"],
   solid: ["apps/web/dist/**", "apps/web/.tanstack/**"],
+  angular: ["apps/web/dist/**", "apps/web/.angular/**"],
   astro: ["apps/web/dist/**", "apps/web/.astro/**"],
   "native-bare": ["apps/native/.expo/**", "apps/native/dist/**", "apps/native/web-build/**"],
   "native-uniwind": ["apps/native/.expo/**", "apps/native/dist/**", "apps/native/web-build/**"],

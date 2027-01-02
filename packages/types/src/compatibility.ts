@@ -5,9 +5,12 @@ import {
   normalizeCommunication,
 } from "./communication";
 import {
+  AI_UNSUPPORTED_FRONTENDS,
   CONVEX_BETTER_AUTH_SUPPORTED_FRONTENDS,
   CONVEX_BETTER_AUTH_INCOMPATIBLE_FRONTENDS,
+  CONVEX_UNSUPPORTED_FRONTENDS,
   getSelfHostedFrontend,
+  hasAnyFrontend,
   isNativeFrontend,
   isWebFrontend,
 } from "./frontend";
@@ -129,11 +132,18 @@ export const ADDON_COMPATIBILITY = {
   none: [],
 } as const satisfies Record<Addons, readonly Frontend[]>;
 
+/** Add-ons that work with every frontend except these. */
+export const ADDON_INCOMPATIBLE_FRONTENDS: Partial<Record<Addons, readonly Frontend[]>> = {
+  // Vite+ replaces `vite` in the whole monorepo, and @angular/build pins its own version.
+  "vite-plus": ["angular"],
+};
+
 export const WEB_FRONTENDS_REQUIRING_ORPC: readonly Frontend[] = [
   "nuxt",
   "svelte",
   "solid",
   "astro",
+  "angular",
 ];
 export const FULLSTACK_FRONTENDS: readonly Frontend[] = [
   "next",
@@ -267,10 +277,7 @@ function getBackendOwnershipIssues(config: CompatibilityConfig): CompatibilityIs
   }
 
   if (backend === "convex" && config.frontend) {
-    const incompatible = config.frontend.some(
-      (frontend) => frontend === "solid" || frontend === "astro",
-    );
-    if (incompatible && config.frontend.length > 0) {
+    if (hasAnyFrontend(config.frontend, CONVEX_UNSUPPORTED_FRONTENDS)) {
       issues.push(issue("backend-convex-frontend", ["backend", "frontend"]));
     }
   }
@@ -499,11 +506,7 @@ function getAddonIssues(config: CompatibilityConfig): CompatibilityIssue[] {
 
   for (const addon of addons) {
     if (addon === "none") continue;
-    const compatibleFrontends = ADDON_COMPATIBILITY[addon];
-    if (
-      compatibleFrontends.length > 0 &&
-      !(config.frontend ?? []).some((frontend) => includesValue(compatibleFrontends, frontend))
-    ) {
+    if (!supportsAddonFrontend(addon, config.frontend ?? [])) {
       issues.push(issue("addon-frontend", ["addons", "frontend"], [addon]));
     }
     if (config.backend === "self" && STATIC_DESKTOP_ADDONS.includes(addon)) {
@@ -542,10 +545,7 @@ function getExampleIssues(config: CompatibilityConfig): CompatibilityIssue[] {
   if (examples.includes("todo") && config.api === "orval") {
     issues.push(issue("example-todo-orval", ["examples", "api"]));
   }
-  if (
-    examples.includes("ai") &&
-    (config.frontend ?? []).some((frontend) => frontend === "solid" || frontend === "astro")
-  ) {
+  if (examples.includes("ai") && hasAnyFrontend(config.frontend ?? [], AI_UNSUPPORTED_FRONTENDS)) {
     issues.push(issue("example-ai-frontend", ["examples", "frontend"]));
   }
   if (examples.includes("ai") && config.backend === "none") {
@@ -654,6 +654,12 @@ export function isClerkCompatibleFrontend(frontend: Frontend | undefined): boole
 
 export function isDedicatedServerDeployValue(value: ServerDeploy | undefined): boolean {
   return value !== undefined && DEDICATED_SERVER_DEPLOYS.includes(value);
+}
+
+export function supportsAddonFrontend(addon: Addons, frontends: readonly Frontend[]): boolean {
+  if (hasAnyFrontend(frontends, ADDON_INCOMPATIBLE_FRONTENDS[addon] ?? [])) return false;
+  const compatibleFrontends = ADDON_COMPATIBILITY[addon];
+  return compatibleFrontends.length === 0 || hasAnyFrontend(frontends, compatibleFrontends);
 }
 
 export function isTaskRunnerAddon(addon: Addons): boolean {

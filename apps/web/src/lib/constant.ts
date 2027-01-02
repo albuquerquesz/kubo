@@ -133,6 +133,14 @@ const TECH_OPTION_METADATA: Record<TechCategory, TechOption[]> = {
       default: false,
     },
     {
+      id: "angular",
+      name: "Angular",
+      description: "SPA com componentes standalone e signals",
+      icon: `${ICON_BASE_URL}/angular.svg`,
+      color: "from-pink-500 to-violet-600",
+      default: false,
+    },
+    {
       id: "none",
       name: "Sem frontend web",
       description: "Sem frontend baseado na web",

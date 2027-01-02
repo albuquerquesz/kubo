@@ -39,7 +39,7 @@ Escolher `docker` como alvo de deploy gera:
 
 - **`docker-compose.yml`** na raiz do repo define os serviços `web`, `server` e (opcionalmente) de banco, com health checks e ordem de startup.
 - **`apps/*/Dockerfile`** são builds multi-stage que instalam o workspace monorepo inteiro, buildam um app e embarcam uma imagem de runtime mínima.
-- **`nginx.conf`** é gerado para frontends SPA estáticos (TanStack Router, SolidJS), servidos por nginx em vez de um server Node.
+- **`nginx.conf`** é gerado para frontends SPA estáticos (TanStack Router, SolidJS, Angular), servidos por nginx em vez de um server Node.
 
 ## Habilitando deploy Docker
 
@@ -108,7 +108,7 @@ bun db:watch   # docker compose up postgres      (with logs in the foreground)
 Cada Dockerfile é um build multi-stage com a raiz do monorepo como contexto de build:
 
 1. Um stage base instala o workspace com seu gerenciador de pacotes (com cache de dependências montado, para rebuilds rápidos).
-2. O app é buildado com `SKIP_ENV_VALIDATION=1`, para o t3-env não exigir secrets reais no build da imagem. Projetos Prisma recebem um `DATABASE_URL` placeholder para `prisma generate`; o valor real chega em runtime pelo compose.
+2. O app é buildado com `SKIP_ENV_VALIDATION=1`, para o t3-env não exigir secrets reais no build da imagem. O web em Angular é a exceção: o build confere `NG_APP_SERVER_URL` e para com uma mensagem clara se ela faltar. Projetos Prisma recebem um `DATABASE_URL` placeholder para `prisma generate`; o valor real chega em runtime pelo compose.
 3. Um stage de runtime enxuto copia só a saída buildada. Frontends SPA vão para uma imagem nginx; frontends SSR e servers rodam em `node:24-slim` (com o binário Bun adicionado quando necessário).
 
 ## Variáveis de ambiente

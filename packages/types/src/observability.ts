@@ -1,9 +1,10 @@
-import { isWebFrontend } from "./frontend";
+import { hasAnyFrontend, isWebFrontend, OBSERVABILITY_UNSUPPORTED_FRONTENDS } from "./frontend";
 import type { DesktopWebFrontend, Observability, ObservabilityProvider } from "./types";
 
 export type ObservabilityMount = "web-browser" | "web-server" | "api-server";
 
 export type ObservabilityCompatibilityIssue =
+  | "frontend-unsupported"
   | "requires-web-or-server"
   | "cloudflare-ssr-unsupported";
 
@@ -61,6 +62,10 @@ export function getObservabilityCompatibilityIssue({
   frontends,
   webDeploy,
 }: ObservabilityCompatibilityInput): ObservabilityCompatibilityIssue | null {
+  if (frontends && hasAnyFrontend(frontends, OBSERVABILITY_UNSUPPORTED_FRONTENDS)) {
+    return "frontend-unsupported";
+  }
+
   // Partial configs (single CLI flags) are judged once the stack is known.
   if (provider !== "sentry" || !backend || !frontends) return null;
 

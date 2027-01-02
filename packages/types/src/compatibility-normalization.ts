@@ -6,12 +6,15 @@ import {
   DEDICATED_SERVER_DEPLOYS,
   STATIC_DESKTOP_ADDONS,
   WEB_FRONTENDS_REQUIRING_ORPC,
-  ADDON_COMPATIBILITY,
+  supportsAddonFrontend,
 } from "./compatibility";
 import { isDesktopWebFrontend } from "./constants";
 import {
+  AI_UNSUPPORTED_FRONTENDS,
   CONVEX_BETTER_AUTH_INCOMPATIBLE_FRONTENDS,
   CONVEX_BETTER_AUTH_SUPPORTED_FRONTENDS,
+  CONVEX_UNSUPPORTED_FRONTENDS,
+  hasAnyFrontend,
   isWebFrontend,
 } from "./frontend";
 import { getObservabilityCompatibilityIssue } from "./observability";
@@ -108,7 +111,9 @@ function normalizeBackend(
 ): void {
   if (config.backend === "convex") {
     setBackendOwnedFields(config, adjustments, "convex");
-    const frontend = config.frontend.filter((value) => value !== "solid" && value !== "astro");
+    const frontend = config.frontend.filter(
+      (value) => !hasAnyFrontend([value], CONVEX_UNSUPPORTED_FRONTENDS),
+    );
     setField(
       config,
       adjustments,
@@ -395,12 +400,7 @@ function normalizeObservabilityProviders(
 
 function normalizeAddons(config: ProjectConfigDraft, adjustments: CompatibilityAdjustment[]): void {
   const webFrontends = getWebFrontends(config.frontend);
-  let addons = config.addons.filter((addon) => {
-    const compatibleFrontends = ADDON_COMPATIBILITY[addon];
-    return (
-      compatibleFrontends.length === 0 || hasCompatibleFrontend(webFrontends, compatibleFrontends)
-    );
-  });
+  let addons = config.addons.filter((addon) => supportsAddonFrontend(addon, webFrontends));
   if (config.backend === "self" && addons.some((addon) => STATIC_DESKTOP_ADDONS.includes(addon))) {
     addons = addons.filter((addon) => !STATIC_DESKTOP_ADDONS.includes(addon));
   }
@@ -468,8 +468,7 @@ function normalizeExamples(
     examples.includes("ai") &&
     (config.backend === "none" ||
       config.backend === "nestjs" ||
-      config.frontend.includes("solid") ||
-      config.frontend.includes("astro") ||
+      hasAnyFrontend(config.frontend, AI_UNSUPPORTED_FRONTENDS) ||
       (config.backend === "convex" &&
         (config.frontend.includes("nuxt") || config.frontend.includes("svelte"))))
   ) {

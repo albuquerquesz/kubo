@@ -16,6 +16,8 @@ import { ReactRouter } from "alchemy/cloudflare";
 import { Vite } from "alchemy/cloudflare";
 {{else if (includes frontend "astro")}}
 import { Astro } from "alchemy/cloudflare";
+{{else if (includes frontend "angular")}}
+import { Website } from "alchemy/cloudflare";
 {{/if}}
 {{/if}}
 {{#if (eq serverDeploy "cloudflare")}}
@@ -496,6 +498,26 @@ export const web = await Vite("web", {
     {{/if}}
     {{/if}}
   }
+});
+{{else if (includes frontend "angular")}}
+export const web = await Website("web", {
+  cwd: "{{layoutRelative "package:infra" "app:web"}}",
+  build: "{{packageManager}} run build",
+  assets: "dist/browser",
+  spa: true,
+  bindings: {
+    {{#if (ne backend "none")}}
+    {{#if (eq serverDeploy "cloudflare")}}
+    NG_APP_SERVER_URL: server.url!,
+    {{else}}
+    NG_APP_SERVER_URL: alchemy.env.NG_APP_SERVER_URL!,
+    {{/if}}
+    {{/if}}
+  },
+  dev: {
+    command: "{{packageManager}} run dev:bare",
+    domain: "localhost:3001",
+  },
 });
 {{else if (includes frontend "astro")}}
 export const web = await Astro("web", {

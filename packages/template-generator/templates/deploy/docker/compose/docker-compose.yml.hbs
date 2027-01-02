@@ -12,7 +12,7 @@ services:
         {{#if (includes frontend "next")}}NEXT_PUBLIC_HIMETRICA_API_KEY: ${NEXT_PUBLIC_HIMETRICA_API_KEY:-}{{else if (or (includes frontend "svelte") (includes frontend "astro"))}}PUBLIC_HIMETRICA_API_KEY: ${PUBLIC_HIMETRICA_API_KEY:-}{{else}}VITE_HIMETRICA_API_KEY: ${VITE_HIMETRICA_API_KEY:-}{{/if}}
 {{/if}}
 {{#if (and (ne backend "self") (ne backend "none") (ne backend "convex"))}}
-        {{#if (includes frontend "next")}}NEXT_PUBLIC_SERVER_URL{{else if (or (includes frontend "svelte") (includes frontend "astro"))}}PUBLIC_SERVER_URL{{else}}VITE_SERVER_URL{{/if}}: ${SERVER_URL:-http://localhost:3000}
+        {{#if (includes frontend "next")}}NEXT_PUBLIC_SERVER_URL{{else if (or (includes frontend "svelte") (includes frontend "astro"))}}PUBLIC_SERVER_URL{{else if (includes frontend "angular")}}NG_APP_SERVER_URL{{else}}VITE_SERVER_URL{{/if}}: ${SERVER_URL:-http://localhost:3000}
 {{/if}}
 {{#if (and (eq backend "self") (includes frontend "astro"))}}
         CORS_ORIGIN: ${APP_URL:-http://localhost:3001}
@@ -35,7 +35,7 @@ services:
 {{/if}}
     init: true
     ports:
-{{#if (or (includes frontend "tanstack-router") (includes frontend "solid"))}}
+{{#if (or (includes frontend "tanstack-router") (includes frontend "solid") (includes frontend "angular"))}}
       - "3001:80"
 {{else}}
       - "3001:3001"
@@ -93,7 +93,7 @@ services:
 {{/if}}
 {{/if}}
     healthcheck:
-{{#if (or (includes frontend "tanstack-router") (includes frontend "solid"))}}
+{{#if (or (includes frontend "tanstack-router") (includes frontend "solid") (includes frontend "angular"))}}
       test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:80/"]
 {{else}}
       test:

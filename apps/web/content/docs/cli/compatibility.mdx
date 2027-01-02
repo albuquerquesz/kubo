@@ -71,9 +71,9 @@ Ao usar `--backend convex`, estas restrições se aplicam:
 - `--server-deploy none`
 - Auth pode ser `better-auth`, `clerk` ou `none` conforme a compatibilidade do frontend
 
-**Nota:** O Convex suporta autenticação Clerk com frontends compatíveis (frameworks React, Next.js, TanStack Start e frameworks native). Nuxt, Svelte, Solid e Astro não são compatíveis com Clerk.
+**Nota:** O Convex suporta autenticação Clerk com frontends compatíveis (frameworks React, Next.js, TanStack Start e frameworks native). Nuxt, Svelte, Solid, Astro e Angular não são compatíveis com Clerk.
 
-**Better Auth com Convex:** frontends suportados são `react-router`, `tanstack-router`, `tanstack-start`, `next`, `native-bare`, `native-uniwind` e `native-unistyles`. Nuxt, Svelte, Solid e Astro não são suportados com Convex Better Auth.
+**Better Auth com Convex:** frontends suportados são `react-router`, `tanstack-router`, `tanstack-start`, `next`, `native-bare`, `native-uniwind` e `native-unistyles`. Nuxt, Svelte, Solid, Astro e Angular não são suportados com Convex Better Auth.
 
 #### Sem backend
 
@@ -101,6 +101,7 @@ Ao usar `--backend none`, as opções a seguir são definidas automaticamente:
 | `svelte`          | ❌           | ✅           | tRPC não suportado |
 | `solid`           | ❌           | ✅           | tRPC não suportado |
 | `astro`           | ❌           | ✅           | tRPC não suportado |
+| `angular`         | ❌           | ✅           | tRPC não suportado |
 | Frameworks native | ✅           | ✅           | Suporte completo   |
 
 ```bash
@@ -124,6 +125,15 @@ kubojs --frontend next tanstack-router
 # ✅ Valid - Web + native
 kubojs --frontend next native-uniwind
 ```
+
+### Angular
+
+O Angular é gerado como SPA estática, sem SSR.
+
+- Exige Node.js `^22.22.3`, `^24.15.0` ou `>=26`. A CLI avisa no fim da criação quando o `node` instalado é mais antigo
+- Funciona com Hono, Express, Fastify, Elysia e NestJS, ou sem backend, e com todos os deploys web
+- Usa `--api orpc` ou `--api none`, e `--auth better-auth` ou `--auth none`
+- Ainda não funciona com Convex, `--backend self`, pagamentos, observabilidade, exemplo de IA, `pwa`, `tauri`, `electrobun` e `vite-plus`
 
 ## Compatibilidade de setup de banco
 
@@ -221,7 +231,7 @@ A autenticação Clerk exige:
 - Frontends compatíveis (frameworks React, Next.js, TanStack Start, frameworks native)
 - Backends suportados: Convex, Hono, Express, Fastify e Elysia
 - Suporte fullstack (`--backend self`) com Next.js ou TanStack Start
-- Não compatível com Nuxt, Svelte, Solid ou Astro
+- Não compatível com Nuxt, Svelte, Solid, Astro ou Angular
 
 ## Compatibilidade de exemplos
 
@@ -235,6 +245,7 @@ A autenticação Clerk exige:
 
 - Não compatível com `--frontend solid`
 - Não compatível com `--frontend astro`
+- Não compatível com `--frontend angular`
 - Com `--backend convex`, frontends Nuxt e Svelte não são suportados
 
 ## Mensagens de erro comuns

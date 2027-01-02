@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
-import { evaluate, normalizeCompatibility } from "../src/index";
+import { type CompatibilityIssueCode, evaluate, normalizeCompatibility } from "../src/index";
 import type { ProjectConfigDraft } from "../src/types";
 
 const validConfig: ProjectConfigDraft = {
@@ -29,6 +29,53 @@ const validConfig: ProjectConfigDraft = {
 function codes(config: Partial<ProjectConfigDraft>) {
   return evaluate({ ...validConfig, ...config }).issues.map(({ code }) => code);
 }
+
+describe("angular", () => {
+  const angular: Partial<ProjectConfigDraft> = { frontend: ["angular"], api: "orpc" };
+
+  it("accepts oRPC, Better Auth, todo and every web deployment", () => {
+    for (const webDeploy of ["docker", "vercel", "cloudflare", "railway", "guaracloud"] as const) {
+      for (const backend of ["hono", "express", "fastify", "elysia"] as const) {
+        expect(
+          codes({ ...angular, backend, webDeploy, auth: "better-auth", examples: ["todo"] }),
+        ).toEqual([]);
+      }
+    }
+  });
+
+  it.each([
+    ["api-frontend", { api: "trpc" }],
+    ["auth-frontend", { auth: "clerk" }],
+    ["backend-convex-frontend", { backend: "convex", runtime: "none", database: "none" }],
+    ["payment", { payments: ["stripe"] }],
+    ["payment", { payments: ["abacatepay"] }],
+    ["observability", { observability: ["sentry"] }],
+    ["observability", { observability: ["himetrica"] }],
+    ["example-ai-frontend", { examples: ["ai"] }],
+    ["addon-frontend", { addons: ["pwa"] }],
+    ["addon-frontend", { addons: ["tauri"] }],
+    ["addon-frontend", { addons: ["electrobun"] }],
+    ["addon-frontend", { addons: ["vite-plus"] }],
+  ] satisfies Array<[CompatibilityIssueCode, Partial<ProjectConfigDraft>]>)(
+    "reports %s for %j and normalizes it away",
+    (code, overrides) => {
+      const config = { ...validConfig, ...angular, ...overrides };
+
+      expect(codes(config)).toContain(code);
+      expect(evaluate(normalizeCompatibility(config).config).issues).toEqual([]);
+    },
+  );
+
+  it("reports the fullstack backend", () => {
+    expect(codes({ ...angular, backend: "self", runtime: "none" })).toContain(
+      "backend-self-frontend",
+    );
+  });
+
+  it("still accepts Vite+ with the other frontends", () => {
+    expect(codes({ addons: ["vite-plus"] })).toEqual([]);
+  });
+});
 
 describe("canonical compatibility evaluator", () => {
   it("accepts a valid project configuration", () => {

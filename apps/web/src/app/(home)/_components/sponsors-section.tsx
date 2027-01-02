@@ -24,6 +24,7 @@ const TECH_HREFS: Record<string, string> = {
   svelte: "https://svelte.dev",
   solid: "https://www.solidjs.com",
   astro: "https://astro.build",
+  angular: "https://angular.dev",
   "native-bare": "https://expo.dev",
   "native-uniwind": "https://expo.dev",
   "native-unistyles": "https://expo.dev",

@@ -1,0 +1,23 @@
+import type { Routes } from "@angular/router";
+{{#if (eq auth "better-auth")}}
+
+import { PrivateArea } from "@/components/private-area";
+{{/if}}
+
+export const routes: Routes = [
+  { path: "", loadComponent: () => import("./routes/home").then((m) => m.Home) },
+  {{#if (eq auth "better-auth")}}
+  { path: "login", loadComponent: () => import("./routes/login").then((m) => m.Login) },
+  {
+    path: "dashboard",
+    component: PrivateArea,
+    children: [
+      { path: "", loadComponent: () => import("./routes/dashboard").then((m) => m.Dashboard) },
+    ],
+  },
+  {{/if}}
+  {{#if (includes examples "todo")}}
+  { path: "todos", loadComponent: () => import("./routes/todos").then((m) => m.Todos) },
+  {{/if}}
+  { path: "**", redirectTo: "" },
+];

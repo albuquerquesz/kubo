@@ -1,0 +1,27 @@
+import { createORPCClient } from "@orpc/client";
+import { RPCLink } from "@orpc/client/fetch";
+import { createTanstackQueryUtils } from "@orpc/tanstack-query";
+import { QueryCache, QueryClient } from "@tanstack/angular-query";
+import type { AppRouterClient } from "{{packageScope}}/api/routers/index";
+import { env } from "{{packageScope}}/env/web";
+
+export const queryClient = new QueryClient({
+  // Offline, a change fails right away instead of waiting in silence for the connection.
+  defaultOptions: { mutations: { networkMode: "always" } },
+  queryCache: new QueryCache({
+    onError: (error) => console.error(`Error: ${error.message}`),
+  }),
+});
+
+{{> getServerUrlSpaces}}
+
+const link = new RPCLink({
+  url: `${getServerUrl(env.NG_APP_SERVER_URL)}/rpc`,
+  {{#if (eq auth "better-auth")}}
+  fetch: (request, init) => fetch(request, { ...init, credentials: "include" }),
+  {{/if}}
+});
+
+export const client: AppRouterClient = createORPCClient(link);
+
+export const orpc = createTanstackQueryUtils(client);

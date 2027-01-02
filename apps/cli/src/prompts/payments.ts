@@ -34,6 +34,7 @@ export async function getPaymentsChoice(
   const getDisabledReason = (provider: PaymentProvider) => {
     const issue = getPaymentCompatibilityIssue({ provider, backend, frontends });
     if (issue === "requires-web-frontend") return "Requires a web frontend";
+    if (issue === "frontend-unsupported") return "Not supported with Angular yet";
     if (issue === "convex-unsupported") return "Not supported with Convex";
     if (issue === "native-only-unsupported") return "Not supported with native-only frontends";
     if (issue === "sql-database-required") return "Requires a SQL database with Prisma or Drizzle";

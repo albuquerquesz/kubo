@@ -49,6 +49,7 @@ export async function processApiTemplates(
   const hasSvelteWeb = config.frontend.includes("svelte");
   const hasSolidWeb = config.frontend.includes("solid");
   const hasAstroWeb = config.frontend.includes("astro");
+  const hasAngularWeb = config.frontend.includes("angular");
 
   if (hasReactWeb) {
     processTemplatesFromPrefix(
@@ -145,5 +146,13 @@ export async function processApiTemplates(
         config,
       );
     }
+  } else if (hasAngularWeb && config.api === "orpc") {
+    processTemplatesFromPrefix(
+      vfs,
+      templates,
+      `api/${config.api}/web/angular`,
+      appDir(config, "web"),
+      config,
+    );
   }
 }

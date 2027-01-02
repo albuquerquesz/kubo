@@ -3,7 +3,7 @@
  * Replaces the previous Handlebars template with type-safe TypeScript generation
  */
 
-import type { ProjectConfig } from "@kubojs/types";
+import { getPublicEnvKey, type ProjectConfig } from "@kubojs/types";
 
 import type { VirtualFileSystem } from "../core/virtual-fs";
 import { getDbScriptSupport, type DbScriptSupport } from "../utils/db-scripts";
@@ -22,6 +22,9 @@ interface TurboConfig {
   ui: string;
   tasks: Record<string, TurboTask>;
 }
+
+/** Turborepo only recognizes the public variables of the frameworks it knows. */
+const ANGULAR_PUBLIC_ENV = `${getPublicEnvKey(["angular"], "")}*`;
 
 export function processTurboConfig(vfs: VirtualFileSystem, config: ProjectConfig): void {
   if (!config.addons.includes("turborepo")) return;
@@ -108,6 +111,7 @@ function getBaseTasks(
     dev: {
       cache: false,
       persistent: true,
+      ...(frontend.includes("angular") ? { env: [ANGULAR_PUBLIC_ENV] } : {}),
     },
   };
 }
@@ -168,6 +172,10 @@ function getBuildEnv(config: ProjectConfig): string[] {
   if (config.observability.includes("sentry")) {
     // Only read once source map uploads are turned on.
     buildEnv.add("SENTRY_AUTH_TOKEN");
+  }
+
+  if (config.frontend.includes("angular")) {
+    buildEnv.add(ANGULAR_PUBLIC_ENV);
   }
 
   return [...buildEnv].sort();

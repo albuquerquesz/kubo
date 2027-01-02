@@ -22,6 +22,7 @@ export async function processExampleTemplates(
   const hasSvelteWeb = config.frontend.includes("svelte");
   const hasSolidWeb = config.frontend.includes("solid");
   const hasAstroWeb = config.frontend.includes("astro");
+  const hasAngularWeb = config.frontend.includes("angular");
   const hasNativeBare = config.frontend.includes("native-bare");
   const hasUniwind = config.frontend.includes("native-uniwind");
   const hasUnistyles = config.frontend.includes("native-unistyles");
@@ -150,6 +151,14 @@ export async function processExampleTemplates(
         vfs,
         templates,
         `examples/${example}/web/astro`,
+        appDir(config, "web"),
+        config,
+      );
+    } else if (hasAngularWeb) {
+      processTemplatesFromPrefix(
+        vfs,
+        templates,
+        `examples/${example}/web/angular`,
         appDir(config, "web"),
         config,
       );

@@ -1,4 +1,5 @@
 import {
+  ANGULAR_NODE_RANGE,
   getPublicEnvKey,
   getWebPort,
   hasAnyFrontend,
@@ -177,7 +178,7 @@ This project was created with [kubojs](https://github.com/albuquerquesz/kubo), a
 ${generateFeaturesList(database, auth, payments, observability, communication, addons, orm, runtime, frontend, backend, api, dbSetup)}
 
 ## Getting Started
-
+${frontend.includes("angular") ? `\nAngular needs Node.js ${ANGULAR_NODE_RANGE}.\n` : ""}
 First, install the dependencies:
 
 \`\`\`bash
@@ -266,6 +267,7 @@ function generateStackDescription(
     nuxt: "Nuxt",
     solid: "SolidJS",
     astro: "Astro",
+    angular: "Angular",
     "native-bare": "React Native, Expo",
     "native-uniwind": "React Native, Expo",
     "native-unistyles": "React Native, Expo",
@@ -479,6 +481,7 @@ function generateProjectStructure(config: ProjectConfig): string {
       nuxt: "Nuxt",
       solid: "SolidJS",
       astro: "Astro",
+      angular: "Angular",
     };
     const frontendType = frontend.find((f) => frontendTypes[f])
       ? frontendTypes[frontend.find((f) => frontendTypes[f]) || ""]
@@ -576,6 +579,7 @@ function generateFeaturesList(
     nuxt: "- **Nuxt** - The Intuitive Vue Framework",
     solid: "- **SolidJS** - Simple and performant reactivity",
     astro: "- **Astro** - The web framework for content-driven websites",
+    angular: "- **Angular** - Standalone components, signals and zoneless change detection",
   };
 
   for (const fe of frontend) {
@@ -812,6 +816,7 @@ function generateScriptsList(
       "svelte",
       "solid",
       "astro",
+      "angular",
     ].includes(f),
   );
   const dbSupport = getDbScriptSupport(config);

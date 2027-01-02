@@ -22,6 +22,7 @@ import type {
   Testing,
   WebDeploy,
 } from "../types";
+import { allowedApisForFrontends } from "../utils/compatibility-rules";
 import { normalizeCommunication } from "../utils/config-processing";
 import { isSilent } from "../utils/context";
 import { UserCancelledError } from "../utils/errors";
@@ -88,13 +89,14 @@ export async function gatherConfig(
         ),
       );
     }
+    const frontend = flags.frontend ?? [...DEFAULT_CONFIG.frontend];
     return {
       projectName,
       projectDir,
       relativePath,
       addonOptions: flags.addonOptions,
       dbSetupOptions: flags.dbSetupOptions,
-      frontend: flags.frontend ?? [...DEFAULT_CONFIG.frontend],
+      frontend,
       backend: flags.backend ?? DEFAULT_CONFIG.backend,
       runtime: flags.runtime ?? DEFAULT_CONFIG.runtime,
       database: flags.database ?? DEFAULT_CONFIG.database,
@@ -110,7 +112,7 @@ export async function gatherConfig(
       packageManager: flags.packageManager ?? DEFAULT_CONFIG.packageManager,
       install: flags.install ?? DEFAULT_CONFIG.install,
       dbSetup: flags.dbSetup ?? DEFAULT_CONFIG.dbSetup,
-      api: flags.api ?? DEFAULT_CONFIG.api,
+      api: flags.api ?? allowedApisForFrontends(frontend, flags.backend)[0],
       webDeploy: flags.webDeploy ?? DEFAULT_CONFIG.webDeploy,
       serverDeploy: flags.serverDeploy ?? DEFAULT_CONFIG.serverDeploy,
     };

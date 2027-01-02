@@ -7,7 +7,7 @@ import fs from "fs-extra";
 import pc from "picocolors";
 
 import { getDefaultConfig } from "../../constants";
-import { gatherConfig } from "../../prompts/config-prompts";
+import { canPromptForInput, gatherConfig } from "../../prompts/config-prompts";
 import { getProjectName } from "../../prompts/project-name";
 import type { CreateInput, DirectoryConflict, ProjectConfig } from "../../types";
 import { type TelemetryMode, trackCreateEvent } from "../../utils/analytics";
@@ -416,6 +416,19 @@ async function createProjectHandlerInternal(
         }),
       );
       config = gatherResult;
+
+      // Flags are checked on their own, before the prompts add the rest of the stack.
+      if (canPromptForInput() && !isSilent()) {
+        const validationResult = validateConfigCompatibility(config, providedFlags, cliInput);
+        if (validationResult.isErr()) {
+          return Result.err(
+            new CLIError({
+              message: validationResult.error.message,
+              cause: validationResult.error,
+            }),
+          );
+        }
+      }
     }
 
     const effectiveDbSetupOptions = mergeResolvedDbSetupOptions(

@@ -29,6 +29,7 @@ export const FrontendSchema = z
     "svelte",
     "solid",
     "astro",
+    "angular",
     "none",
   ])
   .describe("Frontend framework");
@@ -176,6 +177,7 @@ export const McpServerSchema = z
     "nuxt-ui-docs",
     "svelte-docs",
     "astro-docs",
+    "angular-cli",
     "planetscale",
     "neon",
     "supabase",

@@ -1,3 +1,5 @@
+import { CONVEX_UNSUPPORTED_FRONTENDS, hasAnyFrontend } from "@kubojs/types";
+
 import { DEFAULT_CONFIG } from "../constants";
 import type { Backend, Frontend } from "../types";
 import { UserCancelledError } from "../utils/errors";
@@ -19,7 +21,7 @@ export async function getBackendFrameworkChoice(
 ) {
   if (backendFramework !== undefined) return backendFramework;
 
-  const hasIncompatibleFrontend = frontends?.some((f) => f === "solid" || f === "astro");
+  const hasIncompatibleFrontend = hasAnyFrontend(frontends ?? [], CONVEX_UNSUPPORTED_FRONTENDS);
   const hasFullstackFrontend = frontends?.some((f) => FULLSTACK_FRONTENDS.includes(f));
 
   const backendOptions: Array<{

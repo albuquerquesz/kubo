@@ -22,6 +22,7 @@ const WEB_FRONTENDS = [
   "solid",
   "svelte",
   "astro",
+  "angular",
 ] as const;
 
 function listFiles(node: VirtualNode, prefix: string, out: Map<string, string>): void {

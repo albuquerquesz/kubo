@@ -8,6 +8,7 @@ describe("frontend capabilities", () => {
     [["nuxt"], "NUXT_PUBLIC_HIMETRICA_API_KEY"],
     [["svelte"], "PUBLIC_HIMETRICA_API_KEY"],
     [["astro"], "PUBLIC_HIMETRICA_API_KEY"],
+    [["angular"], "NG_APP_HIMETRICA_API_KEY"],
     [["tanstack-router"], "VITE_HIMETRICA_API_KEY"],
   ])("resolves the public env key for %j", (frontends, expected) => {
     expect(getPublicEnvKey(frontends, "HIMETRICA_API_KEY")).toBe(expected);

@@ -5,7 +5,7 @@ import type { AvailableDependencies } from "./utils/add-deps";
 
 type SentryStack = Pick<ProjectConfig, "backend" | "frontend" | "runtime">;
 
-const WEB_PACKAGES = {
+const WEB_PACKAGES: Partial<Record<DesktopWebFrontend, AvailableDependencies>> = {
   next: "@sentry/nextjs",
   nuxt: "@sentry/nuxt",
   svelte: "@sentry/sveltekit",
@@ -14,7 +14,7 @@ const WEB_PACKAGES = {
   "tanstack-router": "@sentry/react",
   "tanstack-start": "@sentry/tanstackstart-react",
   solid: "@sentry/solid",
-} as const satisfies Record<DesktopWebFrontend, AvailableDependencies>;
+};
 
 /** SDK of the web app, or undefined without a web frontend. */
 export function getSentryWebPackage(

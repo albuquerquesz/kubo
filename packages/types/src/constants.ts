@@ -10,6 +10,7 @@ export const desktopWebFrontends = [
   "svelte",
   "solid",
   "astro",
+  "angular",
 ] as const satisfies readonly DesktopWebFrontend[];
 
 export function isDesktopWebFrontend(frontend: string): frontend is DesktopWebFrontend {
