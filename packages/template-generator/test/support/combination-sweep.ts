@@ -26,15 +26,52 @@ import type { VirtualNode } from "../../src/types";
 import { findBrokenImports } from "./broken-imports";
 import { toProjectConfig } from "./layout-golden";
 
-type Candidate = { config: ProjectConfigDraft; interactions: string[]; gain: number };
+type Candidate = {
+  key: string;
+  config: ProjectConfigDraft;
+  interactions: string[];
+  gain: number;
+};
+type SweepDraft = Omit<ProjectConfigDraft, "dbSetup" | "testing" | "addons" | "packageManager">;
 export type GeneratedProject = { label: string; files: Map<string, string> };
 
-/** What `oxlint --init` writes when the project is created. */
-const OXLINT_CONFIG = JSON.stringify({
-  plugins: ["typescript", "unicorn", "oxc"],
-  categories: { correctness: "error" },
-  env: { builtin: true },
-});
+/** Names each framework provides without an import. Any other name has to be declared somewhere. */
+const FRAMEWORK_GLOBALS = {
+  nuxt: [
+    "computed defineEmits onMounted onServerPrefetch ref watchEffect",
+    "$fetch defineAppConfig defineNuxtConfig defineNuxtPlugin defineNuxtRouteMiddleware",
+    "definePageMeta navigateTo useNuxtApp useRequestEvent useRequestURL useRoute",
+    "useRuntimeConfig useState useToast",
+    // The project's own composable, which Nuxt also imports.
+    "useServerUrl",
+    "createError defineEventHandler getHeader getRequestURL getRouterParam readBody",
+    "readRawBody setResponseStatus toWebRequest",
+  ],
+  // Runes, and the store the dashboard reads with the `$` prefix.
+  svelte: ["$derived $effect $props $state $sessionQuery"],
+  astro: ["Astro"],
+};
+
+/** What `oxlint --init` writes when the project is created, plus a search for undeclared names. */
+function createOxlintConfig(config: ProjectConfig) {
+  const names = Object.entries(FRAMEWORK_GLOBALS).flatMap(([framework, globals]) =>
+    config.frontend.some((frontend) => frontend === framework)
+      ? globals.flatMap((line) => line.split(" "))
+      : [],
+  );
+  return JSON.stringify({
+    plugins: ["typescript", "unicorn", "oxc"],
+    categories: { correctness: "error" },
+    rules: { "no-undef": "error" },
+    env: { builtin: true, browser: true, node: true },
+    overrides: [
+      {
+        files: ["apps/web/**"],
+        globals: Object.fromEntries(names.map((name) => [name, "readonly"])),
+      },
+    ],
+  });
+}
 const LINE = /,line=.*?(?=::)|:\d+:\d+(?=:)/;
 const POOL_SIZE = 6000;
 const BIOME = path.join(import.meta.dir, "../../node_modules/.bin/biome");
@@ -127,15 +164,60 @@ function listInteractions(choices: Record<Dimension, string>): string[] {
   return [...pairs, ...trios];
 }
 
-/** Valid projects, each one picked for covering the most interactions still unseen. */
+function createCandidate(draft: SweepDraft) {
+  const { config } = normalizeCompatibility({
+    ...draft,
+    dbSetup: "none",
+    testing: [],
+    addons: ["turborepo", "biome"],
+    packageManager: "bun",
+  });
+  if (!evaluate(config).valid) return;
+  const choices = describeConfig(config);
+  const interactions = listInteractions(choices);
+  return { key: JSON.stringify(choices), config, interactions, gain: interactions.length };
+}
+
+/**
+ * Full-stack projects on Cloudflare get their own code for reading variables and creating the
+ * request context. It takes five choices to reach it, and pairs and trios cannot promise that.
+ */
+function listFullStackWorkers(): Candidate[] {
+  const drafts = FrontendSchema.options.flatMap((frontend) =>
+    DIMENSIONS.api.flatMap((api) =>
+      DIMENSIONS.auth.map((auth) =>
+        createCandidate({
+          frontend: [frontend],
+          backend: "self",
+          runtime: "none",
+          database: "sqlite",
+          orm: "drizzle",
+          api,
+          auth,
+          examples: [],
+          payments: [],
+          communication: [],
+          observability: [],
+          architecture: "standard",
+          webDeploy: "cloudflare",
+          serverDeploy: "none",
+        }),
+      ),
+    ),
+  );
+  return drafts.filter((candidate) => candidate !== undefined);
+}
+
+/** The full-stack Workers projects, then whichever covers the most interactions still unseen. */
 export function pickSweepConfigs(limit: number) {
   const random = createRandom(20270102);
   const pick = <T>(values: readonly T[]) => values[Math.floor(random() * values.length)];
-  const pool = new Map<string, Candidate>();
+  const required = new Map(listFullStackWorkers().map((candidate) => [candidate.key, candidate]));
+  const pool = new Map(required);
 
   for (let index = 0; index < POOL_SIZE; index++) {
     const deploy = pick(DIMENSIONS.deploy);
-    const { config } = normalizeCompatibility({
+    const candidate = createCandidate({
       frontend: [...(pick(DIMENSIONS.frontend) ?? [])],
       backend: pick(DIMENSIONS.backend),
       runtime: pick(DIMENSIONS.runtime),
@@ -150,20 +232,20 @@ export function pickSweepConfigs(limit: number) {
       architecture: pick(DIMENSIONS.architecture),
       webDeploy: deploy,
       serverDeploy: deploy,
-      dbSetup: "none",
-      testing: [],
-      addons: ["turborepo", "biome"],
-      packageManager: "bun",
     });
-    if (!evaluate(config).valid) continue;
-    const choices = describeConfig(config);
-    const interactions = listInteractions(choices);
-    pool.set(JSON.stringify(choices), { config, interactions, gain: interactions.length });
+    if (candidate && !pool.has(candidate.key)) pool.set(candidate.key, candidate);
   }
 
   const unseen = new Set([...pool.values()].flatMap(({ interactions }) => interactions));
   const total = unseen.size;
   const configs: ProjectConfig[] = [];
+  const choose = (candidate: Candidate) => {
+    candidate.interactions.forEach((interaction) => unseen.delete(interaction));
+    candidate.gain = 0;
+    configs.push(toProjectConfig(candidate.config));
+  };
+
+  required.forEach(choose);
   while (configs.length < limit && unseen.size > 0) {
     let chosen: Candidate | undefined;
     for (const candidate of pool.values()) {
@@ -173,9 +255,7 @@ export function pickSweepConfigs(limit: number) {
       if (!chosen || candidate.gain > chosen.gain) chosen = candidate;
     }
     if (!chosen) break;
-    chosen.interactions.forEach((interaction) => unseen.delete(interaction));
-    chosen.gain = 0;
-    configs.push(toProjectConfig(chosen.config));
+    choose(chosen);
   }
   return { configs, covered: total - unseen.size, total };
 }
@@ -231,8 +311,8 @@ async function checkWithBiome(root: string): Promise<string[]> {
   return exitCode === 0 ? [] : listBiomeErrors(output);
 }
 
-async function checkWithOxlint(root: string): Promise<string[]> {
-  await writeFile(path.join(root, ".oxlintrc.json"), OXLINT_CONFIG);
+async function checkWithOxlint(config: ProjectConfig, root: string): Promise<string[]> {
+  await writeFile(path.join(root, ".oxlintrc.json"), createOxlintConfig(config));
   const { exitCode, output } = await run(
     [OXLINT, "--format=unix", "--no-error-on-unmatched-pattern"],
     root,
@@ -248,7 +328,7 @@ async function checkProject(config: ProjectConfig, root: string) {
   const problems = [
     ...findBrokenImports(project.files),
     ...(await checkWithBiome(root)),
-    ...(await checkWithOxlint(root)),
+    ...(await checkWithOxlint(config, root)),
   ];
   // The same problem in another project only differs in where it was written.
   const normalized = problems.map((problem) =>
