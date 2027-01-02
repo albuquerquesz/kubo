@@ -1,4 +1,4 @@
-import type { Breadcrumb, ErrorEvent, ExhaustiveDataCollection } from "{{sentryPackage}}";
+import type { Breadcrumb, ErrorEvent, EventHint, ExhaustiveDataCollection } from "{{sentryPackage}}";
 
 /** Release-health sessions, sent even when nothing fails, and logs, which can hold anything. */
 const DISABLED_INTEGRATIONS = ["BrowserSession", "ProcessSession", "Console"];
@@ -14,9 +14,21 @@ const PRIVATE_TEXT: readonly (readonly [RegExp, string])[] = [
   // Query strings, and URL fragments that carry values.
   [/\?(?=[\w%&=[~+$/@-])[^\s"<>]*/g, ""],
   [/#(?=[^\s"<>]{0,200}=)[^\s"<>]*/g, ""],
-  // Passwords in connection URLs, then email addresses, but not versions such as `next@16.1.2`.
-  [/(:\/\/[^\s/@:]{0,64}:)[^\s/@]{1,256}@/g, "$1@"],
-  [/[^\s@/:"'`<>()=,]{1,64}(?:@|%40)(?!\d+\.\d)[^\s@/:"'`<>()=,]{1,255}\.[a-z]{2,}/gi, "[email]"],
+  // Passwords in connection URLs, but not paths after a port, such as `localhost:3000/@fs/`.
+  [/(:\/\/[^\s/@:]{0,64}:)(?!\d{1,5}[/?#])\S{1,256}@/g, "$1@"],
+  // Email addresses, but not versions such as `next@16.1.2`.
+  [/[^\s@/:"'`<>()=,]{1,64}(?:@|%40)(?!\d+\.\d)[^\s@/:"'`<>()=,]{1,255}\.\p{L}{2,}/giu, "[email]"],
+  // Formatted CPF and CNPJ numbers. The CNPJ also has letters since 2026.
+  [/(?<!\d)\d{3}\.\d{3}\.\d{3}-\d{2}(?!\d)/g, "[cpf]"],
+  [/(?<!\w)[\dA-Z]{2}\.[\dA-Z]{3}\.[\dA-Z]{3}\/[\dA-Z]{4}-\d{2}(?!\d)/gi, "[cnpj]"],
+  [/\b(Bearer) [^\s"',;]+/gi, "$1 [token]"],
+  [/(secret|token|password|senha|api[_-]?key)=[^\s"'&<>]+/gi, "$1="],
+  // Database messages that arrive only as text, such as the ones an API sends to the browser.
+  [
+    /(Duplicate entry|dup key:|Key \([^)]{1,200}\)=|Cast to \S{1,60} failed for value|incorrect \S{1,30} value:|invalid input (?:syntax|value) for [^:]{1,100}:|out of range:) ?["'({`][^]*/gi,
+    "$1 [value]",
+  ],
+  [/(value) "[^]*" (is out of range)/g, "$1 [value] $2"],
   // Drizzle appends the values of the failed query.
   [/\nparams: [^]*/g, ""],
   // V8 quotes the body it could not parse, and Bun quotes a word of it.
@@ -47,16 +59,69 @@ const cleanText = (text: string): string =>
     shorten(dropPrismaCall(text)),
   );
 
+/** Names the database drivers and ORMs give their errors, or the class these extend. */
+const DATABASE_ERROR =
+  /^(?:Mongo|Libsql|Sqlite|Postgres|NeonDb|SqlError|DatabaseError|DriverAdapter|PrismaClient(?!Validation))/;
+
+/** Fields only MySQL and Postgres drivers set: mysql2, mariadb, pg, postgres.js and Neon. */
+const DATABASE_FIELDS = ["sqlState", "severity"];
+
+/** Name of the error and of every class it extends, which survive minified class names. */
+function getNames(error: object): string[] {
+  const names: string[] = [];
+  for (let level: object | null = error; level; level = Reflect.getPrototypeOf(level)) {
+    names.push(String(Reflect.get(level, "name")));
+  }
+  return names;
+}
+
+function isDatabaseError(error: object): boolean {
+  return (
+    DATABASE_FIELDS.some((field) => field in error) ||
+    getNames(error).some((name) => DATABASE_ERROR.test(name)) ||
+    // Cloudflare D1 throws a plain `Error`.
+    /^D1_\w+:/.test(String(Reflect.get(error, "message")))
+  );
+}
+
+/** Drizzle errors hold the query. Their cause is always what the driver threw. */
+const isQueryError = (error: object): boolean => "query" in error && "params" in error;
+
+/**
+ * Database messages repeat the refused value, such as a duplicate CPF, in a format of each driver.
+ * Returns every one in the chain of causes with what is sent instead: the code of the error.
+ */
+function getDatabaseMessages(thrown: unknown): Map<string, string> {
+  const messages = new Map<string, string>();
+  const seen = new Set<unknown>();
+  const visit = (error: unknown, fromDatabase: boolean): void => {
+    if (typeof error !== "object" || error === null || seen.has(error)) return;
+    seen.add(error);
+    const isDatabase = fromDatabase || isDatabaseError(error);
+    const message: unknown = Reflect.get(error, "message");
+    if (isDatabase && typeof message === "string" && message) {
+      const code = String(Reflect.get(error, "code") ?? /\bSQLITE_\w+/.exec(message)?.[0] ?? "");
+      messages.set(message, /^\w{1,60}$/.test(code) ? `[database error ${code}]` : "[database error]");
+    }
+    const causeFromDatabase = isDatabase || isQueryError(error);
+    visit(Reflect.get(error, "cause"), causeFromDatabase);
+    const errors: unknown = Reflect.get(error, "errors");
+    if (Array.isArray(errors)) for (const item of errors) visit(item, causeFromDatabase);
+  };
+  visit(thrown, false);
+  return messages;
+}
+
 /** Cleans every string inside `value`, in place. */
-function cleanFields(value: unknown): void {
+function cleanFields(value: unknown, clean: (text: string) => string): void {
   if (typeof value !== "object" || value === null) return;
   for (const [key, field] of Object.entries(value)) {
     if (PRIVATE_KEYS.test(key)) {
       Reflect.deleteProperty(value, key);
       continue;
     }
-    if (typeof field === "string") Reflect.set(value, key, cleanText(field));
-    cleanFields(field);
+    if (typeof field === "string") Reflect.set(value, key, clean(field));
+    cleanFields(field, clean);
   }
 }
 
@@ -87,12 +152,20 @@ export const sentryOptions = {
   // Clicks describe the element with its labels, which can name people.
   beforeBreadcrumb: (breadcrumb: Breadcrumb) =>
     breadcrumb.category?.startsWith("ui.") ? null : breadcrumb,
-  beforeSend: (event: ErrorEvent) => {
+  beforeSend: (event: ErrorEvent, hint: EventHint = {}) => {
+    const databaseMessages = [...getDatabaseMessages(hint.originalException)];
+    const clean = (text: string): string =>
+      cleanText(
+        databaseMessages.reduce(
+          (result, [message, replacement]) => result.replaceAll(message, replacement),
+          text,
+        ),
+      );
     delete event.user;
     delete event.server_name;
     event.request &&= { method: event.request.method, url: event.request.url };
-    event.message &&= cleanText(event.message);
-    event.transaction &&= cleanText(event.transaction);
+    event.message &&= clean(event.message);
+    event.transaction &&= clean(event.transaction);
     for (const fields of [
       event.request,
       event.exception,
@@ -102,7 +175,7 @@ export const sentryOptions = {
       event.tags,
       event.debug_meta,
     ]) {
-      cleanFields(fields);
+      cleanFields(fields, clean);
     }
     return event;
   },

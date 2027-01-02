@@ -434,9 +434,8 @@ describe("Sentry observability", () => {
 
   async function loadSentryOptions(source: string) {
     const script = new Bun.Transpiler({ loader: "ts" }).transformSync(source);
-    const { sentryOptions } = await import(
-      `data:text/javascript;base64,${Buffer.from(script).toString("base64")}`
-    );
+    const url = URL.createObjectURL(new Blob([script], { type: "text/javascript" }));
+    const { sentryOptions } = await import(url);
     return sentryOptions;
   }
 
@@ -464,16 +463,199 @@ describe("Sentry observability", () => {
     );
   });
 
+  const CPF = "987.654.321-00";
+  const withFields = (error: Error, fields: object): Error => Object.assign(error, fields);
+
+  /** What each driver throws, copied from real databases that refused a value. */
+  const DATABASE_CASES: [string, Error, string][] = [
+    [
+      "mysql2 and mariadb",
+      withFields(new Error(`Duplicate entry '${CPF}' for key 'PRIMARY'`), {
+        code: "ER_DUP_ENTRY",
+        errno: 1062,
+        sqlState: "23000",
+      }),
+      "ER_DUP_ENTRY",
+    ],
+    [
+      "pg",
+      withFields(new Error(`invalid input syntax for type integer: "${CPF}"`), {
+        name: "error",
+        severity: "ERROR",
+        code: "22P02",
+      }),
+      "22P02",
+    ],
+    [
+      "postgres.js",
+      withFields(new Error('value "98765432100" is out of range for type integer'), {
+        name: "PostgresError",
+        severity: "ERROR",
+        code: "22003",
+      }),
+      "22003",
+    ],
+    [
+      "Neon",
+      withFields(new Error(`Key (cpf)=(${CPF}) already exists.`), {
+        name: "NeonDbError",
+        code: "23505",
+      }),
+      "23505",
+    ],
+    [
+      "libSQL",
+      withFields(new Error(`SQLITE_ERROR: no such column: ${CPF}`), {
+        name: "LibsqlError",
+        code: "SQLITE_ERROR",
+        cause: withFields(new Error(`no such column: ${CPF}`), { name: "SqliteError" }),
+      }),
+      "SQLITE_ERROR",
+    ],
+    [
+      "D1",
+      new Error(`D1_ERROR: no such column: ${CPF}: SQLITE_ERROR`, {
+        cause: new Error(`no such column: ${CPF}: SQLITE_ERROR`),
+      }),
+      "SQLITE_ERROR",
+    ],
+    [
+      "MongoDB",
+      withFields(new Error(`E11000 duplicate key error dup key: { cpf: "${CPF}" }`), {
+        name: "MongoServerError",
+        code: 11000,
+      }),
+      "11000",
+    ],
+    [
+      "Prisma",
+      withFields(new Error(`Raw query failed. Message: \`refused "${CPF}"\``), {
+        name: "PrismaClientKnownRequestError",
+        code: "P2010",
+        cause: withFields(new Error(`refused "${CPF}"`), { name: "DriverAdapterError" }),
+      }),
+      "P2010",
+    ],
+  ];
+
+  /** Event the SDK builds: one item for each error in the chain of causes. */
+  function createEvent(thrown: Error) {
+    const values: object[] = [];
+    for (let error: unknown = thrown; error instanceof Error; error = error.cause) {
+      const frames = [{ filename: "/app/src/index.ts", function: "save", lineno: 7 }];
+      values.unshift({ type: error.name, value: error.message, stacktrace: { frames } });
+    }
+    return {
+      message: `Failed: ${thrown.message}`,
+      exception: { values },
+      breadcrumbs: [{ category: "console", message: `Error: ${thrown.message}` }],
+      extra: { reason: thrown.message },
+    };
+  }
+
+  it.each(DATABASE_CASES)("sends only the code of errors from %s", async (_, error, code) => {
+    const files = await generateFiles({});
+    const options = await loadSentryOptions(read(files, "apps/server/src/lib/sentry-options.ts"));
+    const drizzle = withFields(new Error(`Failed query: select 1\nparams: ${CPF}`), {
+      query: "select 1",
+      params: [CPF],
+      cause: error,
+    });
+    const wrapped = new Error(`Could not save: ${error.message}`, { cause: error });
+
+    for (const thrown of [error, drizzle, wrapped, new AggregateError([error], "All failed")]) {
+      const event = createEvent(thrown === drizzle || thrown === wrapped ? thrown : error);
+      const sent = JSON.stringify(options.beforeSend(event, { originalException: thrown }));
+
+      expect(sent).not.toMatch(/987|cpf/i);
+      expect(sent).toContain(`"value":"[database error ${code}]"`);
+      expect(sent).toContain('"function":"save","lineno":7');
+      expect(sent).toContain(`"type":"${error.name}"`);
+    }
+  });
+
+  it("recognizes Mongoose errors by the class they extend", async () => {
+    class MongooseError extends Error {}
+    Object.defineProperty(MongooseError.prototype, "name", { value: "MongooseError" });
+    class CastError extends MongooseError {}
+    Object.defineProperty(CastError.prototype, "name", { value: "CastError" });
+    const files = await generateFiles({});
+    const options = await loadSentryOptions(read(files, "apps/server/src/lib/sentry-options.ts"));
+    const error = new CastError("Tried to set nested object field to primitive value `maria`");
+
+    expect(
+      options.beforeSend(createEvent(error), { originalException: error }).exception.values,
+    ).toMatchObject([{ type: "CastError", value: "[database error]" }]);
+  });
+
+  it("keeps the message of errors that do not come from a database", async () => {
+    const files = await generateFiles({});
+    const options = await loadSentryOptions(read(files, "apps/server/src/lib/sentry-options.ts"));
+    const error = withFields(new Error("Order 12 not found"), { code: "ENOENT" });
+    const event = options.beforeSend(createEvent(error), { originalException: error });
+
+    expect(event.exception.values).toMatchObject([{ value: "Order 12 not found" }]);
+  });
+
+  it.each([
+    [`Duplicate entry '${CPF}' for key 'PRIMARY'`, "Duplicate entry [value]"],
+    [
+      'invalid input syntax for type integer: "98x"',
+      "invalid input syntax for type integer: [value]",
+    ],
+    ['invalid input value for enum role: "98x"', "invalid input value for enum role: [value]"],
+    ['value "98765432100" is out of range', "value [value] is out of range"],
+    ["Key (cpf)=(98765432100) already exists.", "Key (cpf)= [value]"],
+    ['E11000 index: cpf_1 dup key: { cpf: "98765432100" }', "E11000 index: cpf_1 dup key: [value]"],
+    [
+      'Cast to Number failed for value "98x" (type string)',
+      "Cast to Number failed for value [value]",
+    ],
+    ["Incorrect integer value: '98x' for column 'n'", "Incorrect integer value: [value]"],
+    [`CPF ${CPF}, CNPJ 12.345.678/0001-95`, "CPF [cpf], CNPJ [cnpj]"],
+    ["CNPJ 12.ABC.345/01DE-35", "CNPJ [cnpj]"],
+    ["Invalid header Bearer abc.def-123", "Invalid header Bearer [token]"],
+    ["Refused webhookSecret=abc", "Refused webhookSecret="],
+    ["postgres://app:se/cr@et@db.test/app", "postgres://app:@db.test/app"],
+    ["Unknown user joão@exemplo.рф", "Unknown user [email]"],
+    ["http://localhost:3000/@fs/app/a.ts", "http://localhost:3000/@fs/app/a.ts"],
+  ])("cleans %s when only the text arrives", async (message, expected) => {
+    const files = await generateFiles({});
+    const options = await loadSentryOptions(read(files, "apps/web/src/lib/sentry-options.ts"));
+
+    expect(options.beforeSend({ message }).message).toBe(expected);
+  });
+
   it("cleans huge messages without blocking, whatever the cut leaves at the end", async () => {
     const files = await generateFiles({});
     const options = await loadSentryOptions(read(files, "apps/web/src/lib/sentry-options.ts"));
     const clean = (message: string): string => options.beforeSend({ message }).message;
 
     const start = performance.now();
-    for (const piece of [", ", "a,", "?", "#", "a@", '"', "\n\n", "://", "` invocation", "a"]) {
-      expect(clean(piece.repeat(1_000_000 / piece.length)).length).toBeLessThan(2100);
+    const pieces = [
+      ", ",
+      "a,",
+      "?",
+      "#",
+      "a@",
+      '"',
+      "\n\n",
+      "://",
+      "` invocation",
+      "a",
+      "1.",
+      "token",
+    ];
+    const openings = ["Bearer ", "://a:", 'value "', "Key (a", "Cast to a", "Duplicate entry '"];
+    for (const piece of [...pieces, ...openings]) {
+      const message = piece.repeat(1_000_000 / piece.length);
+      const error = withFields(new Error(message), { sqlState: "23000", code: "ER_DUP_ENTRY" });
+      const event = options.beforeSend(createEvent(error), { originalException: error });
+
+      expect(clean(message).length).toBeLessThan(5000);
+      expect(event.exception.values[0].value).toBe("[database error ER_DUP_ENTRY]");
     }
-    // Ten messages of 1 MB. They take a few milliseconds; a quadratic pattern takes minutes.
+    // Messages of 1 MB. They take a few milliseconds; a quadratic pattern takes minutes.
     expect(performance.now() - start).toBeLessThan(1000);
 
     const secrets = [

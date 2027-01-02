@@ -344,7 +344,7 @@ Providers de observabilidade (aceita mais de um, por exemplo `--observability hi
 - `himetrica`: Analytics, erros e Web Vitals no navegador
 - `sentry`: Erros não tratados do site e da API, com o SDK oficial de cada framework
 
-O `sentry` envia só erros: tracing, replay e profiling ficam desligados, dados pessoais não são coletados e respostas 4xx esperadas não são enviadas. Sem DSN, o projeto funciona normalmente e nada é enviado. As variáveis são opcionais:
+O `sentry` envia só erros: tracing, replay e profiling ficam desligados e respostas 4xx esperadas não são enviadas. Usuário, cabeçalhos, cookies, corpo e query strings não são coletados, e erros do banco vão sem a mensagem, só com tipo, código e pilha; no Drizzle, vai também o SQL da consulta, sem os parâmetros. Nos outros textos, o filtro remove o que reconhece, como e-mails e CPF formatado, mas não garante tudo: não coloque dados privados em mensagens de erro, caminhos de URL ou código-fonte. Sem DSN, o projeto funciona normalmente e nada é enviado. As variáveis são opcionais:
 
 - DSN pública do site, com o prefixo do framework: `VITE_SENTRY_DSN`, `NEXT_PUBLIC_SENTRY_DSN`, `NUXT_PUBLIC_SENTRY_DSN` ou `PUBLIC_SENTRY_DSN`
 - `SENTRY_DSN` no servidor

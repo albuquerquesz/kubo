@@ -17,7 +17,7 @@ if (dsn) {
   Sentry.init({
     ...sentryOptions,
     dsn,
-    beforeSend: (event, { originalException }) =>
-      isExpected(originalException) ? null : sentryOptions.beforeSend(event),
+    beforeSend: (event, hint) =>
+      isExpected(hint.originalException) ? null : sentryOptions.beforeSend(event, hint),
   });
 }
