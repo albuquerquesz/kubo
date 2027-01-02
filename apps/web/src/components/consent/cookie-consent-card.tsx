@@ -5,9 +5,9 @@ import Link from "next/link";
 
 import { Button } from "@/components/ui/button";
 import { useDictionary } from "@/i18n/locale-document";
-import { writeConsent } from "@/lib/consent";
+import { openConsentPreferences, writeConsent } from "@/lib/consent";
 
-import { useAnalyticsConsent } from "./use-analytics-consent";
+import { useConsentCardVisible } from "./use-analytics-consent";
 
 /**
  * Asks once for analytics consent. Himetrica and PostHog stay off until the visitor accepts; the
@@ -15,8 +15,8 @@ import { useAnalyticsConsent } from "./use-analytics-consent";
  */
 export function CookieConsentCard() {
   const { cookies } = useDictionary();
-  const consent = useAnalyticsConsent();
-  if (consent !== null) return null;
+  const visible = useConsentCardVisible();
+  if (!visible) return null;
 
   return (
     <section
@@ -58,7 +58,7 @@ export function CookiePreferencesButton({ className }: { className?: string }) {
   const { cookies } = useDictionary();
 
   return (
-    <button type="button" className={className} onClick={() => writeConsent(null)}>
+    <button type="button" className={className} onClick={openConsentPreferences}>
       {cookies.preferences}
     </button>
   );

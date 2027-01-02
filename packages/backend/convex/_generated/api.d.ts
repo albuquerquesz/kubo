@@ -25,6 +25,7 @@ import type * as schema_analyticsStats from "../schema/analyticsStats.js";
 import type * as schema_layoutCodes from "../schema/layoutCodes.js";
 import type * as schema_layoutProfiles from "../schema/layoutProfiles.js";
 import type * as schema_newsletterSubscribers from "../schema/newsletterSubscribers.js";
+import type * as schema_pageViewCounters from "../schema/pageViewCounters.js";
 import type * as schema_pageViewDays from "../schema/pageViewDays.js";
 import type * as schema_showcase from "../schema/showcase.js";
 import type * as schema_sitePaths from "../schema/sitePaths.js";
@@ -58,6 +59,7 @@ declare const fullApi: ApiFromModules<{
   "schema/layoutCodes": typeof schema_layoutCodes;
   "schema/layoutProfiles": typeof schema_layoutProfiles;
   "schema/newsletterSubscribers": typeof schema_newsletterSubscribers;
+  "schema/pageViewCounters": typeof schema_pageViewCounters;
   "schema/pageViewDays": typeof schema_pageViewDays;
   "schema/showcase": typeof schema_showcase;
   "schema/sitePaths": typeof schema_sitePaths;

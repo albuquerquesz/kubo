@@ -1,4 +1,4 @@
-import { describe, expect, setSystemTime, test } from "bun:test";
+import { afterEach, describe, expect, setSystemTime, spyOn, test } from "bun:test";
 
 import { convexTest } from "convex-test";
 
@@ -6,13 +6,12 @@ import { internal } from "../convex/_generated/api";
 import schema from "../convex/schema";
 import {
   addView,
-  MAX_DOMAIN_ENTRIES,
+  MAX_SHARD_REQUESTS,
   MAX_SITE_PATHS,
   normalizePagePath,
   PAGE_VIEW_SHARDS,
-  type PageView,
-  type PageViewEntry,
   parsePageView,
+  readSmallBody,
   saoPauloDay,
   SITE_ORIGIN,
   sitePathsFromSitemap,
@@ -52,20 +51,44 @@ describe("page view validation", () => {
     }
   });
 
-  test("reduces the referrer to a domain", () => {
-    expect(sourceFromReferrer("")).toBe("direct");
-    expect(sourceFromReferrer("https://www.google.com/search?q=segredo")).toBe("google.com");
-    expect(sourceFromReferrer("https://kubojs.dev/blog")).toBe("internal");
-    expect(sourceFromReferrer("https://accounts.google.com/")).toBe("internal");
-    const others = ["http://192.168.0.10/", "http://intranet/", "https://wiki.acme.internal/", "x"];
-    for (const referrer of [...others, "android-app://com.google.android.gm/"]) {
-      expect(sourceFromReferrer(referrer)).toBe("other");
+  test("reduces the referrer to a fixed name of a known site", () => {
+    const known = {
+      "": "direct",
+      "https://www.google.com/search?q=segredo": "google",
+      "https://www.google.com.br/": "google",
+      "https://gemini.google.com/app/123": "gemini",
+      "https://old.reddit.com/r/typescript": "reddit",
+      "https://t.co/abc": "x",
+      "https://chatgpt.com/": "chatgpt",
+      "https://github.com/joao/projeto-secreto": "github",
+      "https://www.npmjs.com/package/create-kubojs": "npm",
+      "https://kubojs.dev/blog": "internal",
+      "https://accounts.google.com/": "internal",
+    };
+    for (const [referrer, source] of Object.entries(known)) {
+      expect(sourceFromReferrer(referrer)).toBe(source);
     }
   });
 
+  test("never reveals a site that is not on the list", () => {
+    const others = [
+      "https://acme-corp.slack.com/archives/1",
+      "https://joao-da-silva.com.br/",
+      "https://joao.github.io/",
+      "https://joao.medium.com/",
+      "https://google.com.joao.com/",
+      "https://notreddit.com/",
+      "http://192.168.0.10/",
+      "http://intranet/",
+      "android-app://com.google.android.gm/",
+      "x",
+    ];
+    for (const referrer of others) expect(sourceFromReferrer(referrer)).toBe("other");
+  });
+
   test("accepts only the two known fields", () => {
-    const body = { path: ARTICLE, source: "google.com", ip: "1.2.3.4", visitor: "abc" };
-    expect(parsePageView(JSON.stringify(body))).toEqual({ path: ARTICLE, source: "google.com" });
+    const body = { path: ARTICLE, source: "google", ip: "1.2.3.4", visitor: "abc" };
+    expect(parsePageView(JSON.stringify(body))).toEqual({ path: ARTICLE, source: "google" });
 
     const invalid = [
       "",
@@ -75,8 +98,9 @@ describe("page view validation", () => {
       JSON.stringify({ path: ARTICLE }),
       JSON.stringify({ path: 1, source: "direct" }),
       JSON.stringify({ path: ARTICLE, source: "https://google.com/search?q=x" }),
-      JSON.stringify({ path: ARTICLE, source: "kubojs.dev" }),
-      JSON.stringify({ path: ARTICLE, source: "direct", extra: "x".repeat(600) }),
+      JSON.stringify({ path: ARTICLE, source: "google.com" }),
+      JSON.stringify({ path: ARTICLE, source: "acme-corp.slack.com" }),
+      JSON.stringify({ path: ARTICLE, source: "joao-da-silva.com.br" }),
     ];
     for (const text of invalid) expect(parsePageView(text)).toBeNull();
   });
@@ -88,6 +112,7 @@ describe("page view validation", () => {
 
     const huge = Array.from({ length: 900 }, (_, i) => `<loc>https://kubojs.dev/docs/p${i}</loc>`);
     expect(sitePathsFromSitemap(huge.join(""))).toHaveLength(MAX_SITE_PATHS);
+    expect(sitePathsFromSitemap("<urlset></urlset>")).toEqual([]);
   });
 
   test("the day turns at midnight in São Paulo", () => {
@@ -96,16 +121,52 @@ describe("page view validation", () => {
     expect(saoPauloDay(Date.parse("2027-01-03T03:00:00Z"), -3)).toBe("2026-12-31");
   });
 
-  test("folds new domains into `other` after the daily limit", () => {
-    const domain = (i: number): PageView => ({ path: "/", source: `site${i}.com` });
-    let entries: PageViewEntry[] = [];
-    for (let i = 0; i < MAX_DOMAIN_ENTRIES + 5; i++) entries = addView(entries, domain(i));
-    expect(entries).toHaveLength(MAX_DOMAIN_ENTRIES + 1);
-    expect(entries.at(-1)).toEqual({ path: "/", source: "other", views: 5 });
+  test("adds to the matching page and source only", () => {
+    const direct = { path: "/", source: "direct" };
+    const entries = addView(addView(addView([], direct), { path: "/", source: "x" }), direct);
+    expect(entries).toEqual([
+      { path: "/", source: "direct", views: 2 },
+      { path: "/", source: "x", views: 1 },
+    ]);
+  });
+});
 
-    entries = addView(addView(entries, domain(0)), { path: "/", source: "direct" });
-    expect(entries[0]?.views).toBe(2);
-    expect(entries.at(-1)).toEqual({ path: "/", source: "direct", views: 1 });
+describe("page view body", () => {
+  /** A body that fails the test if anybody reads past `limit` chunks of 100 bytes. */
+  function streamed(
+    limit: number,
+    headers: HeadersInit = {},
+  ): { request: Request; reads: () => number } {
+    let reads = 0;
+    const body = new ReadableStream<Uint8Array>(
+      {
+        pull(controller) {
+          reads += 1;
+          if (reads > limit) return controller.close();
+          controller.enqueue(new Uint8Array(100).fill(97));
+        },
+      },
+      { highWaterMark: 0 },
+    );
+    const request = new Request("https://convex.example/", { method: "POST", body, headers });
+    return { request, reads: () => reads };
+  }
+
+  test("refuses a big declared size without reading anything", async () => {
+    const { request, reads } = streamed(1000, { "Content-Length": "100000" });
+    expect(await readSmallBody(request)).toBeNull();
+    expect(reads()).toBe(0);
+  });
+
+  test("stops reading a big body that does not declare its size", async () => {
+    const { request, reads } = streamed(1000);
+    expect(await readSmallBody(request)).toBeNull();
+    expect(reads()).toBeLessThan(10);
+  });
+
+  test("reads a small body in pieces", async () => {
+    expect(await readSmallBody(streamed(3).request)).toBe("a".repeat(300));
+    expect(await readSmallBody(new Request("https://convex.example/"))).toBe("");
   });
 });
 
@@ -113,8 +174,8 @@ describe("page view storage", () => {
   test("adds up days, pages and sources, and separates visits from views", async () => {
     const t = await backend();
     const views = [
-      { path: ARTICLE, source: "google.com" },
-      { path: ARTICLE, source: "google.com" },
+      { path: ARTICLE, source: "google" },
+      { path: ARTICLE, source: "google" },
       { path: "/", source: "internal" },
       { path: "/", source: "direct" },
     ];
@@ -122,13 +183,13 @@ describe("page view storage", () => {
 
     const report = await t.query(internal.pageViews.report, { days: 1 });
     expect(report).toEqual({
-      days: [{ day: saoPauloDay(Date.now()), visits: 3, views: 4 }],
+      days: [{ day: saoPauloDay(Date.now()), visits: 3, views: 4, capped: false }],
       pages: [
         { path: ARTICLE, visits: 2, views: 2 },
         { path: "/", visits: 1, views: 2 },
       ],
       sources: [
-        { source: "google.com", visits: 2 },
+        { source: "google", visits: 2 },
         { source: "direct", visits: 1 },
       ],
     });
@@ -150,6 +211,33 @@ describe("page view storage", () => {
     expect(report.pages).toEqual([{ path: ARTICLE, visits: 200, views: 200 }]);
   });
 
+  test("stops near 2,000 requests a day, without touching the totals, and reports it", async () => {
+    const t = await backend();
+    const view = { path: ARTICLE, source: "direct" };
+    const fill = (requests: number) =>
+      t.run(async (ctx) => {
+        for (const doc of await ctx.db.query("pageViewCounters").collect()) {
+          await ctx.db.patch("pageViewCounters", doc._id, { requests });
+        }
+      });
+
+    await fill(MAX_SHARD_REQUESTS - 1);
+    await t.mutation(internal.pageViews.record, view);
+    await fill(MAX_SHARD_REQUESTS);
+    for (let i = 0; i < 20; i++) await t.mutation(internal.pageViews.record, view);
+
+    const { days } = await t.query(internal.pageViews.report, { days: 1 });
+    expect(days).toEqual([{ day: saoPauloDay(Date.now()), visits: 1, views: 1, capped: true }]);
+    expect(PAGE_VIEW_SHARDS * MAX_SHARD_REQUESTS).toBe(2000);
+  });
+
+  test("pages that do not exist spend the same daily limit", async () => {
+    const t = await backend();
+    await t.mutation(internal.pageViews.record, { path: "/blog/nope", source: "direct" });
+    const counters = await t.run((ctx) => ctx.db.query("pageViewCounters").collect());
+    expect(counters.reduce((sum, { requests }) => sum + requests, 0)).toBe(1);
+  });
+
   test("never creates documents because of a view", async () => {
     const t = convexTest(schema, modules);
     await t.mutation(internal.pageViews.saveSitePaths, { paths: ["/"] });
@@ -169,9 +257,39 @@ describe("page view storage", () => {
     const { days } = await t.query(internal.pageViews.report, { days: 7 });
     setSystemTime();
     expect(days).toEqual([
-      { day: "2027-01-02", visits: 0, views: 0 },
-      { day: "2027-01-03", visits: 1, views: 1 },
+      { day: "2027-01-02", visits: 0, views: 0, capped: false },
+      { day: "2027-01-03", visits: 1, views: 1, capped: false },
     ]);
+  });
+});
+
+describe("page list refresh", () => {
+  const fetchSpy = spyOn(globalThis, "fetch");
+  afterEach(() => fetchSpy.mockReset());
+
+  function sitemapAnswers(body: string, status = 200) {
+    const answer = async () => new Response(body, { status });
+    fetchSpy.mockImplementation(Object.assign(answer, { preconnect: fetch.preconnect }));
+  }
+
+  test.each([
+    ["an empty sitemap", "<urlset></urlset>", 200],
+    ["a page that is not a sitemap", "<html>ok</html>", 200],
+    ["an error", "", 503],
+  ])("keeps the last known pages after %s", async (_name, body, status) => {
+    const t = await backend();
+    sitemapAnswers(body, status);
+    await expect(t.action(internal.pageViews.prepare, {})).rejects.toThrow("Sitemap");
+    const site = await t.run((ctx) => ctx.db.query("sitePaths").first());
+    expect(site?.paths).toEqual(["/", ARTICLE]);
+  });
+
+  test("saves a new page", async () => {
+    const t = await backend();
+    sitemapAnswers("<loc>https://kubojs.dev/blog/novo</loc>");
+    await t.action(internal.pageViews.prepare, {});
+    const site = await t.run((ctx) => ctx.db.query("sitePaths").first());
+    expect(site?.paths).toEqual(["/new/preview", "/blog/novo"]);
   });
 });
 
@@ -202,5 +320,7 @@ describe("page view endpoint", () => {
     expect((await t.fetch("/page-views", { ...post, headers: preview })).status).toBe(403);
     const headers = { Origin: SITE_ORIGIN };
     expect((await t.fetch("/page-views", { ...post, body: "{}", headers })).status).toBe(400);
+    const big = { ...post, body: "x".repeat(600), headers };
+    expect((await t.fetch("/page-views", big)).status).toBe(413);
   });
 });

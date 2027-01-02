@@ -8,21 +8,60 @@ export const SITE_ORIGIN = `https://${SITE_HOST}`;
 
 /** Each day is split into this many documents so simultaneous views rarely write to the same one. */
 export const PAGE_VIEW_SHARDS = 8;
-/** New origin domains kept per document and day; the rest is counted as `other`. */
-export const MAX_DOMAIN_ENTRIES = 100;
+/** About 2,000 requests a day in total. A full shard ignores the rest, which bounds the cost. */
+export const MAX_SHARD_REQUESTS = 250;
 export const MAX_SITE_PATHS = 500;
 export const MAX_REPORT_DAYS = 90;
-const MAX_BODY_LENGTH = 512;
+const MAX_BODY_BYTES = 512;
 const MAX_PATH_LENGTH = 160;
-const MAX_DOMAIN_LENGTH = 100;
 
 /** `internal` is a page opened from the site itself; every other source starts a visit. */
 const FIXED_SOURCES = ["direct", "internal", "other"];
 
 /** Public sections only: account, login and API addresses never match. */
 const PUBLIC_PATH = /^\/(?:(?:new|blog|docs|updates)(?:\/[a-z0-9-]+){0,4})?$/;
-const DOMAIN = /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+(?:[a-z]{2,24}|xn--[a-z0-9-]{2,59})$/;
-const PRIVATE_DOMAIN = /\.(?:corp|home|internal|invalid|lan|local|localhost|test)$/;
+
+/**
+ * The only origins that are told apart. Each one becomes a fixed name, so a domain that could
+ * identify a person or a company never leaves the browser. The first match wins.
+ */
+const KNOWN_SOURCES: [name: string, host: RegExp][] = [
+  ["gemini", /^(?:gemini|bard)\.google\.com$/],
+  ["email", /^(?:mail\.google\.com|mail\.yahoo\.com|outlook\.(?:live|office|office365)\.com)$/],
+  ["google", /(?:^|\.)google\.(?:com|co|[a-z]{2})(?:\.[a-z]{2})?$/],
+  ["bing", /(?:^|\.)bing\.com$/],
+  ["duckduckgo", /(?:^|\.)duckduckgo\.com$/],
+  ["yahoo", /(?:^|\.)search\.yahoo\.com$/],
+  ["ecosia", /(?:^|\.)ecosia\.org$/],
+  ["brave", /^search\.brave\.com$/],
+  ["yandex", /(?:^|\.)yandex\.(?:com|ru)$/],
+  ["chatgpt", /^(?:chatgpt\.com|chat\.openai\.com)$/],
+  ["claude", /^claude\.ai$/],
+  ["perplexity", /(?:^|\.)perplexity\.ai$/],
+  ["copilot", /^copilot\.microsoft\.com$/],
+  ["deepseek", /^chat\.deepseek\.com$/],
+  ["grok", /^grok\.com$/],
+  ["github", /^(?:gist\.)?github\.com$/],
+  ["npm", /^(?:npmjs\.com|npmx\.dev)$/],
+  ["devto", /^dev\.to$/],
+  ["tabnews", /^tabnews\.com\.br$/],
+  ["hackernews", /^news\.ycombinator\.com$/],
+  ["reddit", /(?:^|\.)reddit\.com$/],
+  ["stackoverflow", /(?:^|\.)stackoverflow\.com$/],
+  ["medium", /^medium\.com$/],
+  ["producthunt", /^producthunt\.com$/],
+  ["x", /^(?:t\.co|x\.com|twitter\.com|mobile\.twitter\.com)$/],
+  ["linkedin", /(?:^|\.)(?:linkedin\.com|lnkd\.in)$/],
+  ["youtube", /^(?:m\.youtube\.com|youtube\.com|youtu\.be)$/],
+  ["instagram", /^(?:l\.)?instagram\.com$/],
+  ["facebook", /^(?:(?:l|lm|m)\.)?facebook\.com$/],
+  ["threads", /^(?:l\.)?threads\.(?:com|net)$/],
+  ["bluesky", /^(?:go\.)?bsky\.app$/],
+  ["whatsapp", /^(?:web|l|api)\.whatsapp\.com$/],
+  ["telegram", /^(?:t\.me|web\.telegram\.org)$/],
+  ["discord", /^discord\.com$/],
+];
+const SOURCES = new Set([...FIXED_SOURCES, ...KNOWN_SOURCES.map(([name]) => name)]);
 
 /** Google sends people back here after login, which is not a new visit. */
 const OWN_HOSTS = [SITE_HOST, "accounts.google.com"];
@@ -33,10 +72,12 @@ const UNLISTED_PATHS = ["/new/preview"];
 export type PageView = { path: string; source: string };
 export type PageViewEntry = PageView & { views: number };
 export type PageViewDay = { day: string; entries: PageViewEntry[] };
+export type PageViewCounter = { day: string; requests: number };
 
 type Totals = { visits: number; views: number };
 export type PageViewReport = {
-  days: (Totals & { day: string })[];
+  /** `capped`: part of the day reached the limit, so its real numbers may be higher. */
+  days: (Totals & { day: string; capped: boolean })[];
   pages: (Totals & { path: string })[];
   sources: { source: string; visits: number }[];
 };
@@ -44,10 +85,6 @@ export type PageViewReport = {
 export function normalizePagePath(pathname: string): string | null {
   const path = pathname.toLowerCase().replace(/(.)\/+$/, "$1");
   return path.length <= MAX_PATH_LENGTH && PUBLIC_PATH.test(path) ? path : null;
-}
-
-function isPublicDomain(host: string): boolean {
-  return host.length <= MAX_DOMAIN_LENGTH && DOMAIN.test(host) && !PRIVATE_DOMAIN.test(host);
 }
 
 /** `URL.canParse` is missing in browsers that still open the site, such as Safari 16. */
@@ -59,7 +96,7 @@ function parseUrl(url: string): URL | null {
   }
 }
 
-/** Reduces `document.referrer` to a bare domain, so its path and query never leave the browser. */
+/** Reduces `document.referrer` to a fixed name, so the address never leaves the browser. */
 export function sourceFromReferrer(referrer: string): string {
   if (!referrer) return "direct";
 
@@ -68,11 +105,7 @@ export function sourceFromReferrer(referrer: string): string {
 
   const host = url.hostname.replace(/^www\./, "");
   if (OWN_HOSTS.includes(host)) return "internal";
-  return isPublicDomain(host) ? host : "other";
-}
-
-function isSource(source: string): boolean {
-  return FIXED_SOURCES.includes(source) || (isPublicDomain(source) && !OWN_HOSTS.includes(source));
+  return KNOWN_SOURCES.find(([, pattern]) => pattern.test(host))?.[0] ?? "other";
 }
 
 function parseJson(text: string): unknown {
@@ -83,23 +116,44 @@ function parseJson(text: string): unknown {
   }
 }
 
+/** Body as text, or `null` as soon as it is known to be too big, with or without `Content-Length`. */
+export async function readSmallBody(request: Request): Promise<string | null> {
+  if (Number(request.headers.get("content-length")) > MAX_BODY_BYTES) return null;
+
+  const reader = request.body?.getReader();
+  if (!reader) return "";
+
+  const decoder = new TextDecoder();
+  let text = "";
+  let size = 0;
+  for (let chunk = await reader.read(); !chunk.done; chunk = await reader.read()) {
+    size += chunk.value.byteLength;
+    if (size > MAX_BODY_BYTES) {
+      await reader.cancel();
+      return null;
+    }
+    text += decoder.decode(chunk.value, { stream: true });
+  }
+  return text + decoder.decode();
+}
+
 /** Keeps only the two known fields; `null` when the body is not a valid page view. */
 export function parsePageView(body: string): PageView | null {
-  if (body.length > MAX_BODY_LENGTH) return null;
-
   const raw = parseJson(body);
   if (typeof raw !== "object" || raw === null || !("path" in raw) || !("source" in raw))
     return null;
   if (typeof raw.path !== "string" || typeof raw.source !== "string") return null;
 
   const path = normalizePagePath(raw.path);
-  return path && isSource(raw.source) ? { path, source: raw.source } : null;
+  return path && SOURCES.has(raw.source) ? { path, source: raw.source } : null;
 }
 
+/** Empty when the sitemap lists no public page, which means it should not be trusted. */
 export function sitePathsFromSitemap(xml: string): string[] {
   const listed = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].flatMap(([, url = ""]) => {
     return normalizePagePath(parseUrl(url)?.pathname ?? "") ?? [];
   });
+  if (listed.length === 0) return [];
   return [...new Set([...UNLISTED_PATHS, ...listed])].slice(0, MAX_SITE_PATHS);
 }
 
@@ -118,12 +172,6 @@ export function addView(entries: PageViewEntry[], view: PageView): PageViewEntry
     return entries.map((entry, i) => (i === index ? { ...entry, views: entry.views + 1 } : entry));
   }
 
-  // Fixed sources are already bounded by the number of pages; only domains can grow freely.
-  const isDomain = !FIXED_SOURCES.includes(view.source);
-  const domainEntries = entries.filter((entry) => !FIXED_SOURCES.includes(entry.source));
-  if (isDomain && domainEntries.length >= MAX_DOMAIN_ENTRIES) {
-    return addView(entries, { path: view.path, source: "other" });
-  }
   return [...entries, { ...view, views: 1 }];
 }
 
@@ -136,7 +184,12 @@ function addTotals(totals: Map<string, Totals>, key: string, { source, views }: 
 }
 
 /** Totals per day (oldest first), per page and per source (most visits first). */
-export function buildPageViewReport(shards: PageViewDay[]): PageViewReport {
+export function buildPageViewReport(
+  shards: PageViewDay[],
+  counters: PageViewCounter[],
+): PageViewReport {
+  const full = counters.filter(({ requests }) => requests >= MAX_SHARD_REQUESTS);
+  const cappedDays = new Set(full.map(({ day }) => day));
   const days = new Map(shards.map(({ day }) => [day, { visits: 0, views: 0 }]));
   const pages = new Map<string, Totals>();
   const sources = new Map<string, Totals>();
@@ -151,7 +204,7 @@ export function buildPageViewReport(shards: PageViewDay[]): PageViewReport {
 
   return {
     days: [...days]
-      .map(([day, totals]) => ({ day, ...totals }))
+      .map(([day, totals]) => ({ day, ...totals, capped: cappedDays.has(day) }))
       .sort((a, b) => a.day.localeCompare(b.day)),
     pages: [...pages]
       .map(([path, totals]) => ({ path, ...totals }))

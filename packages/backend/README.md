@@ -14,8 +14,9 @@ bunx convex run --prod pageViews:report '{"days": 7}'
 ```
 
 - `days` vai de 1 a 90; sem ele, são 30 dias.
-- **`views`** são páginas abertas. **`visits`** são as aberturas que não vieram do próprio site. Recarregar a página conta de novo.
-- **`sources`**: `direct` é acesso sem origem informada; `other` junta origens que não são um domínio público e as que passaram do limite diário.
+- **`views`** são páginas abertas. **`visits`** são as aberturas que não vieram do próprio site. Recarregar ou voltar para a página soma em `views`, não em `visits`.
+- **`sources`**: nomes fixos da lista `KNOWN_SOURCES` (`shared/page-views.ts`), como `google`, `github` e `chatgpt`. `direct` é acesso sem origem informada; `other` junta todos os outros sites, sem guardar o endereço.
+- **`capped: true`** em um dia: uma das 8 partes do dia chegou a 250 envios (cerca de 2.000 no total) e parou de contar. Os números desse dia, e as somas que o incluem, são um mínimo, não o valor real.
 
 Só contam páginas que estão no `sitemap.xml` (mais `/new/preview`). O cron `prepare page views` relê o sitemap a cada hora, então um artigo novo começa a contar em até uma hora, sem publicar o Convex de novo. Ele usa a variável `SITE_URL`.
 

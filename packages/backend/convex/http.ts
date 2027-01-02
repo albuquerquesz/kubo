@@ -8,7 +8,7 @@ import {
   renderUnsubscribePage,
   type UnsubscribePageState,
 } from "../shared/newsletter";
-import { parsePageView, SITE_ORIGIN } from "../shared/page-views";
+import { parsePageView, readSmallBody, SITE_ORIGIN } from "../shared/page-views";
 import { internal } from "./_generated/api";
 import { httpAction } from "./_generated/server";
 import { authComponent, createAuth } from "./auth";
@@ -53,7 +53,10 @@ http.route({
     if (req.headers.get("origin") !== SITE_ORIGIN) return new Response(null, { status: 403 });
 
     const headers = { "Access-Control-Allow-Origin": SITE_ORIGIN };
-    const view = parsePageView(await req.text());
+    const body = await readSmallBody(req);
+    if (body === null) return new Response(null, { status: 413, headers });
+
+    const view = parsePageView(body);
     if (!view) return new Response(null, { status: 400, headers });
 
     await ctx.runMutation(internal.pageViews.record, view);

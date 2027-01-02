@@ -27,6 +27,17 @@ function canCount(): boolean {
   );
 }
 
+/** The browser repeats the first referrer on a reload or when going back; neither is a new visit. */
+function isRepeatedLoad(): boolean {
+  return performance
+    .getEntriesByType("navigation")
+    .some((entry) => "type" in entry && (entry.type === "reload" || entry.type === "back_forward"));
+}
+
+function firstSource(): string {
+  return isRepeatedLoad() ? "internal" : sourceFromReferrer(document.referrer);
+}
+
 /**
  * Anonymous page view counter. Call it after every navigation: the first page uses the referrer,
  * the next ones are internal. The last path lives in memory only; nothing is stored in the browser.
@@ -34,11 +45,17 @@ function canCount(): boolean {
 export function createPageViewCounter(endpoint: string): () => void {
   let lastPathname: string | null = null;
 
-  return () => {
+  return function count() {
+    // Background tabs and prerendered pages wait until somebody sees them.
+    if (document.visibilityState !== "visible") {
+      document.addEventListener("visibilitychange", count, { once: true });
+      return;
+    }
+
     const { pathname } = window.location;
     if (pathname === lastPathname) return;
 
-    const source = lastPathname === null ? sourceFromReferrer(document.referrer) : "internal";
+    const source = lastPathname === null ? firstSource() : "internal";
     lastPathname = pathname;
 
     const path = normalizePagePath(pathname);
