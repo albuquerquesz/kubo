@@ -33005,14 +33005,10 @@ export default defineConfig({
 import { {{publicEnvKey frontend "HIMETRICA_API_KEY"}} } from "$app/env/public";
 
 const apiKey = {{publicEnvKey frontend "HIMETRICA_API_KEY"}};
-{{else if (includes frontend "astro")}}
-
-// Read from Vite: the env package uses \`process\`, which does not exist in the browser in \`astro dev\`.
-const apiKey: string | undefined = import.meta.env.{{publicEnvKey frontend "HIMETRICA_API_KEY"}};
 {{else}}
-import { env } from "{{packageScope}}/env/web";
 
-const apiKey = env.{{publicEnvKey frontend "HIMETRICA_API_KEY"}};
+// Read from Vite: the env package uses \`process\`, which some dev servers do not define in the browser.
+const apiKey: string | undefined = import.meta.env.{{publicEnvKey frontend "HIMETRICA_API_KEY"}};
 {{/if}}
 
 export const himetrica =
