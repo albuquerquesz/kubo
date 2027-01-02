@@ -43,8 +43,9 @@ const AUTH_COMPONENT =
   /^components\/(sign-in-form|sign-up-form|user-menu|SignInForm|SignUpForm|UserMenu)\.(tsx|svelte|astro)$/;
 
 // Angular components are plain `.ts` files.
-const ANGULAR_AUTH_COMPONENT = /^components\/(sign-in-form|sign-up-form|user-menu)\.ts$/;
-const ANGULAR_AUTH_LIB = /^lib\/(session|auth-guard)\.ts$/;
+const ANGULAR_AUTH_COMPONENT =
+  /^components\/(sign-in-form|sign-up-form|user-menu|private-area)\.ts$/;
+const ANGULAR_AUTH_LIB = /^lib\/(session|auth-error)\.ts$/;
 const ANGULAR_COMPONENT = /^components\/[^/]+\.ts$/;
 
 function webRole(rel: string, kind: WebKind): WebRole | undefined {

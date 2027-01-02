@@ -1,7 +1,8 @@
-import { Component, inject } from "@angular/core";
+import { Component, inject, signal } from "@angular/core";
 import { Router, RouterLink } from "@angular/router";
 
 import { authClient } from "@/lib/auth-client";
+import { getAuthError } from "@/lib/auth-error";
 import { Session } from "@/lib/session";
 
 @Component({
@@ -27,6 +28,9 @@ import { Session } from "@/lib/session";
         >
           Sign Out
         </button>
+        @if (error(); as message) {
+          <p role="alert" class="px-3 py-2 text-destructive">{{ message }}</p>
+        }
       </div>
     } @else {
       <a routerLink="/login" class="button button-outline">Sign In</a>
@@ -36,9 +40,12 @@ import { Session } from "@/lib/session";
 export class UserMenu {
   protected readonly session = inject(Session);
   private readonly router = inject(Router);
+  protected readonly error = signal<string | null>(null);
 
   protected async signOut() {
-    await authClient.signOut();
+    this.error.set(null);
+    this.error.set(await getAuthError(authClient.signOut()));
+    if (this.error()) return;
     await this.router.navigateByUrl("/");
   }
 }

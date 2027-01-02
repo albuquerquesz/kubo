@@ -19,7 +19,11 @@ import { orpc } from "@/utils/orpc";
       {{#if (eq api "orpc")}}
       <section class="card p-4">
         <h2 class="mb-2 font-medium">Private API</h2>
-        <p class="text-sm text-muted-foreground">API: \{{ privateData.data()?.message }}</p>
+        @if (privateData.isError()) {
+          <p role="alert" class="text-sm text-destructive">Could not load the private data.</p>
+        } @else {
+          <p class="text-sm text-muted-foreground">API: \{{ privateData.data()?.message }}</p>
+        }
       </section>
       {{/if}}
     </div>

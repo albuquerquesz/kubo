@@ -1,7 +1,7 @@
 import type { Routes } from "@angular/router";
 {{#if (eq auth "better-auth")}}
 
-import { authGuard } from "@/lib/auth-guard";
+import { PrivateArea } from "@/components/private-area";
 {{/if}}
 
 export const routes: Routes = [
@@ -10,8 +10,10 @@ export const routes: Routes = [
   { path: "login", loadComponent: () => import("./routes/login").then((m) => m.Login) },
   {
     path: "dashboard",
-    canActivate: [authGuard],
-    loadComponent: () => import("./routes/dashboard").then((m) => m.Dashboard),
+    component: PrivateArea,
+    children: [
+      { path: "", loadComponent: () => import("./routes/dashboard").then((m) => m.Dashboard) },
+    ],
   },
   {{/if}}
   {{#if (includes examples "todo")}}

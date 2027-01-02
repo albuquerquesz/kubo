@@ -3,6 +3,7 @@ import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from "@angula
 import { Router } from "@angular/router";
 
 import { authClient } from "@/lib/auth-client";
+import { getAuthError } from "@/lib/auth-error";
 
 @Component({
   selector: "app-sign-in-form",
@@ -20,9 +21,10 @@ import { authClient } from "@/lib/auth-client";
             formControlName="email"
             class="input"
             [attr.aria-invalid]="isInvalid('email')"
+            [attr.aria-describedby]="isInvalid('email') ? 'email-error' : null"
           />
           @if (isInvalid("email")) {
-            <p class="text-sm text-destructive">Invalid email address</p>
+            <p id="email-error" class="text-sm text-destructive">Invalid email address</p>
           }
         </div>
         <div class="grid gap-2">
@@ -34,9 +36,12 @@ import { authClient } from "@/lib/auth-client";
             formControlName="password"
             class="input"
             [attr.aria-invalid]="isInvalid('password')"
+            [attr.aria-describedby]="isInvalid('password') ? 'password-error' : null"
           />
           @if (isInvalid("password")) {
-            <p class="text-sm text-destructive">Password must be at least 8 characters</p>
+            <p id="password-error" class="text-sm text-destructive">
+              Password must be at least 8 characters
+            </p>
           }
         </div>
         @if (error(); as message) {
@@ -57,7 +62,7 @@ export class SignInForm {
 
   private readonly router = inject(Router);
   protected readonly pending = signal(false);
-  protected readonly error = signal("");
+  protected readonly error = signal<string | null>(null);
   protected readonly form = inject(NonNullableFormBuilder).group({
     email: ["", [Validators.required, Validators.email]],
     password: ["", [Validators.required, Validators.minLength(8)]],
@@ -73,14 +78,11 @@ export class SignInForm {
     if (this.form.invalid) return;
 
     this.pending.set(true);
-    this.error.set("");
-    const { error } = await authClient.signIn.email(this.form.getRawValue());
+    this.error.set(null);
+    this.error.set(await getAuthError(authClient.signIn.email(this.form.getRawValue())));
     this.pending.set(false);
 
-    if (error) {
-      this.error.set(error.message ?? error.statusText);
-      return;
-    }
+    if (this.error()) return;
     await this.router.navigateByUrl("/dashboard");
   }
 }
