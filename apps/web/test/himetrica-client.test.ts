@@ -4,7 +4,8 @@ import type { HimetricaClient } from "@himetrica/tracker-js";
 
 import { createHimetricaClientGetter } from "../src/lib/himetrica";
 
-const fakeClient = {} as HimetricaClient;
+const destroy = mock(() => {});
+const fakeClient = { destroy } as Partial<HimetricaClient> as HimetricaClient;
 
 describe("Himetrica client getter", () => {
   beforeEach(() => {
@@ -55,5 +56,22 @@ describe("Himetrica client getter", () => {
 
     consented = false;
     expect(getClient()).toBeNull();
+  });
+
+  test("shuts the client down on refusal and starts a new one if accepted again", () => {
+    destroy.mockClear();
+    const create = mock(() => fakeClient);
+    let consented = true;
+    const getClient = createHimetricaClientGetter("hm_test", create, () => consented);
+    getClient();
+
+    consented = false;
+    getClient();
+    getClient();
+    expect(destroy).toHaveBeenCalledTimes(1);
+
+    consented = true;
+    expect(getClient()).toBe(fakeClient);
+    expect(create).toHaveBeenCalledTimes(2);
   });
 });
