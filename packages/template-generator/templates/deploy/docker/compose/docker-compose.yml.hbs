@@ -6,8 +6,11 @@ services:
     build:
       context: .
       dockerfile: {{layoutPath "app:web"}}/Dockerfile
-{{#if (and (not (includes frontend "nuxt")) (or (and (ne backend "self") (ne backend "none") (ne backend "convex")) (eq backend "convex") (and (eq auth "clerk") (or (includes frontend "next") (includes frontend "react-router") (includes frontend "tanstack-router") (includes frontend "tanstack-start")))))}}
+{{#if (and (not (includes frontend "nuxt")) (or (includes observability "himetrica") (and (ne backend "self") (ne backend "none") (ne backend "convex")) (eq backend "convex") (and (eq auth "clerk") (or (includes frontend "next") (includes frontend "react-router") (includes frontend "tanstack-router") (includes frontend "tanstack-start")))))}}
       args:
+{{#if (includes observability "himetrica")}}
+        {{#if (includes frontend "next")}}NEXT_PUBLIC_HIMETRICA_API_KEY: ${NEXT_PUBLIC_HIMETRICA_API_KEY:-}{{else if (or (includes frontend "svelte") (includes frontend "astro"))}}PUBLIC_HIMETRICA_API_KEY: ${PUBLIC_HIMETRICA_API_KEY:-}{{else}}VITE_HIMETRICA_API_KEY: ${VITE_HIMETRICA_API_KEY:-}{{/if}}
+{{/if}}
 {{#if (and (ne backend "self") (ne backend "none") (ne backend "convex"))}}
         {{#if (includes frontend "next")}}NEXT_PUBLIC_SERVER_URL{{else if (or (includes frontend "svelte") (includes frontend "astro"))}}PUBLIC_SERVER_URL{{else}}VITE_SERVER_URL{{/if}}: http://localhost:3000
 {{/if}}

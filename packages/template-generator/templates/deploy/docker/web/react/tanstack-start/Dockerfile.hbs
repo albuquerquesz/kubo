@@ -29,6 +29,10 @@ RUN --mount=type=cache,target=/root/.npm npm install
 ARG VITE_SERVER_URL
 ENV VITE_SERVER_URL=${VITE_SERVER_URL}
 {{/if}}
+{{#if (includes observability "himetrica")}}
+ARG {{publicEnvKey frontend "HIMETRICA_API_KEY"}}
+ENV {{publicEnvKey frontend "HIMETRICA_API_KEY"}}=${{publicEnvKey frontend "HIMETRICA_API_KEY"}}
+{{/if}}
 {{#if (eq backend "convex")}}
 ARG VITE_CONVEX_URL
 ENV VITE_CONVEX_URL=${VITE_CONVEX_URL}

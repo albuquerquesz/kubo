@@ -1,10 +1,18 @@
 import { HimetricaClient } from "@himetrica/tracker-js";
+{{#if (includes frontend "svelte")}}
+import { {{publicEnvKey frontend "HIMETRICA_API_KEY"}} } from "$app/env/public";
+
+const apiKey = {{publicEnvKey frontend "HIMETRICA_API_KEY"}};
+{{else}}
 import { env } from "{{packageScope}}/env/web";
 
+const apiKey = env.{{publicEnvKey frontend "HIMETRICA_API_KEY"}};
+{{/if}}
+
 export const himetrica =
-  typeof window !== "undefined" && env.{{publicEnvKey frontend "HIMETRICA_API_KEY"}}
+  typeof window !== "undefined" && apiKey
     ? new HimetricaClient({
-        apiKey: env.{{publicEnvKey frontend "HIMETRICA_API_KEY"}},
+        apiKey,
         autoTrackPageViews: true,
         autoTrackErrors: true,
         trackVitals: true,
