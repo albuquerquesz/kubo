@@ -6,7 +6,6 @@ import { fetchStripeClientSecret } from "{{packageScope}}/payments/client";
 
 export const Route = createFileRoute("/checkout")({ component: CheckoutPage });
 function CheckoutPage() {
-	let container!: HTMLDivElement;
-	onMount(async () => { const stripe = await loadStripe(env.VITE_STRIPE_PUBLISHABLE_KEY); if (!stripe) return; const baseUrl = {{#if (eq backend "self")}}""{{else}}env.VITE_SERVER_URL{{/if}}; const checkout = await stripe.initEmbeddedCheckout({ fetchClientSecret: () => fetchStripeClientSecret(baseUrl) }); checkout.mount(container); });
-	return <main><h1>Checkout</h1><div ref={container} /></main>;
+	const mountCheckout = (container: HTMLDivElement) => onMount(async () => { const stripe = await loadStripe(env.VITE_STRIPE_PUBLISHABLE_KEY); if (!stripe) return; const baseUrl = {{#if (eq backend "self")}}""{{else}}env.VITE_SERVER_URL{{/if}}; const checkout = await stripe.initEmbeddedCheckout({ fetchClientSecret: () => fetchStripeClientSecret(baseUrl) }); checkout.mount(container); });
+	return <main><h1>Checkout</h1><div ref={mountCheckout} /></main>;
 }
