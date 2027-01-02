@@ -80,7 +80,7 @@ return (
       </View>
       ) : null}
 
-      {{#unless (eq api "none")}}
+      {{#if (or (eq api "orpc") (eq api "trpc"))}}
       <View style={[styles.statusCard, { backgroundColor: theme.card, borderColor: theme.border }]}>
         <Host style={styles.cardTitleHost} matchContents=\{{ vertical: true }}>
           <ExpoUIText
@@ -134,7 +134,7 @@ return (
         </Host>
         )}
       </View>
-      {{/unless}}
+      {{/if}}
 
       {!session?.user && (
       <>

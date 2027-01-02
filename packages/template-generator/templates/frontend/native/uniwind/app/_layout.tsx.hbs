@@ -20,7 +20,7 @@ import { env } from "{{packageScope}}/env/native";
     import { authClient } from "@/lib/auth-client";
     import { env } from "{{packageScope}}/env/native";
   {{else}}
-    import { ConvexProvider, ConvexReactClient } from "convex/react";
+    import { {{#if (ne auth "clerk")}}ConvexProvider, {{/if}}ConvexReactClient } from "convex/react";
     import { env } from "{{packageScope}}/env/native";
   {{/if}}
 
@@ -31,7 +31,7 @@ import { env } from "{{packageScope}}/env/native";
   {{/if}}
 {{else}}
   {{#unless (eq api "none")}}
-    import { QueryClientProvider } from "@tanstack/react-query";
+    import { {{#if (eq api "orval")}}QueryClient, {{/if}}QueryClientProvider } from "@tanstack/react-query";
   {{/unless}}
 {{/if}}
 
@@ -48,6 +48,10 @@ import { AppThemeProvider } from "@/contexts/app-theme-context";
   import { queryClient } from "@/utils/orpc";
 {{/if}}
 
+{{#if (eq api "orval")}}
+const queryClient = new QueryClient();
+
+{{/if}}
 export const unstable_settings = {
   anchor: "(drawer)",
 };
