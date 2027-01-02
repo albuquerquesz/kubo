@@ -41,6 +41,14 @@ ENV NEXT_PUBLIC_CONVEX_URL=${NEXT_PUBLIC_CONVEX_URL}
 ARG NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY
 ENV NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=${NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY}
 {{/if}}
+{{#if (and (eq backend "convex") (eq auth "better-auth"))}}
+ARG NEXT_PUBLIC_CONVEX_SITE_URL
+ENV NEXT_PUBLIC_CONVEX_SITE_URL=${NEXT_PUBLIC_CONVEX_SITE_URL}
+{{/if}}
+{{#if (includes payments "stripe")}}
+ARG NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY
+ENV NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=${NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY}
+{{/if}}
 ENV NODE_ENV=production
 RUN cd {{layoutPath "app:web"}} && {{packageManager}} run build
 # standalone output excludes public/; ensure it exists so the runner copy never fails
