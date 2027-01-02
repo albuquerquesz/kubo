@@ -33643,16 +33643,16 @@ const PRIVATE_TEXT: readonly (readonly [RegExp, string])[] = [
   [/((?:\\w(?:secret|token|password|senha)|api[_-]?key):\\s*["']?)[^\\s"'&<>,;]+/gi, "$1"],
   // Database messages that arrive only as text, such as the ones an API sends to the browser.
   [
-    /(Duplicate entry|dup key:|Key \\(.{1,200}?\\)=|Cast to \\S{1,60} failed for value|incorrect \\S{1,30} value:|invalid input (?:syntax|value) for [^:]{1,100}:|malformed \\w{1,20} literal:|out of range:) ?\\\\?["'({\`][^]*/gi,
+    /(Duplicate entry|dup key:|Key \\(.{1,200}?\\)=|Cast to \\S{1,60} failed for value|incorrect \\S{1,30} value:|invalid input (?:syntax|value) for [^:]{1,100}:|malformed \\w{1,20} literal:|out of range:) ?\\\\?["'({\`][\\s\\S]*/gi,
     "$1 [value]",
   ],
-  [/(value) \\\\?["'][^]*["'] (is out of range|not found in enum)/gi, "$1 [value] $2"],
-  [/(syntax to use near) '[^]*' (at line \\d)/g, "$1 [value] $2"],
+  [/(value) \\\\?["'][\\s\\S]*["'] (is out of range|not found in enum)/gi, "$1 [value] $2"],
+  [/(syntax to use near) '[\\s\\S]*' (at line \\d)/g, "$1 [value] $2"],
   // Drizzle appends the values of the failed query.
-  [/\\nparams: [^]*/g, ""],
+  [/\\nparams: [\\s\\S]*/g, ""],
   // V8 quotes the body it could not parse, and Bun quotes a word of it.
-  [/(Unexpected token '[^]{1,2}'), [^]*/g, "$1 in JSON"],
-  [/"[^]{0,200}" is not valid JSON/g, "Invalid JSON"],
+  [/(Unexpected token '[\\s\\S]{1,2}'), [\\s\\S]*/g, "$1 in JSON"],
+  [/"[\\s\\S]{0,200}" is not valid JSON/g, "Invalid JSON"],
   [/(JSON Parse error: Unexpected identifier) "[^"]*"?/g, "$1"],
 ];
 
