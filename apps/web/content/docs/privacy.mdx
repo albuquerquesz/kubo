@@ -5,9 +5,36 @@ description: O que o site kubojs.dev coleta, quando, e como mudar sua escolha
 
 ## Consentimento
 
-Na primeira visita, o site mostra um aviso de cookies. **Nada de análise é carregado nem enviado antes de você clicar em Aceitar.** Se você recusar, o site funciona normalmente e nenhuma das ferramentas abaixo é ativada.
+Na primeira visita, o site mostra um aviso de cookies. Antes da sua resposta, só fazemos a [contagem anônima de visitas](#contagem-anônima-de-visitas), sem cookies. **As ferramentas de análise (Himetrica e PostHog) só são carregadas se você clicar em Aceitar.** Se você recusar, o site funciona normalmente, essas ferramentas não são ativadas e a contagem também para neste navegador.
 
-Para mudar a escolha a qualquer momento, use **Preferências de cookies** no rodapé. A resposta fica salva só no seu navegador (`localStorage`, chave `kubo:analytics-consent`).
+Para mudar a escolha a qualquer momento, use **Preferências de cookies** no rodapé. Sua resposta anterior continua valendo até você escolher de novo. Ela fica salva só no seu navegador (`localStorage`, chave `kubo:analytics-consent`). Se o navegador bloquear esse armazenamento, a resposta vale até você recarregar a página.
+
+## Contagem anônima de visitas
+
+Para saber quais páginas e artigos são lidos, somamos quantas vezes cada página foi aberta por dia. Isso acontece sem cookies, sem salvar nada no seu navegador e sem identificar você.
+
+A cada página aberta, o site envia só duas informações:
+
+- **A página**, por exemplo `/blog/drizzle-ou-prisma`, sem o que vem depois de `?` ou `#` no endereço.
+- **De onde você veio**: um nome fixo de uma lista curta de sites conhecidos, como `google`, `github` ou `chatgpt`. A lista tem só buscadores, redes sociais, sites de programação, apps de mensagem, serviços de email e assistentes de IA. Qualquer outro site vira apenas `other` ("outro"), e o endereço dele não é enviado nem guardado. Também indicamos se o acesso foi direto (`direct`) ou de dentro do próprio site (`internal`).
+
+Guardamos apenas totais por dia, como "12 aberturas desta página vindas de `google`". Não guardamos endereço IP, navegador, aparelho, país, horário do acesso nem qualquer código que permita reconhecer você em outra visita. Como em qualquer site, seu IP e o tipo do navegador chegam ao servidor junto com a conexão, mas não entram na contagem.
+
+Para não ser contado, use uma destas opções:
+
+- Clique em **Recusar** no aviso de cookies. Se já respondeu, abra **Preferências de cookies** no rodapé. A escolha vale a partir da próxima página aberta.
+- Ative "Do Not Track" ou "Global Privacy Control" (GPC) no navegador. Com um desses sinais, nada é enviado, nem na primeira página.
+
+### In English
+
+We count how many times each page is opened per day, without cookies, without saving anything in your browser and without identifying you. Each page view sends only two things:
+
+- **The page**, such as `/blog/drizzle-ou-prisma/en`, without anything after `?` or `#`.
+- **Where you came from**: a fixed name from a short list of well-known sites, such as `google`, `github` or `chatgpt`. The list only has search engines, social networks, developer sites, messaging apps, email services and AI assistants. Any other site becomes just `other`, and its address is neither sent nor stored. We also tell apart direct access (`direct`) and pages opened from this site (`internal`).
+
+We only keep daily totals. Your IP address and browser type reach the server with the connection, as on any site, but they are not part of the count.
+
+To opt out, click **Decline** in the cookie notice (it applies from the next page on), or turn on "Do Not Track" or "Global Privacy Control" in your browser. Himetrica and PostHog only load if you click **Accept**.
 
 ## Idioma
 

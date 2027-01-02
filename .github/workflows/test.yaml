@@ -50,6 +50,14 @@ jobs:
         working-directory: packages/types
         run: bun test
 
+      - name: Test Backend
+        working-directory: packages/backend
+        run: bun test
+
+      - name: Test Page View Counter
+        working-directory: apps/web
+        run: bun test test/page-views.test.ts
+
       - name: Build Template Generator
         run: cd packages/template-generator && bun run build
 
