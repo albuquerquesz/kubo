@@ -33816,6 +33816,47 @@ config({ path: "{{layoutRelative "package:infra" "app:server" ".env"}}" });
 {{/if}}
 
 const app = await alchemy("{{projectName}}");
+{{#if (or (eq serverDeploy "cloudflare") (and (eq webDeploy "cloudflare") (eq backend "self")))}}
+
+// Compared with the Origin header, so it must be one address without a path or trailing slash.
+const corsOrigin = process.env.CORS_ORIGIN?.replace(/\\/+$/, "") ?? "";
+if (!/^[a-z][a-z\\d+.-]*:\\/\\/[^\\s,/]+$/i.test(corsOrigin)) {
+  throw new Error(
+    \`CORS_ORIGIN must be a single address without a path, such as https://shop.com. Received: "\${corsOrigin}"\`,
+  );
+}
+process.env.CORS_ORIGIN = corsOrigin;
+{{#if (or (includes payments "stripe") (includes payments "abacatepay"))}}
+
+// Customers go back to these addresses after paying, so a deploy must not use the local ones.
+const localPaymentUrls = [
+  {{#if (includes payments "stripe")}}
+  "CORS_ORIGIN",
+  {{/if}}
+  {{#if (includes payments "abacatepay")}}
+  "ABACATEPAY_RETURN_URL",
+  "ABACATEPAY_COMPLETION_URL",
+  {{/if}}
+].flatMap((name) => {
+  const url = process.env[name] ?? "";
+  const isLocal = /^[a-z]+:\\/\\/(localhost|127\\.0\\.0\\.1|0\\.0\\.0\\.0|\\[::1\\])([:/]|$)/i.test(url);
+  return isLocal ? [{ name, example: url.replace(/^.*?:\\/\\/[^/]+/, "https://shop.com") }] : [];
+});
+
+if (!app.local && app.phase === "up" && localPaymentUrls.length > 0) {
+  throw new Error(
+    [
+      \`Customers would land on localhost after paying. Set the public address of the web app in: \${localPaymentUrls.map(({ name }) => name).join(", ")}.\`,
+      "To keep the local .env as it is, pass the values only to this deploy, from {{layoutPath "package:infra"}}:",
+      \`  \${localPaymentUrls.map(({ name, example }) => \`\${name}=\${example}\`).join(" ")} {{packageManager}} run deploy\`,
+      {{#if (eq webDeploy "cloudflare")}}
+      \`Without a domain, the address is https://\${app.appName}-web-\${app.stage}.<your-subdomain>.workers.dev\`,
+      {{/if}}
+    ].join("\\n"),
+  );
+}
+{{/if}}
+{{/if}}
 
 {{#if (and (or (eq serverDeploy "cloudflare") (and (eq webDeploy "cloudflare") (eq backend "self"))) (eq dbSetup "d1"))}}
 const db = await D1Database("database", {
