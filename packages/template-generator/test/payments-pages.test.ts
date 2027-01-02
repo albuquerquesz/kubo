@@ -274,6 +274,21 @@ describe("Docker health checks", () => {
 
     expect(checks).toEqual(ports.map((port) => `http://127.0.0.1:${port}/`));
   });
+
+  // NestJS has no route in `/`: a 404 keeps the server unhealthy and the web app never starts.
+  it("calls the health route of NestJS", async () => {
+    const nest = await generateFiles({
+      ...hono,
+      database: "postgres",
+      orm: "prisma",
+      payments: [],
+      backend: "nestjs",
+      runtime: "node",
+    });
+
+    expect(nest("docker-compose.yml")).toContain("fetch('http://127.0.0.1:3000/api/health')");
+    expect(nest("apps/server/src/health/health.controller.ts")).toContain('@Get("health")');
+  });
 });
 
 describe("payment setup in the README", () => {
