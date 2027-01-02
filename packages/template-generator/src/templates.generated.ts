@@ -37386,9 +37386,13 @@ export async function createAbacatePayHostedCheckout(identity: AbacatePayCheckou
 	};
 }
 
-/** Accepts the local order ID or the AbacatePay checkout ID. */
+/**
+ * Accepts the local order ID or the AbacatePay checkout ID. The route that calls it is public and the
+ * order ID is in the URL of the success page, so it must not return customer data.
+ */
 export async function getStoredAbacatePayCheckout(id: string) {
-	return findAbacatePayCheckout(id);
+	const checkout = await findAbacatePayCheckout(id);
+	return checkout ? { status: checkout.status } : null;
 }
 
 export function verifyAbacatePayWebhookSignature(rawBody: string, signatureFromHeader: string) {
@@ -37563,7 +37567,6 @@ import { useSearchParams } from "react-router";
 
 type CheckoutStatus = {
 	status?: string;
-	localOrderId?: string;
 };
 
 export default function SuccessPage() {
@@ -37606,7 +37609,6 @@ import { useEffect, useState } from "react";
 
 type CheckoutStatus = {
 	status?: string;
-	localOrderId?: string;
 };
 
 export const Route = createFileRoute("/success")({
@@ -37655,7 +37657,6 @@ import { useEffect, useState } from "react";
 
 type CheckoutStatus = {
 	status?: string;
-	localOrderId?: string;
 };
 
 export const Route = createFileRoute("/success")({
@@ -37886,8 +37887,8 @@ export async function createStripeEmbeddedCheckout() {
 
 export async function getStripeCheckoutSession(sessionId: string) {
 	const session = await stripe.checkout.sessions.retrieve(sessionId);
+	// The route that calls it is public, so it must not return customer data.
 	return {
-		id: session.id,
 		status: session.status,
 		paymentStatus: session.payment_status,
 	};
