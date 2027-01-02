@@ -757,7 +757,7 @@ ${packageManagerRunCmd} db:local
     mysql: `This project uses MySQL${ormDesc}.
 
 1. Make sure you have a MySQL database set up.
-2. Update your \`${envPath}\` file with your MySQL connection details.`,
+2. Update your \`${envPath}\` file with your MySQL connection details. If a local MySQL without TLS refuses the login, add \`?allowPublicKeyRetrieval=true\` to the URL. Do not use it with a remote database.`,
 
     mongodb: `This project uses MongoDB ${ormDesc.replace(" with ", "with ")}.
 
@@ -765,7 +765,21 @@ ${packageManagerRunCmd} db:local
 2. Update your \`${envPath}\` file with your MongoDB connection URI.`,
   };
 
-  setup += dbDescriptions[database] || "";
+  const databaseLabels: Record<string, string> = {
+    postgres: "PostgreSQL",
+    mysql: "MySQL",
+    mongodb: "MongoDB",
+  };
+  const dockerDescription = `This project uses ${databaseLabels[database]}${ormDesc}, in a Docker container.
+
+1. Start the database:
+\`\`\`bash
+${packageManagerRunCmd} db:start
+\`\`\`
+
+2. Wait until \`docker ps\` shows the container as \`healthy\`. The first start takes longer. \`${envPath}\` already has its connection URL.`;
+
+  setup += dbSetup === "docker" ? dockerDescription : (dbDescriptions[database] ?? "");
 
   if (dbSupport.hasDbPush) {
     setup += `

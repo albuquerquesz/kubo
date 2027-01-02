@@ -90,3 +90,37 @@ jobs:
           AGENT: 1
           BTS_TELEMETRY: 0
           BTS_BUILD_SAMPLES: 1
+
+  # New projects install the newest MySQL drivers, which can change how they log in. It runs next to
+  # the suite, so it does not make the checks slower.
+  mysql-docker:
+    name: MySQL in Docker
+    if: ${{ !startsWith(github.head_ref, 'release/') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v6
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install Dependencies
+        run: bun install --frozen-lockfile
+        env:
+          BTS_TELEMETRY: 0
+
+      - name: Build Packages
+        run: |
+          cd packages/types && bun run build
+          cd ../template-generator && bun run build
+
+      - name: Test MySQL in Docker
+        working-directory: apps/cli
+        run: bun test test/mysql-docker.test.ts
+        env:
+          AGENT: 1
+          BTS_TELEMETRY: 0
+          BTS_DOCKER_SAMPLES: 1
