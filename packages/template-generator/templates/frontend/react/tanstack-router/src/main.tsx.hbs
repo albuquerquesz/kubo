@@ -105,7 +105,20 @@ const router = createRouter({
   {{else if (eq api "orval")}}
   context: {},
   Wrap: function WrapComponent({ children }: { children: React.ReactNode }) {
-    return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
+    return (
+      {{#if (eq auth "clerk")}}
+      <ClerkProvider publishableKey={env.VITE_CLERK_PUBLISHABLE_KEY}>
+        <ClerkApiAuthBridge />
+        <QueryClientProvider client={queryClient}>
+          {children}
+        </QueryClientProvider>
+      </ClerkProvider>
+      {{else}}
+      <QueryClientProvider client={queryClient}>
+        {children}
+      </QueryClientProvider>
+      {{/if}}
+    );
   },
   {{else if (eq backend "convex")}}
   context: {},

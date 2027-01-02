@@ -1,15 +1,13 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
 	import { loadStripe } from '@stripe/stripe-js';
 	import { {{#if (ne backend "self")}}PUBLIC_SERVER_URL, {{/if}}PUBLIC_STRIPE_PUBLISHABLE_KEY } from '$app/env/public';
 	import { fetchStripeClientSecret } from '{{packageScope}}/payments/client';
-	let container: HTMLDivElement;
-	onMount(async () => {
+	async function mountCheckout(container: HTMLDivElement) {
 		const stripe = await loadStripe(PUBLIC_STRIPE_PUBLISHABLE_KEY);
-		if (!stripe || !container) return;
+		if (!stripe) return;
 		const baseUrl = {{#if (eq backend "self")}}''{{else}}PUBLIC_SERVER_URL{{/if}};
 		const checkout = await stripe.initEmbeddedCheckout({ fetchClientSecret: () => fetchStripeClientSecret(baseUrl) });
 		checkout.mount(container);
-	});
+	}
 </script>
-<main><h1>Checkout</h1><div bind:this={container} /></main>
+<main><h1>Checkout</h1><div {@attach (container) => void mountCheckout(container)}></div></main>

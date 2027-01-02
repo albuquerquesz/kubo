@@ -152,6 +152,10 @@ export const getRouter = () => {
 				{children}
 			</TRPCProvider>
 		),
+{{else if (eq api "orval")}}
+		Wrap: ({ children }) => (
+			<QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+		),
 {{/if}}
 	});
 {{#if (or (eq api "trpc") (eq api "orpc"))}}
@@ -160,11 +164,6 @@ export const getRouter = () => {
 		router,
 		queryClient,
 	});
-{{/if}}
-{{#if (eq api "orval")}}
-		Wrap: ({ children }) => (
-			<QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
-		),
 {{/if}}
 
 	return router;

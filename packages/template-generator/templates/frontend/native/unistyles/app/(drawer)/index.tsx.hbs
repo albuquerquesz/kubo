@@ -1,6 +1,6 @@
 import "@/unistyles";
 
-import { ScrollView, Text, View, TouchableOpacity } from "react-native";
+import { ScrollView, Text, View{{#if (and (eq backend "convex") (eq auth "better-auth"))}}, TouchableOpacity{{/if}} } from "react-native";
 
 import { StyleSheet } from "react-native-unistyles";
 import { Container } from "@/components/container";
@@ -99,7 +99,7 @@ export default function Home() {
             </View>
             {{/unless}}
           {{else}}
-            {{#unless (eq api "none")}}
+            {{#if (or (eq api "orpc") (eq api "trpc"))}}
             <View style={styles.statusRow}>
               <View
                 style={[
@@ -123,7 +123,7 @@ export default function Home() {
                 </Text>
               </View>
             </View>
-            {{/unless}}
+            {{/if}}
           {{/if}}
         </View>
         {{/unless}}

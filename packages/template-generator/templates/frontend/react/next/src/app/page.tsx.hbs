@@ -1,5 +1,5 @@
 "use client"
-{{#if (and (includes payments "abacatepay") (ne backend "convex"))}}
+{{#if (and (includes payments "abacatepay") (ne backend "convex") (ne backend "self"))}}
 import { env } from "{{packageScope}}/env/web";
 {{/if}}
 {{#if (eq backend "convex")}}

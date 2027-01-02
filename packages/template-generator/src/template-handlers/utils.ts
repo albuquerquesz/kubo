@@ -9,6 +9,8 @@ import {
 import type { VirtualFileSystem } from "../core/virtual-fs";
 import { relocateLayoutFilePath } from "../layout-paths";
 
+const SOURCE_FILE = /\.[cm]?[jt]sx?$/;
+
 export type TemplateData = Map<string, string>;
 
 export function hasTemplatesWithPrefix(templates: TemplateData, prefix: string): boolean {
@@ -73,6 +75,9 @@ export function processTemplatesFromPrefix(
     } else {
       processedContent = content;
     }
+
+    // A condition around the whole template leaves nothing to write, and linters reject empty modules.
+    if (SOURCE_FILE.test(outputPath) && processedContent.trim() === "") continue;
 
     // Pass original template path for binary files
     const sourcePath = isBinaryFile(templatePath) ? templatePath : undefined;
