@@ -145,6 +145,17 @@ const runtimeEnv = {
 };
 
 {{/if}}
+// Compared with the Origin header, so it must be one address without a path or trailing slash.
+const originSchema = z
+	.string()
+	.regex(/^[a-z][a-z\d+.-]*:\/\/[^\s,/]+\/*$/i, "Use a single address without a path, such as https://shop.com")
+	.transform((value) => value.replace(/\/+$/, ""));
+
+{{#if (includes payments "abacatepay")}}
+// Docker Compose joins APP_URL and the path, so a trailing slash in APP_URL would be doubled.
+const pageUrlSchema = z.url().transform((value) => value.replace(/([^:])\/{2,}/g, "$1/"));
+
+{{/if}}
 export const env = createEnv({
 	server: {
 {{#if (ne database "none")}}
@@ -161,7 +172,7 @@ export const env = createEnv({
 {{/if}}
 {{#if (eq auth "better-auth")}}
 		BETTER_AUTH_SECRET: z.string().min(32),
-		BETTER_AUTH_URL: z.url(),
+		BETTER_AUTH_URL: z.url().transform((value) => value.replace(/\/+$/, "")),
 {{/if}}
 {{#if (eq auth "clerk")}}
 		CLERK_SECRET_KEY: z.string().min(1),
@@ -174,8 +185,8 @@ export const env = createEnv({
 		ABACATEPAY_API_KEY: z.string().min(1),
 		ABACATEPAY_WEBHOOK_SECRET: z.string().min(1),
 		ABACATEPAY_PUBLIC_KEY: z.string().min(1),
-		ABACATEPAY_RETURN_URL: z.url(),
-		ABACATEPAY_COMPLETION_URL: z.url(),
+		ABACATEPAY_RETURN_URL: pageUrlSchema,
+		ABACATEPAY_COMPLETION_URL: pageUrlSchema,
 {{/if}}
 {{#if (includes payments "stripe")}}
 		STRIPE_SECRET_KEY: z.string().min(1),
@@ -186,7 +197,7 @@ export const env = createEnv({
 		// Optional: without it Sentry stays off.
 		SENTRY_DSN: z.url().optional(),
 {{/if}}
-		CORS_ORIGIN: z.url(),
+		CORS_ORIGIN: originSchema,
 		NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
 	{{#if (includes communication "millionsend")}}
     MILLIONSEND_API_KEY: z.string().min(1),

@@ -260,18 +260,6 @@ describe("Sentry observability", () => {
     },
   );
 
-  // `process` is not defined in the browser with `react-router dev`.
-  it.each(WEB_CASES.filter(([, , , dsn]) => dsn.startsWith("VITE_")))(
-    "keeps the env package, which reads `process`, out of the %s browser setup",
-    async (frontend, _sdk, init, dsn) => {
-      const files = await generateFiles({ frontend: [frontend], api: "none" });
-      const source = read(files, `apps/web/${init}`);
-
-      expect(source).toContain(`import.meta.env.${dsn}`);
-      expect(source).not.toMatch(/\/env\/web|process\./);
-    },
-  );
-
   it.each(WEB_CASES)(
     "passes the public DSN to the Docker build of %s",
     async (frontend, _sdk, _init, dsn) => {
@@ -461,11 +449,16 @@ describe("Sentry observability", () => {
 
     expect(clean("maria@163.com and jane%40mail.test")).toBe("[email] and [email]");
     expect(clean("at /node_modules/next@16.1.2/x.js")).toBe("at /node_modules/next@16.1.2/x.js");
-    expect(clean("postgres://app:secret@localhost:5432/db")).toBe("postgres://app:@localhost:5432/db");
+    expect(clean("postgres://app:secret@localhost:5432/db")).toBe(
+      "postgres://app:@localhost:5432/db",
+    );
     expect(clean(`${prismaCall}\n\nArgument \`email\` is missing.`)).toBe(
       "Invalid `prisma.user.create()` failed: Argument `email` is missing.",
     );
     expect(clean(prismaCall)).toBe("Invalid `prisma.user.create()` failed");
+    expect(clean(`JSON Parse error: Unexpected identifier "secret"`)).toBe(
+      "JSON Parse error: Unexpected identifier",
+    );
     expect(clean(`Unexpected token 's', "secret" is not valid JSON`)).toBe(
       "Unexpected token 's' in JSON",
     );
@@ -506,7 +499,8 @@ describe("Sentry observability", () => {
         const calls = content.match(/^.*(?<!`)Sentry\.init\(/gm)?.length ?? 0;
         const guards = content.match(/^if \((dsn|env\.SENTRY_DSN && .*)\)/gm)?.length ?? 0;
         expect(`${path} ${guards}`).toBe(`${path} ${calls}`);
-        if (content.includes("Sentry.withSentry(")) expect(content).toContain("env.SENTRY_DSN\n\t?");
+        if (content.includes("Sentry.withSentry("))
+          expect(content).toContain("env.SENTRY_DSN\n\t?");
       }
     }
   });

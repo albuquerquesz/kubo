@@ -114,7 +114,7 @@ const apiHandler = new OpenAPIHandler(appRouter, {
 	}{{#if (includes observability "sentry")}}, { parse: "none" }{{/if}})
 {{/if}}
 {{#if (includes payments "abacatepay")}}
-	.post("/api/payments/abacatepay/checkout", async ({ request, status }) => {
+	.post("/api/payments/abacatepay/checkout", async ({{#if (eq auth "better-auth")}}{ request }{{/if}}) => {
 		{{#if (eq auth "better-auth")}}
 		const session = await auth.api.getSession({
 			headers: request.headers,

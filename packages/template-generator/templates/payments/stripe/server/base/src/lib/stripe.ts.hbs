@@ -45,8 +45,8 @@ export async function createStripeEmbeddedCheckout() {
 
 export async function getStripeCheckoutSession(sessionId: string) {
 	const session = await stripe.checkout.sessions.retrieve(sessionId);
+	// The route that calls it is public, so it must not return customer data.
 	return {
-		id: session.id,
 		status: session.status,
 		paymentStatus: session.payment_status,
 	};
@@ -59,7 +59,8 @@ export async function processStripeWebhook(
 ): Promise<StripeWebhookResult> {
 	let event: Stripe.Event;
 	try {
-		event = stripe.webhooks.constructEvent(rawBody, signature, env.STRIPE_WEBHOOK_SECRET);
+		// The synchronous constructEvent always throws in Bun and Cloudflare Workers.
+		event = await stripe.webhooks.constructEventAsync(rawBody, signature, env.STRIPE_WEBHOOK_SECRET);
 	} catch {
 		return { ok: false, status: 400, body: { error: "Invalid signature" } };
 	}

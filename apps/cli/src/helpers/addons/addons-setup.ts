@@ -6,7 +6,7 @@ import pc from "picocolors";
 
 import { desktopWebFrontends, type ProjectConfig } from "../../types";
 import { addPackageDependency } from "../../utils/add-package-deps";
-import { AddonSetupError, UserCancelledError } from "../../utils/errors";
+import { AddonSetupError, type CLIError, UserCancelledError } from "../../utils/errors";
 import { cliConsola } from "../../utils/terminal-output";
 import { setupMcp } from "./mcp-setup";
 import { setupOxlint } from "./oxlint-setup";
@@ -15,7 +15,7 @@ import { setupTauri } from "./tauri-setup";
 import { setupTui } from "./tui-setup";
 
 // Helper to run setup and handle Result
-async function runSetup<T, E extends AddonSetupError | UserCancelledError>(
+async function runSetup<T, E extends AddonSetupError | CLIError | UserCancelledError>(
   setupFn: () => Promise<Result<T, E>>,
 ): Promise<void> {
   const result = await setupFn();

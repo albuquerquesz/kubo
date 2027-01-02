@@ -19,9 +19,10 @@ const PRIVATE_TEXT: readonly (readonly [RegExp, string])[] = [
   [/[^\s@/:"'`<>()=,]{1,64}(?:@|%40)(?!\d+\.\d)[^\s@/:"'`<>()=,]{1,255}\.[a-z]{2,}/gi, "[email]"],
   // Drizzle appends the values of the failed query.
   [/\nparams: [^]*/g, ""],
-  // V8 quotes the body it could not parse.
+  // V8 quotes the body it could not parse, and Bun quotes a word of it.
   [/(Unexpected token '[^]{1,2}'), [^]*/g, "$1 in JSON"],
   [/"[^]{0,200}" is not valid JSON/g, "Invalid JSON"],
+  [/(JSON Parse error: Unexpected identifier) "[^"]*"?/g, "$1"],
 ];
 
 /** Prisma prints the whole call, values included, and ends with a paragraph that has the reason. */

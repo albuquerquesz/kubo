@@ -1,7 +1,7 @@
 import * as Sentry from "{{sentryWebPackage}}";
+import { env } from "{{packageScope}}/env/web";
 
 import { sentryOptions } from "@/lib/sentry-options";
 
-// Read from Vite: the env package uses `process`, which some dev servers do not define in the browser.
-const dsn: string | undefined = import.meta.env.VITE_SENTRY_DSN;
+const dsn = env.VITE_SENTRY_DSN;
 if (dsn) Sentry.init({ ...sentryOptions, dsn });

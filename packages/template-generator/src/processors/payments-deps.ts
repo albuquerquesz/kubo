@@ -19,13 +19,5 @@ export function processPaymentsDeps(vfs: VirtualFileSystem, config: ProjectConfi
       packagePath: appFile(config, "web", "package.json"),
       dependencies: ["@stripe/stripe-js"],
     });
-
-    if (config.backend === "fastify") {
-      addPackageDependency({
-        vfs,
-        packagePath: appFile(config, "server", "package.json"),
-        dependencies: ["fastify-raw-body"],
-      });
-    }
   }
 }
