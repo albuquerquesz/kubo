@@ -7,9 +7,6 @@ import { useConvexQuery } from "convex-vue";
 const { $orpc } = useNuxtApp()
 import { useQuery } from '@tanstack/vue-query'
   {{/unless}}
-  {{#if (includes payments "abacatepay")}}
-const config = useRuntimeConfig()
-  {{/if}}
 {{/if}}
 
 const TITLE_TEXT = `
@@ -42,9 +39,12 @@ onServerPrefetch(async () => {
   {{/unless}}
 {{/if}}
 {{#if (and (includes payments "abacatepay") (ne backend "convex"))}}
+{{#if (ne backend "self")}}
+const serverUrl = useServerUrl()
+{{/if}}
 
 async function openCheckout() {
-  const baseUrl = {{#if (eq backend "self")}}""{{else}}config.public.serverUrl{{/if}}
+  const baseUrl = {{#if (eq backend "self")}}""{{else}}serverUrl{{/if}}
   const response = await fetch(`${baseUrl}/api/payments/abacatepay/checkout`, {
     method: "POST",
   })

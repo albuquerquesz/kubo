@@ -68,7 +68,8 @@ const COMMUNICATION_CATALOG: readonly CommunicationCatalogEntry[] = [
         "src/lib/client.ts",
       ]),
       {
-        templatePath: "backend/convex/packages/backend/convex/arara.ts",
+        // Outside backend/convex, which is copied to every Convex project.
+        templatePath: "communication/arara/convex/arara.ts",
         destinationPath: (config) => pkgFile(config, "backend", "convex/arara.ts"),
         when: (config) => config.backend === "convex",
       },

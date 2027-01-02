@@ -9310,7 +9310,9 @@ const handleSignOut = async () => {
 import { useQuery } from '@tanstack/vue-query'
 {{/if}}
 const { $authClient, $orpc } = useNuxtApp()
-const runtimeConfig = useRuntimeConfig()
+{{#if (and (includes payments "abacatepay") (ne backend "self"))}}
+const serverUrl = useServerUrl()
+{{/if}}
 
 definePageMeta({
   middleware: ['auth']
@@ -9329,7 +9331,7 @@ const privateData = useQuery({
 
 {{#if (includes payments "abacatepay")}}
 const openCheckout = async () => {
-  const baseUrl = {{#if (eq backend "self")}}""{{else}}runtimeConfig.public.serverUrl{{/if}}
+  const baseUrl = {{#if (eq backend "self")}}""{{else}}serverUrl{{/if}}
   const response = await fetch(\`\${baseUrl}/api/payments/abacatepay/checkout\`, {
     method: 'POST',
   })
@@ -13842,56 +13844,6 @@ export const action = actionGeneric;
 export const internalAction = internalActionGeneric;
 export const httpAction = httpActionGeneric;
 `],
-  ["backend/convex/packages/backend/convex/arara.ts.hbs", `"use node";
-
-import { v } from "convex/values";
-import { action } from "./_generated/server";
-import { getArara } from "{{packageScope}}/arara";
-
-const messageInput = v.object({
-  receiver: v.string(),
-  body: v.optional(v.string()),
-  templateName: v.optional(v.string()),
-  templateVariables: v.optional(v.array(v.string())),
-});
-
-export const execute = action({
-  args: {
-    operation: v.union(
-      v.literal("send"),
-      v.literal("status"),
-      v.literal("listTemplates"),
-      v.literal("createTemplate"),
-      v.literal("templateStatus"),
-    ),
-    message: v.optional(messageInput),
-    messageId: v.optional(v.string()),
-    templateName: v.optional(v.string()),
-    template: v.optional(v.any()),
-  },
-  handler: async (ctx, args) => {
-    void ctx;
-    const arara = getArara();
-    switch (args.operation) {
-      case "send":
-        if (!args.message) throw new Error("message is required for send");
-        return arara.messages.send(args.message);
-      case "status":
-        if (!args.messageId) throw new Error("messageId is required for status");
-        // SDK 1.x has no messages.get: https://docs.ararahq.com/api-reference/messages
-        return arara.api.get(\`/v1/messages/\${encodeURIComponent(args.messageId)}\`);
-      case "listTemplates":
-        return arara.templates.list();
-      case "createTemplate":
-        if (!args.template) throw new Error("template is required for createTemplate");
-        return arara.templates.create(args.template);
-      case "templateStatus":
-        if (!args.templateName) throw new Error("templateName is required for templateStatus");
-        return arara.templates.getStatus(args.templateName);
-    }
-  },
-});
-`],
   ["backend/convex/packages/backend/convex/convex.config.ts.hbs", `import { defineApp } from "convex/server";
 {{#if (eq auth "better-auth")}}
 import betterAuth from "@convex-dev/better-auth/convex.config";
@@ -14251,7 +14203,7 @@ const apiHandler = new OpenAPIHandler(appRouter, {
 	})
 {{/if}}
 {{#if (includes payments "abacatepay")}}
-	.post("/api/payments/abacatepay/checkout", async ({ request, status }) => {
+	.post("/api/payments/abacatepay/checkout", async ({{#if (eq auth "better-auth")}}{ request }{{/if}}) => {
 		{{#if (eq auth "better-auth")}}
 		const session = await auth.api.getSession({
 			headers: request.headers,
@@ -14468,7 +14420,7 @@ app.post(
 	"/api/payments/abacatepay/webhook",
 	express.text({ type: "*/*" }),
 	async (req, res) => {
-		const requestUrl = new URL(req.originalUrl, env.BETTER_AUTH_URL);
+		const requestUrl = new URL(req.originalUrl, "http://localhost");
 		if (requestUrl.searchParams.get("webhookSecret") !== env.ABACATEPAY_WEBHOOK_SECRET) {
 			res.status(401).json({ error: "Unauthorized" });
 			return;
@@ -14588,9 +14540,6 @@ app.listen(3000, () => {
   ["backend/server/fastify/src/index.ts.hbs", `import { env } from "{{packageScope}}/env/server";
 import Fastify from "fastify";
 import fastifyCors from "@fastify/cors";
-{{#if (includes payments "stripe")}}
-import fastifyRawBody from "fastify-raw-body";
-{{/if}}
 
 {{#if (eq api "trpc")}}
 import { fastifyTRPCPlugin, type FastifyTRPCPluginOptions } from "@trpc/server/adapters/fastify";
@@ -14674,9 +14623,6 @@ const fastify = Fastify({
 {{/if}}
 
 fastify.register(fastifyCors, baseCorsConfig);
-{{#if (includes payments "stripe")}}
-fastify.register(fastifyRawBody, { field: "rawBody", global: false, routes: ["/api/payments/stripe/webhook"] });
-{{/if}}
 {{#if (eq auth "clerk")}}
 fastify.register(clerkPlugin, {
 	publishableKey: env.CLERK_PUBLISHABLE_KEY,
@@ -14748,7 +14694,7 @@ fastify.route({
 {{/if}}
 
 {{#if (includes payments "abacatepay")}}
-fastify.post("/api/payments/abacatepay/checkout", async (request, reply) => {
+fastify.post("/api/payments/abacatepay/checkout", async ({{#if (eq auth "better-auth")}}request{{else}}_request{{/if}}, reply) => {
 	{{#if (eq auth "better-auth")}}
 	const headers = new Headers();
 	Object.entries(request.headers).forEach(([key, value]) => {
@@ -14765,33 +14711,6 @@ fastify.post("/api/payments/abacatepay/checkout", async (request, reply) => {
 	{{/if}}
 	reply.status(200).send({ data: checkout, success: true, error: null });
 });
-
-fastify.post(
-	"/api/payments/abacatepay/webhook",
-	{
-		config: {
-			rawBody: true,
-		},
-	},
-	async (request, reply) => {
-		const requestUrl = new URL(request.url, env.BETTER_AUTH_URL);
-		if (requestUrl.searchParams.get("webhookSecret") !== env.ABACATEPAY_WEBHOOK_SECRET) {
-			reply.status(401).send({ error: "Unauthorized" });
-			return;
-		}
-
-		const signature = request.headers["x-webhook-signature"];
-		if (!signature || Array.isArray(signature)) {
-			reply.status(400).send({ error: "Missing X-Webhook-Signature" });
-			return;
-		}
-
-		const rawBody =
-			typeof request.body === "string" ? request.body : JSON.stringify(request.body ?? {});
-		const result = await processAbacatePayWebhook(rawBody, signature);
-		reply.status(result.status).send(result.body);
-	},
-);
 
 fastify.get("/api/payments/abacatepay/checkout/:checkoutId", async (request, reply) => {
 	const checkout = await getStoredAbacatePayCheckout(
@@ -14842,17 +14761,48 @@ fastify.post('/ai', async function (request) {
 fastify.post("/api/payments/stripe/checkout", async () => ({
 	data: await createStripeEmbeddedCheckout(), success: true, error: null,
 }));
-fastify.post("/api/payments/stripe/webhook", { config: { rawBody: true } }, async (request, reply) => {
-	const signature = request.headers["stripe-signature"];
-	if (typeof signature !== "string") return reply.status(400).send({ error: "Missing Stripe-Signature" });
-	const rawBody = (request as typeof request & { rawBody?: Buffer | string }).rawBody;
-	if (!rawBody) return reply.status(400).send({ error: "Missing raw webhook body" });
-	const result = await processStripeWebhook(typeof rawBody === "string" ? rawBody : rawBody.toString("utf8"), signature);
-	return reply.status(result.status).send(result.body);
-});
 fastify.get("/api/payments/stripe/checkout/:sessionId", async (request, reply) => {
 	try { return { data: await getStripeCheckoutSession((request.params as { sessionId: string }).sessionId), success: true, error: null }; }
 	catch { return reply.status(404).send({ error: "Checkout session not found" }); }
+});
+{{/if}}
+
+{{#if (or (includes payments "abacatepay") (includes payments "stripe"))}}
+fastify.register(async (webhookApp) => {
+	// The signature covers the exact text received, so these routes must not parse the JSON.
+	webhookApp.removeAllContentTypeParsers();
+	webhookApp.addContentTypeParser("*", { parseAs: "string" }, (_request, body, done) => {
+		done(null, body);
+	});
+
+	{{#if (includes payments "abacatepay")}}
+	webhookApp.post("/api/payments/abacatepay/webhook", async (request, reply) => {
+		const requestUrl = new URL(request.url, "http://localhost");
+		if (requestUrl.searchParams.get("webhookSecret") !== env.ABACATEPAY_WEBHOOK_SECRET) {
+			reply.status(401).send({ error: "Unauthorized" });
+			return;
+		}
+
+		const signature = request.headers["x-webhook-signature"];
+		if (!signature || Array.isArray(signature)) {
+			reply.status(400).send({ error: "Missing X-Webhook-Signature" });
+			return;
+		}
+
+		const rawBody = typeof request.body === "string" ? request.body : "";
+		const result = await processAbacatePayWebhook(rawBody, signature);
+		reply.status(result.status).send(result.body);
+	});
+	{{/if}}
+	{{#if (includes payments "stripe")}}
+	webhookApp.post("/api/payments/stripe/webhook", async (request, reply) => {
+		const signature = request.headers["stripe-signature"];
+		if (typeof signature !== "string") return reply.status(400).send({ error: "Missing Stripe-Signature" });
+		if (typeof request.body !== "string") return reply.status(400).send({ error: "Missing raw webhook body" });
+		const result = await processStripeWebhook(request.body, signature);
+		return reply.status(result.status).send(result.body);
+	});
+	{{/if}}
 });
 {{/if}}
 
@@ -15276,6 +15226,56 @@ local.db-*
   ["base/tsconfig.json.hbs", `{
   "extends": "{{packageScope}}/config/tsconfig.base.json",
 }
+`],
+  ["communication/arara/convex/arara.ts.hbs", `"use node";
+
+import { v } from "convex/values";
+import { action } from "./_generated/server";
+import { getArara } from "{{packageScope}}/arara";
+
+const messageInput = v.object({
+  receiver: v.string(),
+  body: v.optional(v.string()),
+  templateName: v.optional(v.string()),
+  templateVariables: v.optional(v.array(v.string())),
+});
+
+export const execute = action({
+  args: {
+    operation: v.union(
+      v.literal("send"),
+      v.literal("status"),
+      v.literal("listTemplates"),
+      v.literal("createTemplate"),
+      v.literal("templateStatus"),
+    ),
+    message: v.optional(messageInput),
+    messageId: v.optional(v.string()),
+    templateName: v.optional(v.string()),
+    template: v.optional(v.any()),
+  },
+  handler: async (ctx, args) => {
+    void ctx;
+    const arara = getArara();
+    switch (args.operation) {
+      case "send":
+        if (!args.message) throw new Error("message is required for send");
+        return arara.messages.send(args.message);
+      case "status":
+        if (!args.messageId) throw new Error("messageId is required for status");
+        // SDK 1.x has no messages.get: https://docs.ararahq.com/api-reference/messages
+        return arara.api.get(\`/v1/messages/\${encodeURIComponent(args.messageId)}\`);
+      case "listTemplates":
+        return arara.templates.list();
+      case "createTemplate":
+        if (!args.template) throw new Error("template is required for createTemplate");
+        return arara.templates.create(args.template);
+      case "templateStatus":
+        if (!args.templateName) throw new Error("templateName is required for templateStatus");
+        return arara.templates.getStatus(args.templateName);
+    }
+  },
+});
 `],
   ["db-setup/docker-compose/mongodb/docker-compose.yml.hbs", `name: {{projectName}}
 
@@ -16253,7 +16253,7 @@ services:
           "CMD",
           "node",
           "-e",
-          "fetch('http://127.0.0.1:3000/').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))",
+          "fetch('http://127.0.0.1:3000/{{#if (eq backend "nestjs")}}api/health{{/if}}').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))",
         ]
       interval: 10s
       timeout: 5s
@@ -19978,7 +19978,7 @@ const SUGGESTIONS = [
 ] as const
 
 const input = ref('')
-const aiApiUrl = {{#if (eq backend "self")}}'/api/ai'{{else}}\`\${useRuntimeConfig().public.serverUrl}/ai\`{{/if}}
+const aiApiUrl = {{#if (eq backend "self")}}'/api/ai'{{else}}\`\${useServerUrl()}/ai\`{{/if}}
 
 const { messages, status, error, sendMessage, stop, regenerate } = useChat({
   transport: new DefaultChatTransport({
@@ -26060,10 +26060,16 @@ const TITLE_TEXT = \`
 {{/if}}
 {{#if (and (includes payments "abacatepay") (ne backend "convex"))}}
 <script>
+  {{#if (ne backend "self")}}
+  import { PUBLIC_SERVER_URL } from "astro:env/client";
+
+{{> getServerUrlSpaces}}
+
+  {{/if}}
   const checkoutButton = document.getElementById("open-checkout");
 
   checkoutButton?.addEventListener("click", async () => {
-    const baseUrl = {{#if (eq backend "self")}}""{{else}}"\${import.meta.env.PUBLIC_SERVER_URL}"{{/if}};
+    const baseUrl = {{#if (eq backend "self")}}""{{else}}getServerUrl(PUBLIC_SERVER_URL){{/if}};
     const response = await fetch(\`\${baseUrl}/api/payments/abacatepay/checkout\`, {
       method: "POST",
     });
@@ -29548,6 +29554,11 @@ module.exports = uniwindConfig;
 
 declare module "*.css";
 `],
+  ["frontend/nuxt-server-url/app/composables/useServerUrl.ts", `// Pages join this address and a path, so a trailing slash would be doubled.
+export function useServerUrl() {
+  return useRuntimeConfig().public.serverUrl.replace(/\\/+$/, "");
+}
+`],
   ["frontend/nuxt/_gitignore", `# Nuxt dev/build outputs
 .output
 .data
@@ -29669,9 +29680,6 @@ import { useConvexQuery } from "convex-vue";
 const { $orpc } = useNuxtApp()
 import { useQuery } from '@tanstack/vue-query'
   {{/unless}}
-  {{#if (includes payments "abacatepay")}}
-const config = useRuntimeConfig()
-  {{/if}}
 {{/if}}
 
 const TITLE_TEXT = \`
@@ -29704,9 +29712,12 @@ onServerPrefetch(async () => {
   {{/unless}}
 {{/if}}
 {{#if (and (includes payments "abacatepay") (ne backend "convex"))}}
+{{#if (ne backend "self")}}
+const serverUrl = useServerUrl()
+{{/if}}
 
 async function openCheckout() {
-  const baseUrl = {{#if (eq backend "self")}}""{{else}}config.public.serverUrl{{/if}}
+  const baseUrl = {{#if (eq backend "self")}}""{{else}}serverUrl{{/if}}
   const response = await fetch(\`\${baseUrl}/api/payments/abacatepay/checkout\`, {
     method: "POST",
   })
@@ -29797,9 +29808,7 @@ async function openCheckout() {
   </UContainer>
 </template>
 `],
-  ["frontend/nuxt/nuxt.config.ts.hbs", `import "{{packageScope}}/env/web";
-
-// https://nuxt.com/docs/api/configuration/nuxt-config
+  ["frontend/nuxt/nuxt.config.ts.hbs", `// https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
   compatibilityDate: 'latest',
   devtools: { enabled: true },
@@ -29815,6 +29824,12 @@ export default defineNuxtConfig({
   css: ['~/assets/css/main.css'],
   devServer: {
     port: 3001
+  },
+  hooks: {
+    // \`nuxt prepare\` runs on install, before the .env files are filled in
+    async ready(nuxt) {
+      if (!nuxt.options._prepare) await import("{{packageScope}}/env/web")
+    },
   },
   {{#if (eq backend "convex")}}
   convex: {
@@ -36427,7 +36442,7 @@ export function cn(...inputs: ClassValue[]) {
 {{#if (and (eq backend "self") (eq webDeploy "cloudflare") (includes frontend "svelte"))}}
 import { env } from "{{packageScope}}/env/server";
 {{/if}}
-import { createDb{{#if (and (ne serverDeploy "cloudflare") (or (ne backend "self") (ne webDeploy "cloudflare")))}}, db{{/if}} } from "./index";
+import { {{#if (and (ne serverDeploy "cloudflare") (or (ne backend "self") (ne webDeploy "cloudflare")))}}db{{else}}createDb{{/if}} } from "./index";
 import { abacatePayCheckout, abacatePayWebhookEvent } from "./schema/abacatepay";
 
 function getDb() {
@@ -36526,7 +36541,7 @@ export const abacatePayWebhookEvent = mysqlTable("abacatepay_webhook_event", {
 {{#if (and (eq backend "self") (eq webDeploy "cloudflare") (includes frontend "svelte"))}}
 import { env } from "{{packageScope}}/env/server";
 {{/if}}
-import { createDb{{#if (and (ne serverDeploy "cloudflare") (or (ne backend "self") (ne webDeploy "cloudflare")))}}, db{{/if}} } from "./index";
+import { {{#if (and (ne serverDeploy "cloudflare") (or (ne backend "self") (ne webDeploy "cloudflare")))}}db{{else}}createDb{{/if}} } from "./index";
 import { abacatePayCheckout, abacatePayWebhookEvent } from "./schema/abacatepay";
 
 function getDb() {
@@ -36625,7 +36640,7 @@ export const abacatePayWebhookEvent = pgTable("abacatepay_webhook_event", {
 {{#if (and (eq backend "self") (eq webDeploy "cloudflare") (includes frontend "svelte"))}}
 import { env } from "{{packageScope}}/env/server";
 {{/if}}
-import { createDb{{#if (and (ne serverDeploy "cloudflare") (or (ne backend "self") (ne webDeploy "cloudflare")))}}, db{{/if}} } from "./index";
+import { {{#if (and (ne serverDeploy "cloudflare") (or (ne backend "self") (ne webDeploy "cloudflare")))}}db{{else}}createDb{{/if}} } from "./index";
 import { abacatePayCheckout, abacatePayWebhookEvent } from "./schema/abacatepay";
 
 function getDb() {
@@ -36756,7 +36771,7 @@ model AbacatePayWebhookEvent {
   ["payments/abacatepay/db/prisma/mysql/src/abacatepay.ts.hbs", `{{#if (and (eq backend "self") (eq webDeploy "cloudflare") (includes frontend "svelte"))}}
 import { env } from "{{packageScope}}/env/server";
 {{/if}}
-import { createPrismaClient{{#if (and (ne serverDeploy "cloudflare") (or (ne backend "self") (ne webDeploy "cloudflare")))}}, default as prisma{{/if}} } from "./index";
+import {{#if (and (ne serverDeploy "cloudflare") (or (ne backend "self") (ne webDeploy "cloudflare")))}}prisma{{else}}{ createPrismaClient }{{/if}} from "./index";
 
 function getPrisma() {
 {{#if (and (ne serverDeploy "cloudflare") (or (ne backend "self") (ne webDeploy "cloudflare")))}}
@@ -36846,7 +36861,7 @@ model AbacatePayWebhookEvent {
   ["payments/abacatepay/db/prisma/postgres/src/abacatepay.ts.hbs", `{{#if (and (eq backend "self") (eq webDeploy "cloudflare") (includes frontend "svelte"))}}
 import { env } from "{{packageScope}}/env/server";
 {{/if}}
-import { createPrismaClient{{#if (and (ne serverDeploy "cloudflare") (or (ne backend "self") (ne webDeploy "cloudflare")))}}, default as prisma{{/if}} } from "./index";
+import {{#if (and (ne serverDeploy "cloudflare") (or (ne backend "self") (ne webDeploy "cloudflare")))}}prisma{{else}}{ createPrismaClient }{{/if}} from "./index";
 
 function getPrisma() {
 {{#if (and (ne serverDeploy "cloudflare") (or (ne backend "self") (ne webDeploy "cloudflare")))}}
@@ -36936,7 +36951,7 @@ model AbacatePayWebhookEvent {
   ["payments/abacatepay/db/prisma/sqlite/src/abacatepay.ts.hbs", `{{#if (and (eq backend "self") (eq webDeploy "cloudflare") (includes frontend "svelte"))}}
 import { env } from "{{packageScope}}/env/server";
 {{/if}}
-import { createPrismaClient{{#if (and (ne serverDeploy "cloudflare") (or (ne backend "self") (ne webDeploy "cloudflare")))}}, default as prisma{{/if}} } from "./index";
+import {{#if (and (ne serverDeploy "cloudflare") (or (ne backend "self") (ne webDeploy "cloudflare")))}}prisma{{else}}{ createPrismaClient }{{/if}} from "./index";
 
 function getPrisma() {
 {{#if (and (ne serverDeploy "cloudflare") (or (ne backend "self") (ne webDeploy "cloudflare")))}}
@@ -37368,6 +37383,10 @@ type AbacatePayWebhookPayload = {
 	};
 };
 
+type AbacatePayWebhookResult =
+	| { ok: true; status: 200; body: { ok: true; duplicate?: true; ignored?: true } }
+	| { ok: false; status: 400 | 401; body: { error: string } };
+
 type AbacatePayCheckoutIdentity = {
 	userId?: string | null;
 	customerEmail?: string | null;
@@ -37471,19 +37490,22 @@ export function verifyAbacatePayWebhookSignature(rawBody: string, signatureFromH
 	);
 }
 
-export async function processAbacatePayWebhook(rawBody: string, signatureFromHeader: string) {
+export async function processAbacatePayWebhook(
+	rawBody: string,
+	signatureFromHeader: string,
+): Promise<AbacatePayWebhookResult> {
 	if (!verifyAbacatePayWebhookSignature(rawBody, signatureFromHeader)) {
-		return { ok: false as const, status: 401, body: { error: "Invalid signature" } };
+		return { ok: false, status: 401, body: { error: "Invalid signature" } };
 	}
 
 	const payload = JSON.parse(rawBody) as AbacatePayWebhookPayload;
 	if (!payload.id) {
-		return { ok: false as const, status: 400, body: { error: "Missing event id" } };
+		return { ok: false, status: 400, body: { error: "Missing event id" } };
 	}
 
 	const alreadyProcessed = await hasAbacatePayWebhookEvent(payload.id);
 	if (alreadyProcessed) {
-		return { ok: true as const, status: 200, body: { ok: true, duplicate: true } };
+		return { ok: true, status: 200, body: { ok: true, duplicate: true } };
 	}
 
 	await recordAbacatePayWebhookEvent({
@@ -37493,12 +37515,12 @@ export async function processAbacatePayWebhook(rawBody: string, signatureFromHea
 	});
 
 	if (payload.event !== "checkout.completed") {
-		return { ok: true as const, status: 200, body: { ok: true, ignored: true } };
+		return { ok: true, status: 200, body: { ok: true, ignored: true } };
 	}
 
 	const checkoutId = getCheckoutIdFromWebhook(payload);
 	if (!checkoutId) {
-		return { ok: true as const, status: 200, body: { ok: true, ignored: true } };
+		return { ok: true, status: 200, body: { ok: true, ignored: true } };
 	}
 
 	await markAbacatePayCheckoutCompleted({
@@ -37507,7 +37529,7 @@ export async function processAbacatePayWebhook(rawBody: string, signatureFromHea
 		status: getCheckoutStatusFromWebhook(payload) ?? "PAID",
 	});
 
-	return { ok: true as const, status: 200, body: { ok: true } };
+	return { ok: true, status: 200, body: { ok: true } };
 }
 `],
   ["payments/abacatepay/web/astro/src/pages/success.astro.hbs", `---
@@ -37556,7 +37578,7 @@ const checkout = ref<{ status?: string } | null>(null)
 onMounted(async () => {
   if (!orderId.value) return
 
-  const baseUrl = {{#if (eq backend "self")}}""{{else}}useRuntimeConfig().public.serverUrl.replace(/\\/+$/, ""){{/if}}
+  const baseUrl = {{#if (eq backend "self")}}""{{else}}useServerUrl(){{/if}}
   const payload = await $fetch<{ data?: { status?: string } }>(
     \`\${baseUrl}/api/payments/abacatepay/checkout/\${encodeURIComponent(orderId.value)}\`,
   ).catch(() => null)
@@ -37963,7 +37985,8 @@ export async function processStripeWebhook(
 ): Promise<StripeWebhookResult> {
 	let event: Stripe.Event;
 	try {
-		event = stripe.webhooks.constructEvent(rawBody, signature, env.STRIPE_WEBHOOK_SECRET);
+		// The synchronous constructEvent always throws in Bun and Cloudflare Workers.
+		event = await stripe.webhooks.constructEventAsync(rawBody, signature, env.STRIPE_WEBHOOK_SECRET);
 	} catch {
 		return { ok: false, status: 400, body: { error: "Invalid signature" } };
 	}
@@ -38052,7 +38075,7 @@ onMounted(async () => {
   const config = useRuntimeConfig()
   const stripe = await loadStripe(config.public.stripePublishableKey)
   if (!stripe || !container.value) return
-  const baseUrl = {{#if (eq backend "self")}}""{{else}}config.public.serverUrl.replace(/\\/+$/, ""){{/if}}
+  const baseUrl = {{#if (eq backend "self")}}""{{else}}useServerUrl(){{/if}}
   const checkout = await stripe.initEmbeddedCheckout({ fetchClientSecret: () => fetchStripeClientSecret(baseUrl) })
   checkout.mount(container.value)
 })
@@ -38064,8 +38087,7 @@ const status = ref('pending')
 onMounted(async () => {
   const sessionId = new URLSearchParams(window.location.search).get('session_id')
   if (!sessionId) return
-  const config = useRuntimeConfig()
-  const baseUrl = {{#if (eq backend "self")}}''{{else}}config.public.serverUrl.replace(/\\/+$/, ''){{/if}}
+  const baseUrl = {{#if (eq backend "self")}}''{{else}}useServerUrl(){{/if}}
   const payload = await $fetch<{ data?: { paymentStatus?: string } }>(\`\${baseUrl}/api/payments/stripe/checkout/\${encodeURIComponent(sessionId)}\`).catch(() => null)
   status.value = payload?.data?.paymentStatus ?? 'pending'
 })
@@ -38346,4 +38368,4 @@ export default defineConfig({
 `]
 ]);
 
-export const TEMPLATE_COUNT = 630;
+export const TEMPLATE_COUNT = 631;

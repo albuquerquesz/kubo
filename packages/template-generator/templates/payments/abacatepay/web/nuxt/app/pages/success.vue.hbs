@@ -6,7 +6,7 @@ const checkout = ref<{ status?: string } | null>(null)
 onMounted(async () => {
   if (!orderId.value) return
 
-  const baseUrl = {{#if (eq backend "self")}}""{{else}}useRuntimeConfig().public.serverUrl.replace(/\/+$/, ""){{/if}}
+  const baseUrl = {{#if (eq backend "self")}}""{{else}}useServerUrl(){{/if}}
   const payload = await $fetch<{ data?: { status?: string } }>(
     `${baseUrl}/api/payments/abacatepay/checkout/${encodeURIComponent(orderId.value)}`,
   ).catch(() => null)

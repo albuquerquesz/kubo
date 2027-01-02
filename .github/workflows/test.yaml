@@ -57,6 +57,10 @@ jobs:
         working-directory: packages/template-generator
         run: bun test
 
+      - name: Check CLI Types
+        working-directory: apps/cli
+        run: bun run check-types
+
       - name: Test CLI
         working-directory: apps/cli
         run: bun run test:ci

@@ -340,7 +340,7 @@ function uniqueValues<T>(values: readonly T[]): T[] {
 
 export async function setupSkills(
   config: ProjectConfig,
-): Promise<Result<void, AddonSetupError | UserCancelledError>> {
+): Promise<Result<void, AddonSetupError | CLIError | UserCancelledError>> {
   if (shouldSkipExternalCommands()) {
     return Result.ok(undefined);
   }

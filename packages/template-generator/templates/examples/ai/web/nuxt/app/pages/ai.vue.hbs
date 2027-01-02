@@ -24,7 +24,7 @@ const SUGGESTIONS = [
 ] as const
 
 const input = ref('')
-const aiApiUrl = {{#if (eq backend "self")}}'/api/ai'{{else}}`${useRuntimeConfig().public.serverUrl}/ai`{{/if}}
+const aiApiUrl = {{#if (eq backend "self")}}'/api/ai'{{else}}`${useServerUrl()}/ai`{{/if}}
 
 const { messages, status, error, sendMessage, stop, regenerate } = useChat({
   transport: new DefaultChatTransport({
