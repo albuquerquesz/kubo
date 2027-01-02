@@ -12,7 +12,7 @@ import { processDeployDeps } from "./deploy-deps";
 import { processEnvDeps } from "./env-deps";
 import { processEnvVariables } from "./env-vars";
 import { processExamplesDeps } from "./examples-deps";
-import { processFrontendDeps } from "./frontend-deps";
+import { alignAngularTypeScript, processFrontendDeps } from "./frontend-deps";
 import { processInfraDeps } from "./infra-deps";
 import { processObservability } from "./observability";
 import { processPaymentsDeps } from "./payments-deps";
@@ -36,6 +36,7 @@ export function processDependencies(vfs: VirtualFileSystem, config: ProjectConfi
   processPaymentsDeps(vfs, config);
   processDeployDeps(vfs, config);
   processExamplesDeps(vfs, config);
+  alignAngularTypeScript(vfs, config);
 }
 
 export {

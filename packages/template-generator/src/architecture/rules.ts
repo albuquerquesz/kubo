@@ -17,6 +17,7 @@ const WEB_KINDS = {
   solid: "react",
   svelte: "svelte",
   astro: "astro",
+  angular: "angular",
 } as const;
 
 type WebKind = (typeof WEB_KINDS)[keyof typeof WEB_KINDS];
@@ -41,7 +42,17 @@ type WebRole =
 const AUTH_COMPONENT =
   /^components\/(sign-in-form|sign-up-form|user-menu|SignInForm|SignUpForm|UserMenu)\.(tsx|svelte|astro)$/;
 
+// Angular components are plain `.ts` files.
+const ANGULAR_AUTH_COMPONENT = /^components\/(sign-in-form|sign-up-form|user-menu)\.ts$/;
+const ANGULAR_AUTH_LIB = /^lib\/(session|auth-guard)\.ts$/;
+const ANGULAR_COMPONENT = /^components\/[^/]+\.ts$/;
+
 function webRole(rel: string, kind: WebKind): WebRole | undefined {
+  if (kind === "angular") {
+    if (ANGULAR_AUTH_COMPONENT.test(rel)) return "auth-component";
+    if (ANGULAR_AUTH_LIB.test(rel)) return "auth-lib";
+    if (ANGULAR_COMPONENT.test(rel)) return "component";
+  }
   if (AUTH_COMPONENT.test(rel)) return "auth-component";
   if (/^(lib\/auth-(client|server)|utils\/clerk-auth)\.ts$/.test(rel)) return "auth-lib";
   if (/^(functions\/get-user|middleware\/auth)\.ts$/.test(rel) && kind === "react")
@@ -137,7 +148,7 @@ export function planArchitectureMoves(
     }
     result.apps.push({
       dir: webRoot,
-      aliasRoot: kind === "react" ? webSrc : undefined,
+      aliasRoot: kind === "react" || kind === "angular" ? webSrc : undefined,
       libRoot: kind === "svelte" ? projectPath(webSrc, "lib") : undefined,
     });
     if (architecture === "clean" && kind === "react") {

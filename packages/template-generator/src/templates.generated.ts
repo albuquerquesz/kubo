@@ -29,6 +29,9 @@ export const EMBEDDED_TEMPLATES: Map<string, string> = new Map([
 			"!**/.wrangler",
 			"!**/.alchemy",
 			"!**/.svelte-kit",
+			{{#if (includes frontend "angular")}}
+			"!**/.angular",
+			{{/if}}
 			"!**/wrangler.jsonc",
 			"!**/.source",
 			"!**/convex/_generated"
@@ -1519,6 +1522,32 @@ export type AppRouter = typeof appRouter;
     "composite": true
   }
 }`],
+  ["api/orpc/web/angular/src/utils/orpc.ts.hbs", `import { createORPCClient } from "@orpc/client";
+import { RPCLink } from "@orpc/client/fetch";
+import { createTanstackQueryUtils } from "@orpc/tanstack-query";
+import { QueryCache, QueryClient } from "@tanstack/angular-query";
+import type { AppRouterClient } from "{{packageScope}}/api/routers/index";
+import { env } from "{{packageScope}}/env/web";
+
+export const queryClient = new QueryClient({
+  queryCache: new QueryCache({
+    onError: (error) => console.error(\`Error: \${error.message}\`),
+  }),
+});
+
+{{> getServerUrlSpaces}}
+
+const link = new RPCLink({
+  url: \`\${getServerUrl(env.NG_APP_SERVER_URL)}/rpc\`,
+  {{#if (eq auth "better-auth")}}
+  fetch: (request, init) => fetch(request, { ...init, credentials: "include" }),
+  {{/if}}
+});
+
+export const client: AppRouterClient = createORPCClient(link);
+
+export const orpc = createTanstackQueryUtils(client);
+`],
   ["api/orpc/web/astro/src/lib/orpc.ts.hbs", `import type { AppRouterClient } from "{{packageScope}}/api/routers/index";
 
 import { createORPCClient } from "@orpc/client";
@@ -8770,6 +8799,332 @@ import { AuthController } from "./auth.controller";
   controllers: [AuthController],
 })
 export class AuthModule {}
+`],
+  ["auth/better-auth/web/angular/src/components/sign-in-form.ts", `import { Component, inject, output, signal } from "@angular/core";
+import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from "@angular/forms";
+import { Router } from "@angular/router";
+
+import { authClient } from "@/lib/auth-client";
+
+@Component({
+  selector: "app-sign-in-form",
+  imports: [ReactiveFormsModule],
+  template: \`
+    <section class="mx-auto mt-10 w-full max-w-md p-6">
+      <h1 class="mb-6 text-center text-3xl font-bold">Welcome Back</h1>
+      <form [formGroup]="form" (ngSubmit)="submit()" class="grid gap-4">
+        <div class="grid gap-2">
+          <label for="email" class="text-sm font-medium">Email</label>
+          <input
+            id="email"
+            type="email"
+            autocomplete="email"
+            formControlName="email"
+            class="input"
+            [attr.aria-invalid]="isInvalid('email')"
+          />
+          @if (isInvalid("email")) {
+            <p class="text-sm text-destructive">Invalid email address</p>
+          }
+        </div>
+        <div class="grid gap-2">
+          <label for="password" class="text-sm font-medium">Password</label>
+          <input
+            id="password"
+            type="password"
+            autocomplete="current-password"
+            formControlName="password"
+            class="input"
+            [attr.aria-invalid]="isInvalid('password')"
+          />
+          @if (isInvalid("password")) {
+            <p class="text-sm text-destructive">Password must be at least 8 characters</p>
+          }
+        </div>
+        @if (error(); as message) {
+          <p role="alert" class="text-sm text-destructive">{{ message }}</p>
+        }
+        <button type="submit" class="button button-primary" [disabled]="pending()">
+          {{ pending() ? "Submitting..." : "Sign In" }}
+        </button>
+      </form>
+      <button type="button" class="button button-ghost mt-4 w-full" (click)="switchForm.emit()">
+        Need an account? Sign Up
+      </button>
+    </section>
+  \`,
+})
+export class SignInForm {
+  readonly switchForm = output();
+
+  private readonly router = inject(Router);
+  protected readonly pending = signal(false);
+  protected readonly error = signal("");
+  protected readonly form = inject(NonNullableFormBuilder).group({
+    email: ["", [Validators.required, Validators.email]],
+    password: ["", [Validators.required, Validators.minLength(8)]],
+  });
+
+  protected isInvalid(name: keyof typeof this.form.controls) {
+    const control = this.form.controls[name];
+    return control.touched && control.invalid;
+  }
+
+  protected async submit() {
+    this.form.markAllAsTouched();
+    if (this.form.invalid) return;
+
+    this.pending.set(true);
+    this.error.set("");
+    const { error } = await authClient.signIn.email(this.form.getRawValue());
+    this.pending.set(false);
+
+    if (error) {
+      this.error.set(error.message ?? error.statusText);
+      return;
+    }
+    await this.router.navigateByUrl("/dashboard");
+  }
+}
+`],
+  ["auth/better-auth/web/angular/src/components/sign-up-form.ts", `import { Component, inject, output, signal } from "@angular/core";
+import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from "@angular/forms";
+import { Router } from "@angular/router";
+
+import { authClient } from "@/lib/auth-client";
+
+@Component({
+  selector: "app-sign-up-form",
+  imports: [ReactiveFormsModule],
+  template: \`
+    <section class="mx-auto mt-10 w-full max-w-md p-6">
+      <h1 class="mb-6 text-center text-3xl font-bold">Create Account</h1>
+      <form [formGroup]="form" (ngSubmit)="submit()" class="grid gap-4">
+        <div class="grid gap-2">
+          <label for="name" class="text-sm font-medium">Name</label>
+          <input
+            id="name"
+            type="text"
+            autocomplete="name"
+            formControlName="name"
+            class="input"
+            [attr.aria-invalid]="isInvalid('name')"
+          />
+          @if (isInvalid("name")) {
+            <p class="text-sm text-destructive">Name must be at least 2 characters</p>
+          }
+        </div>
+        <div class="grid gap-2">
+          <label for="email" class="text-sm font-medium">Email</label>
+          <input
+            id="email"
+            type="email"
+            autocomplete="email"
+            formControlName="email"
+            class="input"
+            [attr.aria-invalid]="isInvalid('email')"
+          />
+          @if (isInvalid("email")) {
+            <p class="text-sm text-destructive">Invalid email address</p>
+          }
+        </div>
+        <div class="grid gap-2">
+          <label for="password" class="text-sm font-medium">Password</label>
+          <input
+            id="password"
+            type="password"
+            autocomplete="new-password"
+            formControlName="password"
+            class="input"
+            [attr.aria-invalid]="isInvalid('password')"
+          />
+          @if (isInvalid("password")) {
+            <p class="text-sm text-destructive">Password must be at least 8 characters</p>
+          }
+        </div>
+        @if (error(); as message) {
+          <p role="alert" class="text-sm text-destructive">{{ message }}</p>
+        }
+        <button type="submit" class="button button-primary" [disabled]="pending()">
+          {{ pending() ? "Submitting..." : "Sign Up" }}
+        </button>
+      </form>
+      <button type="button" class="button button-ghost mt-4 w-full" (click)="switchForm.emit()">
+        Already have an account? Sign In
+      </button>
+    </section>
+  \`,
+})
+export class SignUpForm {
+  readonly switchForm = output();
+
+  private readonly router = inject(Router);
+  protected readonly pending = signal(false);
+  protected readonly error = signal("");
+  protected readonly form = inject(NonNullableFormBuilder).group({
+    name: ["", [Validators.required, Validators.minLength(2)]],
+    email: ["", [Validators.required, Validators.email]],
+    password: ["", [Validators.required, Validators.minLength(8)]],
+  });
+
+  protected isInvalid(name: keyof typeof this.form.controls) {
+    const control = this.form.controls[name];
+    return control.touched && control.invalid;
+  }
+
+  protected async submit() {
+    this.form.markAllAsTouched();
+    if (this.form.invalid) return;
+
+    this.pending.set(true);
+    this.error.set("");
+    const { error } = await authClient.signUp.email(this.form.getRawValue());
+    this.pending.set(false);
+
+    if (error) {
+      this.error.set(error.message ?? error.statusText);
+      return;
+    }
+    await this.router.navigateByUrl("/dashboard");
+  }
+}
+`],
+  ["auth/better-auth/web/angular/src/components/user-menu.ts", `import { Component, inject } from "@angular/core";
+import { Router, RouterLink } from "@angular/router";
+
+import { authClient } from "@/lib/auth-client";
+import { Session } from "@/lib/session";
+
+@Component({
+  selector: "app-user-menu",
+  imports: [RouterLink],
+  template: \`
+    @if (session.state().isPending) {
+      <div class="h-9 w-24 animate-pulse rounded-lg bg-muted"></div>
+    } @else if (session.state().data; as data) {
+      <button type="button" class="button button-outline max-w-40" popovertarget="user-menu">
+        <span class="truncate">{{ data.user.name }}</span>
+      </button>
+      <div
+        id="user-menu"
+        popover
+        class="card fixed inset-auto top-13 right-4 w-56 p-1 text-sm text-foreground shadow-lg"
+      >
+        <p class="truncate px-3 py-2 text-muted-foreground">{{ data.user.email }}</p>
+        <button
+          type="button"
+          class="w-full rounded-lg px-3 py-2 text-left text-destructive hover:bg-muted"
+          (click)="signOut()"
+        >
+          Sign Out
+        </button>
+      </div>
+    } @else {
+      <a routerLink="/login" class="button button-outline">Sign In</a>
+    }
+  \`,
+})
+export class UserMenu {
+  protected readonly session = inject(Session);
+  private readonly router = inject(Router);
+
+  protected async signOut() {
+    await authClient.signOut();
+    await this.router.navigateByUrl("/");
+  }
+}
+`],
+  ["auth/better-auth/web/angular/src/lib/auth-client.ts.hbs", `import { createAuthClient } from "better-auth/client";
+import { env } from "{{packageScope}}/env/web";
+
+{{> getServerUrlSpaces}}
+
+export const authClient = createAuthClient({
+  // better-auth derives its route-matching base from this URL's path, so the
+  // public auth path must equal the server-side mount (/api/auth everywhere)
+  baseURL: new URL("/api/auth", getServerUrl(env.NG_APP_SERVER_URL)).toString(),
+});
+`],
+  ["auth/better-auth/web/angular/src/lib/auth-guard.ts", `import { inject } from "@angular/core";
+import { type CanActivateFn, Router } from "@angular/router";
+
+import { authClient } from "./auth-client";
+
+export const authGuard: CanActivateFn = async () => {
+  const router = inject(Router);
+  const { data } = await authClient.getSession();
+  return data ? true : router.createUrlTree(["/login"]);
+};
+`],
+  ["auth/better-auth/web/angular/src/lib/session.ts", `import { DestroyRef, Injectable, inject, signal } from "@angular/core";
+
+import { authClient } from "./auth-client";
+
+/** Better Auth has no Angular client, so this exposes its session store as a signal. */
+@Injectable({ providedIn: "root" })
+export class Session {
+  private readonly value = signal(authClient.useSession.get());
+  readonly state = this.value.asReadonly();
+
+  constructor() {
+    const unsubscribe = authClient.useSession.subscribe((next) => this.value.set(next));
+    inject(DestroyRef).onDestroy(unsubscribe);
+  }
+}
+`],
+  ["auth/better-auth/web/angular/src/routes/dashboard.ts.hbs", `import { Component, inject } from "@angular/core";
+{{#if (eq api "orpc")}}
+import { injectQuery } from "@tanstack/angular-query";
+{{/if}}
+
+import { Session } from "@/lib/session";
+{{#if (eq api "orpc")}}
+import { orpc } from "@/utils/orpc";
+{{/if}}
+
+@Component({
+  selector: "app-dashboard",
+  template: \`
+    <div class="mx-auto grid max-w-3xl gap-6 px-4 py-8">
+      <div>
+        <h1 class="text-2xl font-semibold">Dashboard</h1>
+        <p class="text-muted-foreground">Welcome \\{{ session.state().data?.user?.name }}</p>
+      </div>
+      {{#if (eq api "orpc")}}
+      <section class="card p-4">
+        <h2 class="mb-2 font-medium">Private API</h2>
+        <p class="text-sm text-muted-foreground">API: \\{{ privateData.data()?.message }}</p>
+      </section>
+      {{/if}}
+    </div>
+  \`,
+})
+export class Dashboard {
+  protected readonly session = inject(Session);
+  {{#if (eq api "orpc")}}
+  protected readonly privateData = injectQuery(() => orpc.privateData.queryOptions());
+  {{/if}}
+}
+`],
+  ["auth/better-auth/web/angular/src/routes/login.ts", `import { Component, signal } from "@angular/core";
+
+import { SignInForm } from "@/components/sign-in-form";
+import { SignUpForm } from "@/components/sign-up-form";
+
+@Component({
+  selector: "app-login",
+  imports: [SignInForm, SignUpForm],
+  template: \`
+    @if (showSignIn()) {
+      <app-sign-in-form (switchForm)="showSignIn.set(false)" />
+    } @else {
+      <app-sign-up-form (switchForm)="showSignIn.set(true)" />
+    }
+  \`,
+})
+export class Login {
+  protected readonly showSignIn = signal(false);
+}
 `],
   ["auth/better-auth/web/astro/src/components/SignInForm.astro.hbs", `---
 import { authClient } from "../lib/auth-client";
@@ -16340,7 +16695,7 @@ services:
         {{#if (includes frontend "next")}}NEXT_PUBLIC_HIMETRICA_API_KEY: \${NEXT_PUBLIC_HIMETRICA_API_KEY:-}{{else if (or (includes frontend "svelte") (includes frontend "astro"))}}PUBLIC_HIMETRICA_API_KEY: \${PUBLIC_HIMETRICA_API_KEY:-}{{else}}VITE_HIMETRICA_API_KEY: \${VITE_HIMETRICA_API_KEY:-}{{/if}}
 {{/if}}
 {{#if (and (ne backend "self") (ne backend "none") (ne backend "convex"))}}
-        {{#if (includes frontend "next")}}NEXT_PUBLIC_SERVER_URL{{else if (or (includes frontend "svelte") (includes frontend "astro"))}}PUBLIC_SERVER_URL{{else}}VITE_SERVER_URL{{/if}}: \${SERVER_URL:-http://localhost:3000}
+        {{#if (includes frontend "next")}}NEXT_PUBLIC_SERVER_URL{{else if (or (includes frontend "svelte") (includes frontend "astro"))}}PUBLIC_SERVER_URL{{else if (includes frontend "angular")}}NG_APP_SERVER_URL{{else}}VITE_SERVER_URL{{/if}}: \${SERVER_URL:-http://localhost:3000}
 {{/if}}
 {{#if (and (eq backend "self") (includes frontend "astro"))}}
         CORS_ORIGIN: \${APP_URL:-http://localhost:3001}
@@ -16363,7 +16718,7 @@ services:
 {{/if}}
     init: true
     ports:
-{{#if (or (includes frontend "tanstack-router") (includes frontend "solid"))}}
+{{#if (or (includes frontend "tanstack-router") (includes frontend "solid") (includes frontend "angular"))}}
       - "3001:80"
 {{else}}
       - "3001:3001"
@@ -16421,7 +16776,7 @@ services:
 {{/if}}
 {{/if}}
     healthcheck:
-{{#if (or (includes frontend "tanstack-router") (includes frontend "solid"))}}
+{{#if (or (includes frontend "tanstack-router") (includes frontend "solid") (includes frontend "angular"))}}
       test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:80/"]
 {{else}}
       test:
@@ -16596,6 +16951,68 @@ CMD ["bun", {{#if (includes observability "sentry")}}"--preload", "./dist/instru
 {{else}}
 CMD ["node", {{#if (includes observability "sentry")}}"--import", "./dist/instrument.mjs", {{/if}}"dist/index.mjs"]
 {{/if}}
+`],
+  ["deploy/docker/web/angular/Dockerfile.hbs", `FROM node:24-slim AS builder
+{{#if (eq packageManager "bun")}}
+COPY --from=oven/bun:1 /usr/local/bin/bun /usr/local/bin/bun
+{{/if}}
+{{#if (eq packageManager "pnpm")}}
+RUN npm install -g pnpm@11
+{{/if}}
+WORKDIR /app
+ENV SKIP_ENV_VALIDATION=1
+{{#if (eq orm "prisma")}}
+# prisma generate resolves DATABASE_URL at install time; the real value comes from compose at runtime
+ENV DATABASE_URL={{> buildDatabaseUrl}}
+{{/if}}
+
+COPY . .
+{{#if (eq packageManager "bun")}}
+RUN --mount=type=cache,target=/root/.bun/install/cache bun install
+{{else if (eq packageManager "pnpm")}}
+RUN --mount=type=cache,target=/pnpm-store pnpm install --store-dir /pnpm-store
+{{else}}
+RUN --mount=type=cache,target=/root/.npm npm install
+{{/if}}
+
+{{#if (ne backend "none")}}
+ARG NG_APP_SERVER_URL
+ENV NG_APP_SERVER_URL=\${NG_APP_SERVER_URL}
+{{/if}}
+ENV NODE_ENV=production
+RUN cd {{layoutPath "app:web"}} && {{packageManager}} run build
+
+FROM nginx:alpine AS runner
+COPY --from=builder /app/{{layoutPath "app:web"}}/dist/browser /usr/share/nginx/html
+COPY {{layoutPath "app:web"}}/nginx.conf /etc/nginx/conf.d/default.conf
+EXPOSE 80
+CMD ["nginx", "-g", "daemon off;"]
+`],
+  ["deploy/docker/web/angular/nginx.conf", `server {
+    listen 80;
+    server_name _;
+    root /usr/share/nginx/html;
+    index index.html;
+
+    gzip on;
+    gzip_types text/plain text/css application/json application/javascript image/svg+xml;
+
+    # Hashed files sit at the root, next to index.html
+    location ~ "-[A-Za-z0-9_-]{8}\\.(js|css)$" {
+        add_header Cache-Control "public, max-age=31536000, immutable";
+        try_files $uri =404;
+    }
+
+    location /media/ {
+        add_header Cache-Control "public, max-age=31536000, immutable";
+        try_files $uri =404;
+    }
+
+    # SPA fallback
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+}
 `],
   ["deploy/docker/web/astro/Dockerfile.hbs", `FROM node:24-slim AS base
 {{#if (eq packageManager "bun")}}
@@ -17184,10 +17601,14 @@ const SKIP_KEYS = new Set([
 ]);
 const OVERRIDE_KEYS = new Map([
 {{#if (and (eq webDeploy "vercel") (eq serverDeploy "vercel") (ne backend "self") (ne backend "none") (ne backend "convex"))}}
+{{#if (includes frontend "angular")}}
+	["NG_APP_SERVER_URL", "/api"],
+{{else}}
 	["NEXT_PUBLIC_SERVER_URL", "/api"],
 	["NUXT_PUBLIC_SERVER_URL", "/api"],
 	["PUBLIC_SERVER_URL", "/api"],
 	["VITE_SERVER_URL", "/api"],
+{{/if}}
 {{/if}}
 ]);
 
@@ -24092,6 +24513,106 @@ export const todoRouter = router({
   @@map("todo")
 }
 `],
+  ["examples/todo/web/angular/src/routes/todos.ts", `import { Component, signal } from "@angular/core";
+import { injectMutation, injectQuery } from "@tanstack/angular-query";
+
+import { orpc } from "@/utils/orpc";
+
+@Component({
+  selector: "app-todos",
+  template: \`
+    <section class="mx-auto w-full max-w-md px-4 py-10">
+      <div class="card p-6">
+        <h1 class="text-xl font-semibold">Todo List</h1>
+        <p class="mb-4 text-sm text-muted-foreground">Manage your tasks efficiently</p>
+
+        <form class="mb-6 flex gap-2" (submit)="add($event)">
+          <input
+            #input
+            class="input"
+            aria-label="New task"
+            placeholder="Add a new task..."
+            [value]="text()"
+            (input)="text.set(input.value)"
+            [disabled]="create.isPending()"
+          />
+          <button
+            type="submit"
+            class="button button-primary"
+            [disabled]="create.isPending() || !text().trim()"
+          >
+            Add
+          </button>
+        </form>
+
+        @if (todos.isPending()) {
+          <p class="py-4 text-center text-sm text-muted-foreground">Loading...</p>
+        } @else if (todos.isError()) {
+          <p role="alert" class="py-4 text-center text-sm text-destructive">
+            Could not load your todos.
+          </p>
+        } @else {
+          <ul class="grid gap-2">
+            @for (todo of todos.data(); track todo.id) {
+              <li class="flex items-center justify-between rounded-lg border border-border p-2">
+                <label class="flex min-w-0 items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    class="size-4 shrink-0 accent-primary"
+                    [checked]="todo.completed"
+                    (change)="toggle.mutate({ id: todo.id, completed: !todo.completed })"
+                  />
+                  <span
+                    class="wrap-anywhere"
+                    [class]="todo.completed ? 'text-muted-foreground line-through' : ''"
+                    >{{ todo.text }}</span
+                  >
+                </label>
+                <button
+                  type="button"
+                  class="button button-ghost size-8 shrink-0 px-0"
+                  aria-label="Delete todo"
+                  (click)="remove.mutate({ id: todo.id })"
+                >
+                  <svg
+                    viewBox="0 0 24 24"
+                    class="size-4"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6" />
+                  </svg>
+                </button>
+              </li>
+            } @empty {
+              <li class="py-4 text-center text-sm text-muted-foreground">
+                No todos yet. Add one above!
+              </li>
+            }
+          </ul>
+        }
+      </div>
+    </section>
+  \`,
+})
+export class Todos {
+  protected readonly text = signal("");
+  protected readonly todos = injectQuery(() => orpc.todo.getAll.queryOptions());
+  private readonly refresh = { onSuccess: () => this.todos.refetch() };
+  protected readonly create = injectMutation(() => orpc.todo.create.mutationOptions(this.refresh));
+  protected readonly toggle = injectMutation(() => orpc.todo.toggle.mutationOptions(this.refresh));
+  protected readonly remove = injectMutation(() => orpc.todo.delete.mutationOptions(this.refresh));
+
+  protected add(event: SubmitEvent) {
+    event.preventDefault();
+    this.create.mutate({ text: this.text().trim() }, { onSuccess: () => this.text.set("") });
+  }
+}
+`],
   ["examples/todo/web/astro/src/pages/todos.astro.hbs", `---
 import Layout from "../layouts/Layout.astro";
 ---
@@ -25987,17 +26508,22 @@ declare module "cloudflare:workers" {
   ["extras/pnpm-workspace.yaml.hbs", `packages:
   - "{{layoutDirGlob "apps"}}"
   - "{{layoutDirGlob "packages"}}"
-{{#if (or (eq runtime "node") (eq webDeploy "cloudflare") (eq serverDeploy "cloudflare") (eq webDeploy "docker") (eq serverDeploy "docker") (eq webDeploy "vercel") (eq serverDeploy "vercel") (eq orm "prisma") (includes addons "lefthook") (includes addons "pwa") (includes addons "turborepo") (includes addons "vite-plus") (includes frontend "react-router") (includes frontend "next") (includes frontend "nuxt"))}}
+{{#if (or (eq runtime "node") (eq webDeploy "cloudflare") (eq serverDeploy "cloudflare") (eq webDeploy "docker") (eq serverDeploy "docker") (eq webDeploy "vercel") (eq serverDeploy "vercel") (eq orm "prisma") (includes addons "lefthook") (includes addons "pwa") (includes addons "turborepo") (includes addons "vite-plus") (includes frontend "react-router") (includes frontend "next") (includes frontend "nuxt") (includes frontend "angular"))}}
 
 # pnpm 11 blocks dependency lifecycle scripts unless they are approved here.
 # Entries are scoped to packages this generated stack can pull in.
 allowBuilds:
-{{#if (or (eq runtime "node") (eq webDeploy "cloudflare") (eq serverDeploy "cloudflare") (eq webDeploy "docker") (eq serverDeploy "docker") (eq webDeploy "vercel") (eq serverDeploy "vercel") (includes addons "turborepo") (includes addons "vite-plus") (includes frontend "react-router") (includes frontend "nuxt"))}}
+{{#if (or (eq runtime "node") (eq webDeploy "cloudflare") (eq serverDeploy "cloudflare") (eq webDeploy "docker") (eq serverDeploy "docker") (eq webDeploy "vercel") (eq serverDeploy "vercel") (includes addons "turborepo") (includes addons "vite-plus") (includes frontend "react-router") (includes frontend "nuxt") (includes frontend "angular"))}}
   esbuild: true
 {{/if}}
 {{#if (includes frontend "nuxt")}}
   "@parcel/watcher": true
   vue-demi: true
+{{/if}}
+{{#if (includes frontend "angular")}}
+  "@parcel/watcher": true
+  lmdb: true
+  msgpackr-extract: true
 {{/if}}
 {{#if (or (eq webDeploy "cloudflare") (eq serverDeploy "cloudflare") (eq webDeploy "docker") (eq webDeploy "vercel") (includes addons "pwa") (includes frontend "next"))}}
   sharp: true
@@ -26013,6 +26539,460 @@ allowBuilds:
   lefthook: true
 {{/if}}
 {{/if}}
+`],
+  ["frontend/angular/_gitignore", `node_modules
+.DS_Store
+.angular
+dist
+*.local
+.env
+.env.*
+
+.wrangler
+.alchemy
+.dev.vars*
+`],
+  ["frontend/angular/.postcssrc.json", `{
+  "plugins": {
+    "@tailwindcss/postcss": {}
+  }
+}
+`],
+  ["frontend/angular/angular.json.hbs", `{
+  "$schema": "./node_modules/@angular/cli/lib/config/schema.json",
+  "version": 1,
+  "cli": {
+    "packageManager": "{{packageManager}}",
+    "analytics": false
+  },
+  "projects": {
+    "web": {
+      "projectType": "application",
+      "root": "",
+      "sourceRoot": "src",
+      "prefix": "app",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "browser": "src/main.ts",
+            "index": "src/index.html",
+            "tsConfig": "tsconfig.app.json",
+            "outputPath": "dist",
+            "assets": [
+              {
+                "glob": "**/*",
+                "input": "public"
+              }
+            ],
+            "styles": [
+              "src/styles.css"
+            ]
+          },
+          "configurations": {
+            "production": {
+              "budgets": [
+                {
+                  "type": "initial",
+                  "maximumWarning": "1MB",
+                  "maximumError": "2MB"
+                }
+              ],
+              "outputHashing": "all"
+            },
+            "development": {
+              "optimization": false,
+              "extractLicenses": false,
+              "sourceMap": true
+            }
+          },
+          "defaultConfiguration": "production"
+        },
+        "serve": {
+          "builder": "@angular/build:dev-server",
+          "options": {
+            "port": 3001,
+            "prebundle": {
+              "exclude": [
+                "{{packageScope}}/env"
+              ]
+            }
+          },
+          "configurations": {
+            "production": {
+              "buildTarget": "web:build:production"
+            },
+            "development": {
+              "buildTarget": "web:build:development"
+            }
+          },
+          "defaultConfiguration": "development"
+        }
+      }
+    }
+  }
+}
+`],
+  ["frontend/angular/package.json.hbs", `{
+  "name": "web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "ng": "ng",
+    "dev": "node scripts/with-env.mjs ng serve",
+    "build": "node scripts/with-env.mjs ng build",
+    "check-types": "ngc -p tsconfig.app.json --noEmit"
+  },
+  "dependencies": {
+    "@angular/common": "^22.3.4",
+    "@angular/compiler": "^22.3.4",
+    "@angular/core": "^22.3.4",
+    {{#if (eq auth "better-auth")}}
+    "@angular/forms": "^22.3.4",
+    {{/if}}
+    "@angular/platform-browser": "^22.3.4",
+    "@angular/router": "^22.3.4",
+    "rxjs": "^7.8.2",
+    "tslib": "^2.8.1"
+  },
+  "devDependencies": {
+    "@angular/build": "^22.3.2",
+    "@angular/cli": "^22.3.2",
+    "@angular/compiler-cli": "^22.3.4",
+    "@tailwindcss/postcss": "^4.3.2",
+    "@types/node": "^22.13.14",
+    "postcss": "^8.5.16",
+    "tailwindcss": "^4.3.2"
+  }
+}
+`],
+  ["frontend/angular/public/favicon.svg", `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <rect width="32" height="32" rx="8" fill="#171717" />
+  <path d="M10 8v16M22 8 12.5 16 22 24" fill="none" stroke="#fafafa" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" />
+</svg>
+`],
+  ["frontend/angular/public/robots.txt", `# https://www.robotstxt.org/robotstxt.html
+User-agent: *
+Disallow:
+`],
+  ["frontend/angular/scripts/with-env.mjs", `// Angular does not read .env files. This runs \`ng\` with the public variables, and the build
+// replaces \`import.meta.env\` with them. Their values end up in the browser.
+// Usage: node scripts/with-env.mjs ng <build|serve> [...args]
+import { spawn } from "node:child_process";
+import { createRequire } from "node:module";
+import { dirname, join } from "node:path";
+
+import { config } from "dotenv";
+
+const PUBLIC_PREFIX = "NG_APP_";
+
+// Variables that are already set win over the file.
+config({ path: ".env", quiet: true });
+
+const publicEnv = Object.fromEntries(
+  Object.entries(process.env).filter(([key]) => key.startsWith(PUBLIC_PREFIX)),
+);
+
+const require = createRequire(import.meta.url);
+const ng = join(dirname(require.resolve("@angular/cli/package.json")), "bin/ng.js");
+const [, command, ...args] = process.argv.slice(2);
+const define = \`import.meta.env=\${JSON.stringify(publicEnv)}\`;
+
+const child = spawn(process.execPath, [ng, command, "--define", define, ...args], {
+  stdio: "inherit",
+});
+
+for (const signal of ["SIGINT", "SIGTERM"]) {
+  process.on(signal, () => child.kill(signal));
+}
+child.on("exit", (code) => process.exit(code ?? 1));
+`],
+  ["frontend/angular/src/app.config.ts.hbs", `import { type ApplicationConfig, provideBrowserGlobalErrorListeners } from "@angular/core";
+import { provideRouter } from "@angular/router";
+{{#if (eq api "orpc")}}
+import { provideTanStackQuery } from "@tanstack/angular-query";
+
+import { queryClient } from "@/utils/orpc";
+{{/if}}
+
+import { routes } from "./app.routes";
+
+export const appConfig: ApplicationConfig = {
+  providers: [
+    provideBrowserGlobalErrorListeners(),
+    provideRouter(routes),
+    {{#if (eq api "orpc")}}
+    provideTanStackQuery(() => queryClient),
+    {{/if}}
+  ],
+};
+`],
+  ["frontend/angular/src/app.routes.ts.hbs", `import type { Routes } from "@angular/router";
+{{#if (eq auth "better-auth")}}
+
+import { authGuard } from "@/lib/auth-guard";
+{{/if}}
+
+export const routes: Routes = [
+  { path: "", loadComponent: () => import("./routes/home").then((m) => m.Home) },
+  {{#if (eq auth "better-auth")}}
+  { path: "login", loadComponent: () => import("./routes/login").then((m) => m.Login) },
+  {
+    path: "dashboard",
+    canActivate: [authGuard],
+    loadComponent: () => import("./routes/dashboard").then((m) => m.Dashboard),
+  },
+  {{/if}}
+  {{#if (includes examples "todo")}}
+  { path: "todos", loadComponent: () => import("./routes/todos").then((m) => m.Todos) },
+  {{/if}}
+  { path: "**", redirectTo: "" },
+];
+`],
+  ["frontend/angular/src/app.ts", `import { Component } from "@angular/core";
+import { RouterOutlet } from "@angular/router";
+
+import { Header } from "@/components/header";
+
+@Component({
+  selector: "app-root",
+  imports: [Header, RouterOutlet],
+  template: \`
+    <div class="grid min-h-svh grid-rows-[auto_1fr]">
+      <app-header />
+      <main><router-outlet /></main>
+    </div>
+  \`,
+})
+export class App {}
+`],
+  ["frontend/angular/src/components/header.ts.hbs", `import { Component } from "@angular/core";
+import { RouterLink, RouterLinkActive } from "@angular/router";
+{{#if (eq auth "better-auth")}}
+
+import { UserMenu } from "./user-menu";
+{{/if}}
+
+@Component({
+  selector: "app-header",
+  imports: [RouterLink, RouterLinkActive{{#if (eq auth "better-auth")}}, UserMenu{{/if}}],
+  template: \`
+    <header class="flex h-14 items-center justify-between gap-4 border-b border-border px-4">
+      <nav class="flex gap-4 text-sm">
+        @for (link of links; track link.to) {
+          <a
+            [routerLink]="link.to"
+            routerLinkActive
+            [routerLinkActiveOptions]="{ exact: true }"
+            ariaCurrentWhenActive="page"
+            class="text-muted-foreground transition-colors hover:text-foreground aria-[current=page]:text-foreground"
+            >\\{{ link.label }}</a
+          >
+        }
+      </nav>
+      {{#if (eq auth "better-auth")}}
+      <app-user-menu />
+      {{/if}}
+    </header>
+  \`,
+})
+export class Header {
+  protected readonly links = [
+    { to: "/", label: "Home" },
+    {{#if (eq auth "better-auth")}}
+    { to: "/dashboard", label: "Dashboard" },
+    {{/if}}
+    {{#if (includes examples "todo")}}
+    { to: "/todos", label: "Todos" },
+    {{/if}}
+  ];
+}
+`],
+  ["frontend/angular/src/index.html.hbs", `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>{{projectName}}</title>
+    <base href="/" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  </head>
+  <body>
+    <app-root></app-root>
+  </body>
+</html>
+`],
+  ["frontend/angular/src/main.ts", `import { bootstrapApplication } from "@angular/platform-browser";
+
+import { App } from "./app";
+import { appConfig } from "./app.config";
+
+bootstrapApplication(App, appConfig).catch((error) => console.error(error));
+`],
+  ["frontend/angular/src/routes/home.ts.hbs", `import { Component } from "@angular/core";
+{{#if (eq api "orpc")}}
+import { injectQuery } from "@tanstack/angular-query";
+
+import { orpc } from "@/utils/orpc";
+{{/if}}
+
+const TITLE_TEXT = \`
+ ██████╗ ███████╗████████╗████████╗███████╗██████╗
+ ██╔══██╗██╔════╝╚══██╔══╝╚══██╔══╝██╔════╝██╔══██╗
+ ██████╔╝█████╗     ██║      ██║   █████╗  ██████╔╝
+ ██╔══██╗██╔══╝     ██║      ██║   ██╔══╝  ██╔══██╗
+ ██████╔╝███████╗   ██║      ██║   ███████╗██║  ██║
+ ╚═════╝ ╚══════╝   ╚═╝      ╚═╝   ╚══════╝╚═╝  ╚═╝
+
+ ████████╗    ███████╗████████╗ █████╗  ██████╗██╗  ██╗
+ ╚══██╔══╝    ██╔════╝╚══██╔══╝██╔══██╗██╔════╝██║ ██╔╝
+    ██║       ███████╗   ██║   ███████║██║     █████╔╝
+    ██║       ╚════██║   ██║   ██╔══██║██║     ██╔═██╗
+    ██║       ███████║   ██║   ██║  ██║╚██████╗██║  ██╗
+    ╚═╝       ╚══════╝   ╚═╝   ╚═╝  ╚═╝ ╚═════╝╚═╝  ╚═╝
+ \`;
+
+@Component({
+  selector: "app-home",
+  template: \`
+    <div class="mx-auto grid max-w-3xl gap-6 px-4 py-8">
+      <pre class="overflow-x-auto font-mono text-xs leading-tight sm:text-sm">\\{{ title }}</pre>
+      {{#if (eq api "orpc")}}
+      <section class="card p-4">
+        <h2 class="mb-2 font-medium">API Status</h2>
+        <p class="flex items-center gap-2 text-sm text-muted-foreground" aria-live="polite">
+          @if (health.isPending()) {
+            <span class="size-2 animate-pulse rounded-full bg-orange-400"></span> Checking...
+          } @else if (health.isSuccess()) {
+            <span class="size-2 rounded-full bg-green-500"></span> Connected
+          } @else {
+            <span class="size-2 rounded-full bg-red-500"></span> Disconnected
+          }
+        </p>
+      </section>
+      {{/if}}
+    </div>
+  \`,
+})
+export class Home {
+  protected readonly title = TITLE_TEXT;
+  {{#if (eq api "orpc")}}
+  protected readonly health = injectQuery(() => orpc.healthCheck.queryOptions());
+  {{/if}}
+}
+`],
+  ["frontend/angular/src/styles.css", `@import "tailwindcss";
+
+:root {
+  color-scheme: light dark;
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.145 0 0);
+  --card: oklch(1 0 0);
+  --primary: oklch(0.205 0 0);
+  --primary-foreground: oklch(0.985 0 0);
+  --muted: oklch(0.97 0 0);
+  --muted-foreground: oklch(0.556 0 0);
+  --destructive: oklch(0.58 0.22 27);
+  --border: oklch(0.922 0 0);
+  --input: oklch(0.922 0 0);
+  --ring: oklch(0.708 0 0);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: oklch(0.145 0 0);
+    --foreground: oklch(0.985 0 0);
+    --card: oklch(0.205 0 0);
+    --primary: oklch(0.87 0 0);
+    --primary-foreground: oklch(0.205 0 0);
+    --muted: oklch(0.269 0 0);
+    --muted-foreground: oklch(0.708 0 0);
+    --destructive: oklch(0.704 0.191 22.216);
+    --border: oklch(1 0 0 / 10%);
+    --input: oklch(1 0 0 / 15%);
+    --ring: oklch(0.556 0 0);
+  }
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+}
+
+@layer base {
+  body {
+    @apply bg-background text-foreground antialiased;
+  }
+}
+
+@layer components {
+  .card {
+    @apply rounded-xl border border-border bg-card;
+  }
+
+  .button {
+    @apply inline-flex h-9 items-center justify-center gap-2 rounded-lg px-4 text-sm font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50;
+  }
+
+  .button-primary {
+    @apply bg-primary text-primary-foreground hover:bg-primary/85;
+  }
+
+  .button-outline {
+    @apply border border-input hover:bg-muted;
+  }
+
+  .button-ghost {
+    @apply text-muted-foreground hover:bg-muted hover:text-foreground;
+  }
+
+  .input {
+    @apply h-9 w-full min-w-0 rounded-lg border border-input bg-transparent px-3 text-sm outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50 aria-invalid:border-destructive;
+  }
+}
+`],
+  ["frontend/angular/tsconfig.app.json", `{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "types": ["node"]
+  },
+  "include": ["src/**/*.ts"],
+  "exclude": ["src/**/*.spec.ts", "src/**/*.test.ts"]
+}
+`],
+  ["frontend/angular/tsconfig.json", `{
+  "compileOnSave": false,
+  "compilerOptions": {
+    "strict": true,
+    "noImplicitOverride": true,
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true,
+    "skipLibCheck": true,
+    "isolatedModules": true,
+    "experimentalDecorators": true,
+    "importHelpers": true,
+    "target": "ES2022",
+    "module": "preserve",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "paths": { "@/*": ["./src/*"] }
+  },
+  "angularCompilerOptions": {
+    "enableI18nLegacyMessageIdFormat": false,
+    "strictInjectionParameters": true,
+    "strictInputAccessModifiers": true,
+    "strictTemplates": true
+  },
+  "files": []
+}
 `],
   ["frontend/astro/_gitignore", `# build output
 dist/
@@ -34655,6 +35635,12 @@ export const env = createEnv({
 {{/if}}
 	},
 	runtimeEnv: (import.meta as any).env,
+{{else if (includes frontend "angular")}}
+	clientPrefix: "NG_APP_",
+	client: {
+		NG_APP_SERVER_URL: serverUrlSchema,
+	},
+	runtimeEnv: (import.meta as any).env,
 {{else}}
 	clientPrefix: "VITE_",
 	client: {
@@ -34734,6 +35720,8 @@ import { ReactRouter } from "alchemy/cloudflare";
 import { Vite } from "alchemy/cloudflare";
 {{else if (includes frontend "astro")}}
 import { Astro } from "alchemy/cloudflare";
+{{else if (includes frontend "angular")}}
+import { Website } from "alchemy/cloudflare";
 {{/if}}
 {{/if}}
 {{#if (eq serverDeploy "cloudflare")}}
@@ -35214,6 +36202,26 @@ export const web = await Vite("web", {
     {{/if}}
     {{/if}}
   }
+});
+{{else if (includes frontend "angular")}}
+export const web = await Website("web", {
+  cwd: "{{layoutRelative "package:infra" "app:web"}}",
+  build: "{{packageManager}} run build",
+  assets: "dist/browser",
+  spa: true,
+  bindings: {
+    {{#if (ne backend "none")}}
+    {{#if (eq serverDeploy "cloudflare")}}
+    NG_APP_SERVER_URL: server.url!,
+    {{else}}
+    NG_APP_SERVER_URL: alchemy.env.NG_APP_SERVER_URL!,
+    {{/if}}
+    {{/if}}
+  },
+  dev: {
+    command: "{{packageManager}} run dev:bare",
+    domain: "localhost:3001",
+  },
 });
 {{else if (includes frontend "astro")}}
 export const web = await Astro("web", {
@@ -39276,4 +40284,4 @@ export default defineConfig({
 `]
 ]);
 
-export const TEMPLATE_COUNT = 654;
+export const TEMPLATE_COUNT = 683;

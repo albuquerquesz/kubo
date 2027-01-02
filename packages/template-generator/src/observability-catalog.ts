@@ -51,7 +51,8 @@ const hasWebTarget = (vfs: VirtualFileSystem, config: ProjectConfig): boolean =>
 const hasViteTarget = (vfs: VirtualFileSystem, config: ProjectConfig): boolean =>
   hasWebTarget(vfs, config) &&
   !config.frontend.includes("next") &&
-  !config.frontend.includes("nuxt");
+  !config.frontend.includes("nuxt") &&
+  !config.frontend.includes("angular");
 
 const hasServerTarget = (vfs: VirtualFileSystem, config: ProjectConfig): boolean =>
   hasPackage(vfs, appFile(config, "server", "package.json"));
@@ -77,6 +78,7 @@ const OBSERVABILITY_TARGETS: Record<ObservabilityTarget, TargetMatcher> = {
   solid: hasFrontendTarget("solid"),
   svelte: hasFrontendTarget("svelte"),
   astro: hasFrontendTarget("astro"),
+  angular: hasFrontendTarget("angular"),
   server: hasServerTarget,
   "node-server": (vfs, config) => hasServerTarget(vfs, config) && config.runtime !== "workers",
   "server-api": (vfs, config) => hasServerTarget(vfs, config) && hasErrorHandlingApi(config),

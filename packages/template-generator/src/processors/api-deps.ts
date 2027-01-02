@@ -17,6 +17,7 @@ type FrontendType = {
   hasSvelteWeb: boolean;
   hasSolidWeb: boolean;
   hasAstroWeb: boolean;
+  hasAngularWeb: boolean;
   hasNative: boolean;
 };
 
@@ -27,6 +28,7 @@ function getFrontendType(frontend: Frontend[]): FrontendType {
     hasSvelteWeb: frontend.includes("svelte"),
     hasSolidWeb: frontend.includes("solid"),
     hasAstroWeb: frontend.includes("astro"),
+    hasAngularWeb: frontend.includes("angular"),
     hasNative: hasNativeFrontend(frontend),
   };
 }
@@ -241,6 +243,17 @@ function addWebClientDeps(
       vfs,
       packagePath: webPath,
       dependencies: ["@orpc/client"],
+    });
+  } else if (api === "orpc" && frontendType.hasAngularWeb) {
+    addPackageDependency({
+      vfs,
+      packagePath: webPath,
+      dependencies: [
+        "@orpc/tanstack-query",
+        "@orpc/client",
+        "@orpc/server",
+        "@tanstack/angular-query",
+      ],
     });
   }
 }

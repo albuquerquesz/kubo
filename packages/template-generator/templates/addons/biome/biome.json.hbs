@@ -25,6 +25,9 @@
 			"!**/.wrangler",
 			"!**/.alchemy",
 			"!**/.svelte-kit",
+			{{#if (includes frontend "angular")}}
+			"!**/.angular",
+			{{/if}}
 			"!**/wrangler.jsonc",
 			"!**/.source",
 			"!**/convex/_generated"
