@@ -9310,7 +9310,9 @@ const handleSignOut = async () => {
 import { useQuery } from '@tanstack/vue-query'
 {{/if}}
 const { $authClient, $orpc } = useNuxtApp()
-const runtimeConfig = useRuntimeConfig()
+{{#if (and (includes payments "abacatepay") (ne backend "self"))}}
+const serverUrl = useServerUrl()
+{{/if}}
 
 definePageMeta({
   middleware: ['auth']
@@ -9329,7 +9331,7 @@ const privateData = useQuery({
 
 {{#if (includes payments "abacatepay")}}
 const openCheckout = async () => {
-  const baseUrl = {{#if (eq backend "self")}}""{{else}}runtimeConfig.public.serverUrl{{/if}}
+  const baseUrl = {{#if (eq backend "self")}}""{{else}}serverUrl{{/if}}
   const response = await fetch(\`\${baseUrl}/api/payments/abacatepay/checkout\`, {
     method: 'POST',
   })
@@ -19978,7 +19980,7 @@ const SUGGESTIONS = [
 ] as const
 
 const input = ref('')
-const aiApiUrl = {{#if (eq backend "self")}}'/api/ai'{{else}}\`\${useRuntimeConfig().public.serverUrl}/ai\`{{/if}}
+const aiApiUrl = {{#if (eq backend "self")}}'/api/ai'{{else}}\`\${useServerUrl()}/ai\`{{/if}}
 
 const { messages, status, error, sendMessage, stop, regenerate } = useChat({
   transport: new DefaultChatTransport({
@@ -29548,6 +29550,11 @@ module.exports = uniwindConfig;
 
 declare module "*.css";
 `],
+  ["frontend/nuxt-server-url/app/composables/useServerUrl.ts", `// Pages join this address and a path, so a trailing slash would be doubled.
+export function useServerUrl() {
+  return useRuntimeConfig().public.serverUrl.replace(/\\/+$/, "");
+}
+`],
   ["frontend/nuxt/_gitignore", `# Nuxt dev/build outputs
 .output
 .data
@@ -29669,9 +29676,6 @@ import { useConvexQuery } from "convex-vue";
 const { $orpc } = useNuxtApp()
 import { useQuery } from '@tanstack/vue-query'
   {{/unless}}
-  {{#if (includes payments "abacatepay")}}
-const config = useRuntimeConfig()
-  {{/if}}
 {{/if}}
 
 const TITLE_TEXT = \`
@@ -29704,9 +29708,12 @@ onServerPrefetch(async () => {
   {{/unless}}
 {{/if}}
 {{#if (and (includes payments "abacatepay") (ne backend "convex"))}}
+{{#if (ne backend "self")}}
+const serverUrl = useServerUrl()
+{{/if}}
 
 async function openCheckout() {
-  const baseUrl = {{#if (eq backend "self")}}""{{else}}config.public.serverUrl{{/if}}
+  const baseUrl = {{#if (eq backend "self")}}""{{else}}serverUrl{{/if}}
   const response = await fetch(\`\${baseUrl}/api/payments/abacatepay/checkout\`, {
     method: "POST",
   })
@@ -37556,7 +37563,7 @@ const checkout = ref<{ status?: string } | null>(null)
 onMounted(async () => {
   if (!orderId.value) return
 
-  const baseUrl = {{#if (eq backend "self")}}""{{else}}useRuntimeConfig().public.serverUrl.replace(/\\/+$/, ""){{/if}}
+  const baseUrl = {{#if (eq backend "self")}}""{{else}}useServerUrl(){{/if}}
   const payload = await $fetch<{ data?: { status?: string } }>(
     \`\${baseUrl}/api/payments/abacatepay/checkout/\${encodeURIComponent(orderId.value)}\`,
   ).catch(() => null)
@@ -38052,7 +38059,7 @@ onMounted(async () => {
   const config = useRuntimeConfig()
   const stripe = await loadStripe(config.public.stripePublishableKey)
   if (!stripe || !container.value) return
-  const baseUrl = {{#if (eq backend "self")}}""{{else}}config.public.serverUrl.replace(/\\/+$/, ""){{/if}}
+  const baseUrl = {{#if (eq backend "self")}}""{{else}}useServerUrl(){{/if}}
   const checkout = await stripe.initEmbeddedCheckout({ fetchClientSecret: () => fetchStripeClientSecret(baseUrl) })
   checkout.mount(container.value)
 })
@@ -38064,8 +38071,7 @@ const status = ref('pending')
 onMounted(async () => {
   const sessionId = new URLSearchParams(window.location.search).get('session_id')
   if (!sessionId) return
-  const config = useRuntimeConfig()
-  const baseUrl = {{#if (eq backend "self")}}''{{else}}config.public.serverUrl.replace(/\\/+$/, ''){{/if}}
+  const baseUrl = {{#if (eq backend "self")}}''{{else}}useServerUrl(){{/if}}
   const payload = await $fetch<{ data?: { paymentStatus?: string } }>(\`\${baseUrl}/api/payments/stripe/checkout/\${encodeURIComponent(sessionId)}\`).catch(() => null)
   status.value = payload?.data?.paymentStatus ?? 'pending'
 })
@@ -38346,4 +38352,4 @@ export default defineConfig({
 `]
 ]);
 
-export const TEMPLATE_COUNT = 630;
+export const TEMPLATE_COUNT = 631;

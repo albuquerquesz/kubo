@@ -24,6 +24,9 @@ export async function processFrontendTemplates(
   const hasNativeUniwind = config.frontend.includes("native-uniwind");
   const hasUnistyles = config.frontend.includes("native-unistyles");
   const isConvex = config.backend === "convex";
+  const callsSeparateServer =
+    !["self", "convex", "none"].includes(config.backend) &&
+    (config.payments.length > 0 || config.examples.includes("ai"));
 
   if (hasWebFrontend(config.frontend)) {
     if (hasReactWeb) {
@@ -41,6 +44,15 @@ export async function processFrontendTemplates(
       }
     } else if (hasNuxtWeb) {
       processTemplatesFromPrefix(vfs, templates, "frontend/nuxt", appDir(config, "web"), config);
+      if (callsSeparateServer) {
+        processTemplatesFromPrefix(
+          vfs,
+          templates,
+          "frontend/nuxt-server-url",
+          appDir(config, "web"),
+          config,
+        );
+      }
     } else if (hasSvelteWeb) {
       processTemplatesFromPrefix(vfs, templates, "frontend/svelte", appDir(config, "web"), config);
     } else if (hasSolidWeb) {

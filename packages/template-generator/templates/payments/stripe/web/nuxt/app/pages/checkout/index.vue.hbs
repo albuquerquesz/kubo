@@ -6,7 +6,7 @@ onMounted(async () => {
   const config = useRuntimeConfig()
   const stripe = await loadStripe(config.public.stripePublishableKey)
   if (!stripe || !container.value) return
-  const baseUrl = {{#if (eq backend "self")}}""{{else}}config.public.serverUrl.replace(/\/+$/, ""){{/if}}
+  const baseUrl = {{#if (eq backend "self")}}""{{else}}useServerUrl(){{/if}}
   const checkout = await stripe.initEmbeddedCheckout({ fetchClientSecret: () => fetchStripeClientSecret(baseUrl) })
   checkout.mount(container.value)
 })

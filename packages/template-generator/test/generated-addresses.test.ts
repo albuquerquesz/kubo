@@ -191,6 +191,51 @@ describe("address of a separate server in the browser", () => {
 
     expect(output).toBe("https://api.shop.com\n");
   });
+
+  it("drops the trailing slash in Nuxt", async () => {
+    const file = await writeGenerated("apps/web/app/composables/useServerUrl.ts", {
+      frontend: ["nuxt"],
+    });
+    const { output } = await run(
+      [
+        "-e",
+        `globalThis.useRuntimeConfig = () => ({ public: { serverUrl: "https://api.shop.com/" } });
+         const { useServerUrl } = await import(${JSON.stringify(file)}); console.log(useServerUrl())`,
+      ],
+      {},
+    );
+
+    expect(output).toBe("https://api.shop.com\n");
+  });
+
+  it("has no address helper in Nuxt without a separate server", async () => {
+    const file = await writeGenerated("apps/web/app/composables/useServerUrl.ts", {
+      frontend: ["nuxt"],
+      backend: "self",
+      runtime: "none",
+      serverDeploy: "none",
+    });
+
+    expect(await Bun.file(file).text()).toBe("");
+  });
+
+  it.each([
+    "app/pages/index.vue",
+    "app/pages/dashboard.vue",
+    "app/pages/ai.vue",
+    "app/pages/success.vue",
+    "app/pages/checkout/index.vue",
+    "app/pages/checkout/return.vue",
+  ])("reads the address without the trailing slash in Nuxt %s", async (page) => {
+    const file = await writeGenerated(`apps/web/${page}`, {
+      frontend: ["nuxt"],
+      examples: ["ai"],
+    });
+    const content = await Bun.file(file).text();
+
+    expect(content).toContain("useServerUrl()");
+    expect(content).not.toContain("public.serverUrl");
+  });
 });
 
 describe("addresses in a Cloudflare deploy", () => {

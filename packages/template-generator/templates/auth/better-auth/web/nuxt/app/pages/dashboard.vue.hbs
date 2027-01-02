@@ -3,7 +3,9 @@
 import { useQuery } from '@tanstack/vue-query'
 {{/if}}
 const { $authClient, $orpc } = useNuxtApp()
-const runtimeConfig = useRuntimeConfig()
+{{#if (and (includes payments "abacatepay") (ne backend "self"))}}
+const serverUrl = useServerUrl()
+{{/if}}
 
 definePageMeta({
   middleware: ['auth']
@@ -22,7 +24,7 @@ const privateData = useQuery({
 
 {{#if (includes payments "abacatepay")}}
 const openCheckout = async () => {
-  const baseUrl = {{#if (eq backend "self")}}""{{else}}runtimeConfig.public.serverUrl{{/if}}
+  const baseUrl = {{#if (eq backend "self")}}""{{else}}serverUrl{{/if}}
   const response = await fetch(`${baseUrl}/api/payments/abacatepay/checkout`, {
     method: 'POST',
   })
