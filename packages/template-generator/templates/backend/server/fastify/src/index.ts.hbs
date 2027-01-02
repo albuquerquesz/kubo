@@ -1,9 +1,6 @@
 import { env } from "{{packageScope}}/env/server";
 import Fastify from "fastify";
 import fastifyCors from "@fastify/cors";
-{{#if (includes payments "stripe")}}
-import fastifyRawBody from "fastify-raw-body";
-{{/if}}
 
 {{#if (eq api "trpc")}}
 import { fastifyTRPCPlugin, type FastifyTRPCPluginOptions } from "@trpc/server/adapters/fastify";
@@ -87,9 +84,6 @@ const fastify = Fastify({
 {{/if}}
 
 fastify.register(fastifyCors, baseCorsConfig);
-{{#if (includes payments "stripe")}}
-fastify.register(fastifyRawBody, { field: "rawBody", global: false, routes: ["/api/payments/stripe/webhook"] });
-{{/if}}
 {{#if (eq auth "clerk")}}
 fastify.register(clerkPlugin, {
 	publishableKey: env.CLERK_PUBLISHABLE_KEY,
@@ -179,33 +173,6 @@ fastify.post("/api/payments/abacatepay/checkout", async ({{#if (eq auth "better-
 	reply.status(200).send({ data: checkout, success: true, error: null });
 });
 
-fastify.post(
-	"/api/payments/abacatepay/webhook",
-	{
-		config: {
-			rawBody: true,
-		},
-	},
-	async (request, reply) => {
-		const requestUrl = new URL(request.url, "http://localhost");
-		if (requestUrl.searchParams.get("webhookSecret") !== env.ABACATEPAY_WEBHOOK_SECRET) {
-			reply.status(401).send({ error: "Unauthorized" });
-			return;
-		}
-
-		const signature = request.headers["x-webhook-signature"];
-		if (!signature || Array.isArray(signature)) {
-			reply.status(400).send({ error: "Missing X-Webhook-Signature" });
-			return;
-		}
-
-		const rawBody =
-			typeof request.body === "string" ? request.body : JSON.stringify(request.body ?? {});
-		const result = await processAbacatePayWebhook(rawBody, signature);
-		reply.status(result.status).send(result.body);
-	},
-);
-
 fastify.get("/api/payments/abacatepay/checkout/:checkoutId", async (request, reply) => {
 	const checkout = await getStoredAbacatePayCheckout(
 		(request.params as { checkoutId: string }).checkoutId,
@@ -255,17 +222,48 @@ fastify.post('/ai', async function (request) {
 fastify.post("/api/payments/stripe/checkout", async () => ({
 	data: await createStripeEmbeddedCheckout(), success: true, error: null,
 }));
-fastify.post("/api/payments/stripe/webhook", { config: { rawBody: true } }, async (request, reply) => {
-	const signature = request.headers["stripe-signature"];
-	if (typeof signature !== "string") return reply.status(400).send({ error: "Missing Stripe-Signature" });
-	const rawBody = (request as typeof request & { rawBody?: Buffer | string }).rawBody;
-	if (!rawBody) return reply.status(400).send({ error: "Missing raw webhook body" });
-	const result = await processStripeWebhook(typeof rawBody === "string" ? rawBody : rawBody.toString("utf8"), signature);
-	return reply.status(result.status).send(result.body);
-});
 fastify.get("/api/payments/stripe/checkout/:sessionId", async (request, reply) => {
 	try { return { data: await getStripeCheckoutSession((request.params as { sessionId: string }).sessionId), success: true, error: null }; }
 	catch { return reply.status(404).send({ error: "Checkout session not found" }); }
+});
+{{/if}}
+
+{{#if (or (includes payments "abacatepay") (includes payments "stripe"))}}
+fastify.register(async (webhookApp) => {
+	// The signature covers the exact text received, so these routes must not parse the JSON.
+	webhookApp.removeAllContentTypeParsers();
+	webhookApp.addContentTypeParser("*", { parseAs: "string" }, (_request, body, done) => {
+		done(null, body);
+	});
+
+	{{#if (includes payments "abacatepay")}}
+	webhookApp.post("/api/payments/abacatepay/webhook", async (request, reply) => {
+		const requestUrl = new URL(request.url, "http://localhost");
+		if (requestUrl.searchParams.get("webhookSecret") !== env.ABACATEPAY_WEBHOOK_SECRET) {
+			reply.status(401).send({ error: "Unauthorized" });
+			return;
+		}
+
+		const signature = request.headers["x-webhook-signature"];
+		if (!signature || Array.isArray(signature)) {
+			reply.status(400).send({ error: "Missing X-Webhook-Signature" });
+			return;
+		}
+
+		const rawBody = typeof request.body === "string" ? request.body : "";
+		const result = await processAbacatePayWebhook(rawBody, signature);
+		reply.status(result.status).send(result.body);
+	});
+	{{/if}}
+	{{#if (includes payments "stripe")}}
+	webhookApp.post("/api/payments/stripe/webhook", async (request, reply) => {
+		const signature = request.headers["stripe-signature"];
+		if (typeof signature !== "string") return reply.status(400).send({ error: "Missing Stripe-Signature" });
+		if (typeof request.body !== "string") return reply.status(400).send({ error: "Missing raw webhook body" });
+		const result = await processStripeWebhook(request.body, signature);
+		return reply.status(result.status).send(result.body);
+	});
+	{{/if}}
 });
 {{/if}}
 

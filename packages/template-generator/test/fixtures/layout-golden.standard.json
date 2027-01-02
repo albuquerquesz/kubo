@@ -2948,7 +2948,7 @@
       "apps/server/.env": "1002e698a2baafe2",
       "apps/server/.gitignore": "2778057c6d587333",
       "apps/server/package.json": "e209246db75d6f64",
-      "apps/server/src/index.ts": "faacae149219e868",
+      "apps/server/src/index.ts": "b37799119c7995b4",
       "apps/server/tsconfig.json": "d6630b25a15dbe18",
       "apps/server/tsdown.config.ts": "209d180f84c163d4",
       "apps/web/.env": "de639713864716a6",
