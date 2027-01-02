@@ -7,12 +7,14 @@ type SpinnerLike = {
   start(message: string): void;
   stop(message?: string): void;
   message(message: string): void;
+  clear(): void;
 };
 
 const noopSpinner: SpinnerLike = {
   start() {},
   stop() {},
   message() {},
+  clear() {},
 };
 
 export function createSpinner(): SpinnerLike {

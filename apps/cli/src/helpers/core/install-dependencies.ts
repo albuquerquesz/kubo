@@ -34,12 +34,16 @@ export async function installDependencies({
 
   const s = createSpinner();
 
-  s.start(`Running ${packageManager} install...`);
+  const installMessage = `Running ${packageManager} install...`;
 
-  const slowInstallTimer = setTimeout(
-    () => cliLog.warn(getSlowInstallMessage(packageManager)),
-    slowInstallMs,
-  );
+  s.start(installMessage);
+
+  const slowInstallTimer = setTimeout(() => {
+    // A message written over an active spinner leaves one of its lines on the screen.
+    s.clear();
+    cliLog.warn(getSlowInstallMessage(packageManager));
+    s.start(installMessage);
+  }, slowInstallMs);
 
   const result = await Result.tryPromise({
     try: async () => {
