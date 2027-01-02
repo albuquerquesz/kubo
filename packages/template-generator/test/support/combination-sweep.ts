@@ -178,41 +178,47 @@ function createCandidate(draft: SweepDraft) {
   return { key: JSON.stringify(choices), config, interactions, gain: interactions.length };
 }
 
+const FULL_STACK_VARIANTS = [
+  { webDeploy: "cloudflare", observability: [] },
+  { webDeploy: "none", observability: ["sentry"] },
+] satisfies Pick<SweepDraft, "webDeploy" | "observability">[];
+
 /**
- * Full-stack projects on Cloudflare get their own code for reading variables and creating the
- * request context. It takes five choices to reach it, and pairs and trios cannot promise that.
+ * Full-stack projects get their own code for reading variables, on Cloudflare and with Sentry, and
+ * for creating the request context. Pairs and trios cannot promise to reach it.
  */
-function listFullStackWorkers(): Candidate[] {
-  const drafts = FrontendSchema.options.flatMap((frontend) =>
-    DIMENSIONS.api.flatMap((api) =>
-      DIMENSIONS.auth.map((auth) =>
-        createCandidate({
-          frontend: [frontend],
-          backend: "self",
-          runtime: "none",
-          database: "sqlite",
-          orm: "drizzle",
-          api,
-          auth,
-          examples: [],
-          payments: [],
-          communication: [],
-          observability: [],
-          architecture: "standard",
-          webDeploy: "cloudflare",
-          serverDeploy: "none",
-        }),
+function listFullStackProjects(): Candidate[] {
+  const drafts = FULL_STACK_VARIANTS.flatMap((variant) =>
+    FrontendSchema.options.flatMap((frontend) =>
+      DIMENSIONS.api.flatMap((api) =>
+        DIMENSIONS.auth.map((auth) =>
+          createCandidate({
+            ...variant,
+            frontend: [frontend],
+            backend: "self",
+            runtime: "none",
+            database: "sqlite",
+            orm: "drizzle",
+            api,
+            auth,
+            examples: [],
+            payments: [],
+            communication: [],
+            architecture: "standard",
+            serverDeploy: "none",
+          }),
+        ),
       ),
     ),
   );
   return drafts.filter((candidate) => candidate !== undefined);
 }
 
-/** The full-stack Workers projects, then whichever covers the most interactions still unseen. */
+/** The required full-stack projects, then whichever covers the most interactions still unseen. */
 export function pickSweepConfigs(limit: number) {
   const random = createRandom(20270102);
   const pick = <T>(values: readonly T[]) => values[Math.floor(random() * values.length)];
-  const required = new Map(listFullStackWorkers().map((candidate) => [candidate.key, candidate]));
+  const required = new Map(listFullStackProjects().map((candidate) => [candidate.key, candidate]));
   const pool = new Map(required);
 
   for (let index = 0; index < POOL_SIZE; index++) {
