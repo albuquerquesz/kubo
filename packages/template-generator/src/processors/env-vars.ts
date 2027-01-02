@@ -678,8 +678,7 @@ export function processEnvVariables(vfs: VirtualFileSystem, config: ProjectConfi
   }
 
   if (webDeploy === "docker" && hasWebApp) {
-    const hasClerkBuildArgFrontend =
-      hasNextJs || hasReactRouter || hasTanStackRouter || hasTanStackStart;
+    const hasReactWebApp = hasNextJs || hasReactRouter || hasTanStackRouter || hasTanStackStart;
     const convexBuildArg = hasNextJs
       ? "NEXT_PUBLIC_CONVEX_URL"
       : hasSvelte || hasAstro
@@ -698,8 +697,21 @@ export function processEnvVariables(vfs: VirtualFileSystem, config: ProjectConfi
       {
         key: clerkBuildArg,
         value: "",
-        condition: auth === "clerk" && hasClerkBuildArgFrontend,
+        condition: auth === "clerk" && hasReactWebApp,
         comment: "Baked into the web image at docker compose build time",
+      },
+      {
+        key: getPublicEnvKey(frontend, "CONVEX_SITE_URL"),
+        value: CONVEX_SITE_URL_PLACEHOLDER,
+        condition: backend === "convex" && auth === "better-auth" && hasReactWebApp,
+        comment: "Baked into the web image at docker compose build time",
+      },
+      {
+        // Nuxt and Svelte read this key at runtime, from the env file of the web app.
+        key: getPublicEnvKey(frontend, "STRIPE_PUBLISHABLE_KEY"),
+        value: "",
+        condition: payments.includes("stripe") && !hasNuxt && !hasSvelte,
+        comment: "Stripe publishable key (pk_...), baked into the web image at build time",
       },
     ];
     if (rootComposeVars.some((v) => v.condition)) {

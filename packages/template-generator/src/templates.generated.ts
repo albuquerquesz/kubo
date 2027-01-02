@@ -16113,7 +16113,7 @@ services:
     build:
       context: .
       dockerfile: {{layoutPath "app:web"}}/Dockerfile
-{{#if (and (not (includes frontend "nuxt")) (or (and (ne backend "self") (ne backend "none") (ne backend "convex")) (eq backend "convex") (and (eq auth "clerk") (or (includes frontend "next") (includes frontend "react-router") (includes frontend "tanstack-router") (includes frontend "tanstack-start")))))}}
+{{#if (and (not (includes frontend "nuxt")) (or (and (ne backend "self") (ne backend "none") (ne backend "convex")) (eq backend "convex") (and (eq auth "clerk") (or (includes frontend "next") (includes frontend "react-router") (includes frontend "tanstack-router") (includes frontend "tanstack-start"))) (and (includes payments "stripe") (not (includes frontend "svelte")))))}}
       args:
 {{#if (and (ne backend "self") (ne backend "none") (ne backend "convex"))}}
         {{#if (includes frontend "next")}}NEXT_PUBLIC_SERVER_URL{{else if (or (includes frontend "svelte") (includes frontend "astro"))}}PUBLIC_SERVER_URL{{else}}VITE_SERVER_URL{{/if}}: http://localhost:3000
@@ -16123,6 +16123,12 @@ services:
 {{/if}}
 {{#if (and (eq auth "clerk") (or (includes frontend "next") (includes frontend "react-router") (includes frontend "tanstack-router") (includes frontend "tanstack-start")))}}
         {{#if (includes frontend "next")}}NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: \${NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY:-}{{else}}VITE_CLERK_PUBLISHABLE_KEY: \${VITE_CLERK_PUBLISHABLE_KEY:-}{{/if}}
+{{/if}}
+{{#if (and (eq backend "convex") (eq auth "better-auth") (not (or (includes frontend "solid") (includes frontend "svelte") (includes frontend "astro"))))}}
+        {{#if (includes frontend "next")}}NEXT_PUBLIC_CONVEX_SITE_URL: \${NEXT_PUBLIC_CONVEX_SITE_URL:-}{{else}}VITE_CONVEX_SITE_URL: \${VITE_CONVEX_SITE_URL:-}{{/if}}
+{{/if}}
+{{#if (and (includes payments "stripe") (not (includes frontend "nuxt")) (not (includes frontend "svelte")))}}
+        {{#if (includes frontend "next")}}NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: \${NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY:-}{{else if (includes frontend "astro")}}PUBLIC_STRIPE_PUBLISHABLE_KEY: \${PUBLIC_STRIPE_PUBLISHABLE_KEY:-}{{else}}VITE_STRIPE_PUBLISHABLE_KEY: \${VITE_STRIPE_PUBLISHABLE_KEY:-}{{/if}}
 {{/if}}
 {{/if}}
     init: true
@@ -16163,10 +16169,13 @@ services:
 {{/if}}
 {{else}}
 {{#if (eq serverDeploy "docker")}}
-{{#if (or (includes frontend "next") (includes frontend "nuxt"))}}
+{{#if (or (includes frontend "next") (includes frontend "nuxt") (includes frontend "astro"))}}
     environment:
 {{#if (includes frontend "next")}}
       NEXT_PUBLIC_SERVER_URL: http://server:3000
+{{/if}}
+{{#if (includes frontend "astro")}}
+      PUBLIC_SERVER_URL: http://server:3000
 {{/if}}
 {{#if (includes frontend "nuxt")}}
       NUXT_SERVER_URL: http://server:3000
@@ -16380,6 +16389,10 @@ ENV PUBLIC_SERVER_URL=\${PUBLIC_SERVER_URL}
 ARG PUBLIC_CONVEX_URL
 ENV PUBLIC_CONVEX_URL=\${PUBLIC_CONVEX_URL}
 {{/if}}
+{{#if (includes payments "stripe")}}
+ARG PUBLIC_STRIPE_PUBLISHABLE_KEY
+ENV PUBLIC_STRIPE_PUBLISHABLE_KEY=\${PUBLIC_STRIPE_PUBLISHABLE_KEY}
+{{/if}}
 ENV NODE_ENV=production
 RUN cd {{layoutPath "app:web"}} && {{packageManager}} run build
 ENV SKIP_ENV_VALIDATION=
@@ -16482,6 +16495,14 @@ ENV NEXT_PUBLIC_CONVEX_URL=\${NEXT_PUBLIC_CONVEX_URL}
 ARG NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY
 ENV NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=\${NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY}
 {{/if}}
+{{#if (and (eq backend "convex") (eq auth "better-auth"))}}
+ARG NEXT_PUBLIC_CONVEX_SITE_URL
+ENV NEXT_PUBLIC_CONVEX_SITE_URL=\${NEXT_PUBLIC_CONVEX_SITE_URL}
+{{/if}}
+{{#if (includes payments "stripe")}}
+ARG NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY
+ENV NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=\${NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY}
+{{/if}}
 ENV NODE_ENV=production
 RUN cd {{layoutPath "app:web"}} && {{packageManager}} run build
 # standalone output excludes public/; ensure it exists so the runner copy never fails
@@ -16540,6 +16561,14 @@ ENV VITE_CONVEX_URL=\${VITE_CONVEX_URL}
 ARG VITE_CLERK_PUBLISHABLE_KEY
 ENV VITE_CLERK_PUBLISHABLE_KEY=\${VITE_CLERK_PUBLISHABLE_KEY}
 {{/if}}
+{{#if (and (eq backend "convex") (eq auth "better-auth"))}}
+ARG VITE_CONVEX_SITE_URL
+ENV VITE_CONVEX_SITE_URL=\${VITE_CONVEX_SITE_URL}
+{{/if}}
+{{#if (includes payments "stripe")}}
+ARG VITE_STRIPE_PUBLISHABLE_KEY
+ENV VITE_STRIPE_PUBLISHABLE_KEY=\${VITE_STRIPE_PUBLISHABLE_KEY}
+{{/if}}
 ENV NODE_ENV=production
 RUN cd {{layoutPath "app:web"}} && {{packageManager}} run build
 
@@ -16590,6 +16619,14 @@ ENV VITE_CONVEX_URL=\${VITE_CONVEX_URL}
 {{#if (eq auth "clerk")}}
 ARG VITE_CLERK_PUBLISHABLE_KEY
 ENV VITE_CLERK_PUBLISHABLE_KEY=\${VITE_CLERK_PUBLISHABLE_KEY}
+{{/if}}
+{{#if (and (eq backend "convex") (eq auth "better-auth"))}}
+ARG VITE_CONVEX_SITE_URL
+ENV VITE_CONVEX_SITE_URL=\${VITE_CONVEX_SITE_URL}
+{{/if}}
+{{#if (includes payments "stripe")}}
+ARG VITE_STRIPE_PUBLISHABLE_KEY
+ENV VITE_STRIPE_PUBLISHABLE_KEY=\${VITE_STRIPE_PUBLISHABLE_KEY}
 {{/if}}
 ENV NODE_ENV=production
 RUN cd {{layoutPath "app:web"}} && {{packageManager}} run build
@@ -16658,6 +16695,14 @@ ENV VITE_CONVEX_URL=\${VITE_CONVEX_URL}
 ARG VITE_CLERK_PUBLISHABLE_KEY
 ENV VITE_CLERK_PUBLISHABLE_KEY=\${VITE_CLERK_PUBLISHABLE_KEY}
 {{/if}}
+{{#if (and (eq backend "convex") (eq auth "better-auth"))}}
+ARG VITE_CONVEX_SITE_URL
+ENV VITE_CONVEX_SITE_URL=\${VITE_CONVEX_SITE_URL}
+{{/if}}
+{{#if (includes payments "stripe")}}
+ARG VITE_STRIPE_PUBLISHABLE_KEY
+ENV VITE_STRIPE_PUBLISHABLE_KEY=\${VITE_STRIPE_PUBLISHABLE_KEY}
+{{/if}}
 ENV NODE_ENV=production
 RUN cd {{layoutPath "app:web"}} && {{packageManager}} run build
 ENV SKIP_ENV_VALIDATION=
@@ -16710,6 +16755,10 @@ ENV VITE_SERVER_URL=\${VITE_SERVER_URL}
 {{#if (eq backend "convex")}}
 ARG VITE_CONVEX_URL
 ENV VITE_CONVEX_URL=\${VITE_CONVEX_URL}
+{{/if}}
+{{#if (includes payments "stripe")}}
+ARG VITE_STRIPE_PUBLISHABLE_KEY
+ENV VITE_STRIPE_PUBLISHABLE_KEY=\${VITE_STRIPE_PUBLISHABLE_KEY}
 {{/if}}
 ENV NODE_ENV=production
 RUN cd {{layoutPath "app:web"}} && {{packageManager}} run build
