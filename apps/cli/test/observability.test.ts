@@ -369,6 +369,73 @@ describe("Sentry observability", () => {
     }
   });
 
+  async function loadSentryOptions(source: string) {
+    const script = new Bun.Transpiler({ loader: "ts" }).transformSync(source);
+    const { sentryOptions } = await import(
+      `data:text/javascript;base64,${Buffer.from(script).toString("base64")}`
+    );
+    return sentryOptions;
+  }
+
+  it("cleans error messages from databases, runtimes and URLs", async () => {
+    const files = await generateFiles({});
+    const options = await loadSentryOptions(read(files, "apps/web/src/lib/sentry-options.ts"));
+    const clean = (message: string): string => options.beforeSend({ message }).message;
+    const prismaCall =
+      'Invalid `prisma.user.create()` invocation in\n/app/index.ts:12:3\n\n→ 12 create({\n  data: {\n    name: "secret"\n  }\n})';
+
+    expect(clean("maria@163.com and jane%40mail.test")).toBe("[email] and [email]");
+    expect(clean("at /node_modules/next@16.1.2/x.js")).toBe("at /node_modules/next@16.1.2/x.js");
+    expect(clean("postgres://app:secret@localhost:5432/db")).toBe("postgres://app:@localhost:5432/db");
+    expect(clean(`${prismaCall}\n\nArgument \`email\` is missing.`)).toBe(
+      "Invalid `prisma.user.create()` failed: Argument `email` is missing.",
+    );
+    expect(clean(prismaCall)).toBe("Invalid `prisma.user.create()` failed");
+    expect(clean(`Unexpected token 's', "secret" is not valid JSON`)).toBe(
+      "Unexpected token 's' in JSON",
+    );
+  });
+
+  it("cleans huge messages without blocking, whatever the cut leaves at the end", async () => {
+    const files = await generateFiles({});
+    const options = await loadSentryOptions(read(files, "apps/web/src/lib/sentry-options.ts"));
+    const clean = (message: string): string => options.beforeSend({ message }).message;
+
+    const start = performance.now();
+    for (const piece of [", ", "a,", "?", "#", "a@", '"', "\n\n", "://", "` invocation", "a"]) {
+      expect(clean(piece.repeat(1_000_000 / piece.length)).length).toBeLessThan(2100);
+    }
+    // Ten messages of 1 MB. They take a few milliseconds; a quadratic pattern takes minutes.
+    expect(performance.now() - start).toBeLessThan(1000);
+
+    const secrets = [
+      "maria.secret@163.com",
+      "https://app.test/?token=secret",
+      "postgres://app:secret@localhost/db",
+    ];
+    for (const secret of secrets) {
+      for (let before = 1900; before <= 2001; before++) {
+        expect(clean(`${"a".repeat(before)} ${secret} end ${"b ".repeat(200)}`)).not.toMatch(
+          /secret|163/,
+        );
+      }
+    }
+  });
+
+  it("does not start the SDK without a DSN", async () => {
+    const webs = WEB_CASES.map(([frontend]): Stack => ({ frontend: [frontend], api: "orpc" }));
+    const workers = { runtime: "workers", serverDeploy: "cloudflare" } satisfies Stack;
+    for (const stack of [...webs, workers]) {
+      for (const [path, content] of await generateFiles(stack)) {
+        if (!/^apps\/.*\.tsx?$/.test(path)) continue;
+        const calls = content.match(/^.*(?<!`)Sentry\.init\(/gm)?.length ?? 0;
+        const guards = content.match(/^if \((dsn|env\.SENTRY_DSN && .*)\)/gm)?.length ?? 0;
+        expect(`${path} ${guards}`).toBe(`${path} ${calls}`);
+        if (content.includes("Sentry.withSentry(")) expect(content).toContain("env.SENTRY_DSN\n\t?");
+      }
+    }
+  });
+
   it("removes private data from what the SDK still collects", async () => {
     const files = await generateFiles({});
     const source = read(files, "apps/web/src/lib/sentry-options.ts");
@@ -377,10 +444,7 @@ describe("Sentry observability", () => {
     );
     expect(source).toContain("satisfies ExhaustiveDataCollection");
 
-    const script = new Bun.Transpiler({ loader: "ts" }).transformSync(source);
-    const { sentryOptions } = await import(
-      `data:text/javascript;base64,${Buffer.from(script).toString("base64")}`
-    );
+    const sentryOptions = await loadSentryOptions(source);
     const page =
       "https://app.test/inbox?token=secret-query&name=O'Brien(x)secret#access_token=secret";
     const sent = JSON.stringify(

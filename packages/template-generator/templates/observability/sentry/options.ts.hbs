@@ -6,20 +6,45 @@ const DISABLED_INTEGRATIONS = ["BrowserSession", "ProcessSession", "Console"];
 /** Event fields the SDK fills that can repeat what a request, a user or a clicked element holds. */
 const PRIVATE_KEYS = /quer|fragment|cookie|header|authorization|^(arguments|__serialized__)$/i;
 
-/** Private data that SDKs, runtimes and database clients put inside URLs and error messages. */
+/** Longest text worth sending. Bulk queries fail with messages of several megabytes. */
+const MAX_TEXT = 2000;
+
+/** Private data in URLs and error messages. Every pattern runs on at most `MAX_TEXT` characters. */
 const PRIVATE_TEXT: readonly (readonly [RegExp, string])[] = [
   // Query strings, and URL fragments that carry values.
-  [/\?(?=[\w%&=[~-])[^\s"<>]*/g, ""],
+  [/\?(?=[\w%&=[~+$/@-])[^\s"<>]*/g, ""],
   [/#(?=[^\s"<>]{0,200}=)[^\s"<>]*/g, ""],
-  [/[^\s@/:"'`<>()=,]{1,64}(?:@|%40)(?!\d)[^\s@/:"'`<>()=,]{1,255}\.[a-z]{2,}/gi, "[email]"],
+  // Passwords in connection URLs, then email addresses, but not versions such as `next@16.1.2`.
+  [/(:\/\/[^\s/@:]{0,64}:)[^\s/@]{1,256}@/g, "$1@"],
+  [/[^\s@/:"'`<>()=,]{1,64}(?:@|%40)(?!\d+\.\d)[^\s@/:"'`<>()=,]{1,255}\.[a-z]{2,}/gi, "[email]"],
   // Drizzle appends the values of the failed query.
   [/\nparams: [^]*/g, ""],
   // V8 quotes the body it could not parse.
-  [/, [^]*(?= is not valid JSON)/g, ""],
+  [/(Unexpected token '[^]{1,2}'), [^]*/g, "$1 in JSON"],
+  [/"[^]{0,200}" is not valid JSON/g, "Invalid JSON"],
 ];
 
+/** Prisma prints the whole call, values included, and ends with a paragraph that has the reason. */
+function dropPrismaCall(text: string): string {
+  const call = text.indexOf("` invocation");
+  if (call === -1) return text;
+  const lastParagraph = text.slice(Math.max(call, text.trimEnd().lastIndexOf("\n\n"))).trim();
+  // Without a reason, the last paragraph is still the call: numbered source lines or its start.
+  const reason = /^(?:→|\d+ |` invocation)/.test(lastParagraph) ? "" : `: ${lastParagraph}`;
+  return `${text.slice(0, call)}\` failed${reason}`;
+}
+
+/** Cuts at a space, so the end never holds half of an address the patterns would miss. */
+function shorten(text: string): string {
+  if (text.length <= MAX_TEXT) return text;
+  return `${text.slice(0, text.lastIndexOf(" ", MAX_TEXT) + 1)}…`;
+}
+
 const cleanText = (text: string): string =>
-  PRIVATE_TEXT.reduce((clean, [pattern, replacement]) => clean.replace(pattern, replacement), text);
+  PRIVATE_TEXT.reduce(
+    (clean, [pattern, replacement]) => clean.replace(pattern, replacement),
+    shorten(dropPrismaCall(text)),
+  );
 
 /** Cleans every string inside `value`, in place. */
 function cleanFields(value: unknown): void {

@@ -12,9 +12,12 @@ import { sentryOptions } from "@/lib/sentry-options";
 const isExpected = (thrown: unknown): boolean =>
   isNotFound(thrown) || (thrown instanceof Response && thrown.status < 500);
 
-Sentry.init({
-  ...sentryOptions,
-  dsn: env.{{#if (eq backend "self")}}SENTRY_DSN{{else}}VITE_SENTRY_DSN{{/if}},
-  beforeSend: (event, { originalException }) =>
-    isExpected(originalException) ? null : sentryOptions.beforeSend(event),
-});
+const dsn = env.{{#if (eq backend "self")}}SENTRY_DSN{{else}}VITE_SENTRY_DSN{{/if}};
+if (dsn) {
+  Sentry.init({
+    ...sentryOptions,
+    dsn,
+    beforeSend: (event, { originalException }) =>
+      isExpected(originalException) ? null : sentryOptions.beforeSend(event),
+  });
+}

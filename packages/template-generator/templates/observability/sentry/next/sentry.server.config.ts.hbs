@@ -7,4 +7,5 @@ import { env } from "{{packageScope}}/env/web";
 
 import { sentryOptions } from "@/lib/sentry-options";
 
-Sentry.init({ ...sentryOptions, dsn: env.{{#if (eq backend "self")}}SENTRY_DSN{{else}}NEXT_PUBLIC_SENTRY_DSN{{/if}} });
+const dsn = env.{{#if (eq backend "self")}}SENTRY_DSN{{else}}NEXT_PUBLIC_SENTRY_DSN{{/if}};
+if (dsn) Sentry.init({ ...sentryOptions, dsn });

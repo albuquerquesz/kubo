@@ -4,6 +4,6 @@ import { sentryOptions } from "./lib/sentry-options";
 
 // The dev and start scripts preload this file, so Sentry is ready before the framework loads.
 // `index.ts` imports it too, for hosts that start the app without those scripts.
-if (!Sentry.isInitialized()) {
+if (env.SENTRY_DSN && !Sentry.isInitialized()) {
   Sentry.init({ ...sentryOptions, dsn: env.SENTRY_DSN });
 }

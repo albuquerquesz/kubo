@@ -2,6 +2,7 @@ import * as Sentry from "@sentry/sveltekit";
 import { PUBLIC_SENTRY_DSN } from "$app/env/public";
 import { sentryOptions } from "#lib/sentry-options.ts";
 
-Sentry.init({ ...sentryOptions, dsn: PUBLIC_SENTRY_DSN });
+const dsn = PUBLIC_SENTRY_DSN;
+if (dsn) Sentry.init({ ...sentryOptions, dsn });
 
 export const handleError = Sentry.handleErrorWithSentry();

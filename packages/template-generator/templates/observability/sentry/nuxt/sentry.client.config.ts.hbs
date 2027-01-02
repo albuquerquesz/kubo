@@ -2,4 +2,5 @@ import * as Sentry from "@sentry/nuxt";
 
 import { sentryOptions } from "./shared/utils/sentry-options";
 
-Sentry.init({ ...sentryOptions, dsn: useRuntimeConfig().public.sentryDsn });
+const dsn = useRuntimeConfig().public.sentryDsn;
+if (dsn) Sentry.init({ ...sentryOptions, dsn });

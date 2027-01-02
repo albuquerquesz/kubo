@@ -15340,7 +15340,9 @@ export default app;
 {{/if}}
 {{#if (eq runtime "workers")}}
 {{#if (includes observability "sentry")}}
-export default Sentry.withSentry(() => ({ ...sentryOptions, dsn: env.SENTRY_DSN }), app);
+export default env.SENTRY_DSN
+	? Sentry.withSentry(() => ({ ...sentryOptions, dsn: env.SENTRY_DSN }), app)
+	: app;
 {{else}}
 export default app;
 {{/if}}
@@ -33309,7 +33311,8 @@ import { PUBLIC_SENTRY_DSN } from "astro:env/client";
 
 import { sentryOptions } from "./src/lib/sentry-options";
 
-Sentry.init({ ...sentryOptions, dsn: PUBLIC_SENTRY_DSN });
+const dsn = PUBLIC_SENTRY_DSN;
+if (dsn) Sentry.init({ ...sentryOptions, dsn });
 `],
   ["observability/sentry/astro/sentry.server.config.ts.hbs", `import * as Sentry from "@sentry/astro";
 {{#if (eq backend "self")}}
@@ -33320,7 +33323,8 @@ import { PUBLIC_SENTRY_DSN } from "astro:env/client";
 
 import { sentryOptions } from "./src/lib/sentry-options";
 
-Sentry.init({ ...sentryOptions, dsn: {{#if (eq backend "self")}}SENTRY_DSN{{else}}PUBLIC_SENTRY_DSN{{/if}} });
+const dsn = {{#if (eq backend "self")}}SENTRY_DSN{{else}}PUBLIC_SENTRY_DSN{{/if}};
+if (dsn) Sentry.init({ ...sentryOptions, dsn });
 `],
   ["observability/sentry/next/global-error.tsx.hbs", `"use client";
 
@@ -33347,7 +33351,8 @@ import { env } from "{{packageScope}}/env/web";
 
 import { sentryOptions } from "@/lib/sentry-options";
 
-Sentry.init({ ...sentryOptions, dsn: env.NEXT_PUBLIC_SENTRY_DSN });
+const dsn = env.NEXT_PUBLIC_SENTRY_DSN;
+if (dsn) Sentry.init({ ...sentryOptions, dsn });
 
 export const onRouterTransitionStart = Sentry.captureRouterTransitionStart;
 `],
@@ -33370,23 +33375,23 @@ import { env } from "{{packageScope}}/env/web";
 
 import { sentryOptions } from "@/lib/sentry-options";
 
-Sentry.init({ ...sentryOptions, dsn: env.{{#if (eq backend "self")}}SENTRY_DSN{{else}}NEXT_PUBLIC_SENTRY_DSN{{/if}} });
+const dsn = env.{{#if (eq backend "self")}}SENTRY_DSN{{else}}NEXT_PUBLIC_SENTRY_DSN{{/if}};
+if (dsn) Sentry.init({ ...sentryOptions, dsn });
 `],
   ["observability/sentry/nuxt/sentry.client.config.ts.hbs", `import * as Sentry from "@sentry/nuxt";
 
 import { sentryOptions } from "./shared/utils/sentry-options";
 
-Sentry.init({ ...sentryOptions, dsn: useRuntimeConfig().public.sentryDsn });
+const dsn = useRuntimeConfig().public.sentryDsn;
+if (dsn) Sentry.init({ ...sentryOptions, dsn });
 `],
   ["observability/sentry/nuxt/sentry.server.config.ts.hbs", `import * as Sentry from "@sentry/nuxt";
 
 import { sentryOptions } from "./shared/utils/sentry-options";
 
 // Runs before Nuxt's runtime config exists, so the DSN comes straight from the environment.
-Sentry.init({
-  ...sentryOptions,
-  dsn: process.env.{{#if (eq backend "self")}}SENTRY_DSN{{else}}NUXT_PUBLIC_SENTRY_DSN{{/if}},
-});
+const dsn = process.env.{{#if (eq backend "self")}}SENTRY_DSN{{else}}NUXT_PUBLIC_SENTRY_DSN{{/if}};
+if (dsn) Sentry.init({ ...sentryOptions, dsn });
 `],
   ["observability/sentry/options.ts.hbs", `import type { Breadcrumb, ErrorEvent, ExhaustiveDataCollection } from "{{sentryPackage}}";
 
@@ -33396,20 +33401,45 @@ const DISABLED_INTEGRATIONS = ["BrowserSession", "ProcessSession", "Console"];
 /** Event fields the SDK fills that can repeat what a request, a user or a clicked element holds. */
 const PRIVATE_KEYS = /quer|fragment|cookie|header|authorization|^(arguments|__serialized__)$/i;
 
-/** Private data that SDKs, runtimes and database clients put inside URLs and error messages. */
+/** Longest text worth sending. Bulk queries fail with messages of several megabytes. */
+const MAX_TEXT = 2000;
+
+/** Private data in URLs and error messages. Every pattern runs on at most \`MAX_TEXT\` characters. */
 const PRIVATE_TEXT: readonly (readonly [RegExp, string])[] = [
   // Query strings, and URL fragments that carry values.
-  [/\\?(?=[\\w%&=[~-])[^\\s"<>]*/g, ""],
+  [/\\?(?=[\\w%&=[~+$/@-])[^\\s"<>]*/g, ""],
   [/#(?=[^\\s"<>]{0,200}=)[^\\s"<>]*/g, ""],
-  [/[^\\s@/:"'\`<>()=,]{1,64}(?:@|%40)(?!\\d)[^\\s@/:"'\`<>()=,]{1,255}\\.[a-z]{2,}/gi, "[email]"],
+  // Passwords in connection URLs, then email addresses, but not versions such as \`next@16.1.2\`.
+  [/(:\\/\\/[^\\s/@:]{0,64}:)[^\\s/@]{1,256}@/g, "$1@"],
+  [/[^\\s@/:"'\`<>()=,]{1,64}(?:@|%40)(?!\\d+\\.\\d)[^\\s@/:"'\`<>()=,]{1,255}\\.[a-z]{2,}/gi, "[email]"],
   // Drizzle appends the values of the failed query.
   [/\\nparams: [^]*/g, ""],
   // V8 quotes the body it could not parse.
-  [/, [^]*(?= is not valid JSON)/g, ""],
+  [/(Unexpected token '[^]{1,2}'), [^]*/g, "$1 in JSON"],
+  [/"[^]{0,200}" is not valid JSON/g, "Invalid JSON"],
 ];
 
+/** Prisma prints the whole call, values included, and ends with a paragraph that has the reason. */
+function dropPrismaCall(text: string): string {
+  const call = text.indexOf("\` invocation");
+  if (call === -1) return text;
+  const lastParagraph = text.slice(Math.max(call, text.trimEnd().lastIndexOf("\\n\\n"))).trim();
+  // Without a reason, the last paragraph is still the call: numbered source lines or its start.
+  const reason = /^(?:→|\\d+ |\` invocation)/.test(lastParagraph) ? "" : \`: \${lastParagraph}\`;
+  return \`\${text.slice(0, call)}\\\` failed\${reason}\`;
+}
+
+/** Cuts at a space, so the end never holds half of an address the patterns would miss. */
+function shorten(text: string): string {
+  if (text.length <= MAX_TEXT) return text;
+  return \`\${text.slice(0, text.lastIndexOf(" ", MAX_TEXT) + 1)}…\`;
+}
+
 const cleanText = (text: string): string =>
-  PRIVATE_TEXT.reduce((clean, [pattern, replacement]) => clean.replace(pattern, replacement), text);
+  PRIVATE_TEXT.reduce(
+    (clean, [pattern, replacement]) => clean.replace(pattern, replacement),
+    shorten(dropPrismaCall(text)),
+  );
 
 /** Cleans every string inside \`value\`, in place. */
 function cleanFields(value: unknown): void {
@@ -33494,7 +33524,8 @@ import { HydratedRouter } from "react-router/dom";
 
 import { sentryOptions } from "@/lib/sentry-options";
 
-Sentry.init({ ...sentryOptions, dsn: env.VITE_SENTRY_DSN });
+const dsn = env.VITE_SENTRY_DSN;
+if (dsn) Sentry.init({ ...sentryOptions, dsn });
 
 const onError: ComponentProps<typeof HydratedRouter>["onError"] = (error, info) => {
   if (isRouteErrorResponse(error) && error.status < 500) return;
@@ -33536,7 +33567,8 @@ import { env } from "{{packageScope}}/env/web";
 
 import { sentryOptions } from "@/lib/sentry-options";
 
-Sentry.init({ ...sentryOptions, dsn: env.VITE_SENTRY_DSN });
+const dsn = env.VITE_SENTRY_DSN;
+if (dsn) Sentry.init({ ...sentryOptions, dsn });
 `],
   ["observability/sentry/server/instrument.ts.hbs", `import * as Sentry from "{{sentryServerPackage}}";
 import { env } from "{{packageScope}}/env/server";
@@ -33544,7 +33576,7 @@ import { sentryOptions } from "./lib/sentry-options";
 
 // The dev and start scripts preload this file, so Sentry is ready before the framework loads.
 // \`index.ts\` imports it too, for hosts that start the app without those scripts.
-if (!Sentry.isInitialized()) {
+if (env.SENTRY_DSN && !Sentry.isInitialized()) {
   Sentry.init({ ...sentryOptions, dsn: env.SENTRY_DSN });
 }
 `],
@@ -33553,13 +33585,15 @@ import { env } from "{{packageScope}}/env/web";
 
 import { sentryOptions } from "@/lib/sentry-options";
 
-Sentry.init({ ...sentryOptions, dsn: env.VITE_SENTRY_DSN });
+const dsn = env.VITE_SENTRY_DSN;
+if (dsn) Sentry.init({ ...sentryOptions, dsn });
 `],
   ["observability/sentry/svelte/hooks.client.ts.hbs", `import * as Sentry from "@sentry/sveltekit";
 import { PUBLIC_SENTRY_DSN } from "$app/env/public";
 import { sentryOptions } from "#lib/sentry-options.ts";
 
-Sentry.init({ ...sentryOptions, dsn: PUBLIC_SENTRY_DSN });
+const dsn = PUBLIC_SENTRY_DSN;
+if (dsn) Sentry.init({ ...sentryOptions, dsn });
 
 export const handleError = Sentry.handleErrorWithSentry();
 `],
@@ -33580,7 +33614,8 @@ import { PUBLIC_SENTRY_DSN } from "$app/env/public";
 {{/if}}
 import { sentryOptions } from "#lib/sentry-options.ts";
 
-Sentry.init({ ...sentryOptions, dsn: {{#if (eq backend "self")}}SENTRY_DSN{{else}}PUBLIC_SENTRY_DSN{{/if}} });
+const dsn = {{#if (eq backend "self")}}SENTRY_DSN{{else}}PUBLIC_SENTRY_DSN{{/if}};
+if (dsn) Sentry.init({ ...sentryOptions, dsn });
 `],
   ["observability/sentry/tanstack-start/client.tsx.hbs", `import "./instrument.client";
 
@@ -33614,12 +33649,15 @@ import { sentryOptions } from "@/lib/sentry-options";
 const isExpected = (thrown: unknown): boolean =>
   isNotFound(thrown) || (thrown instanceof Response && thrown.status < 500);
 
-Sentry.init({
-  ...sentryOptions,
-  dsn: env.{{#if (eq backend "self")}}SENTRY_DSN{{else}}VITE_SENTRY_DSN{{/if}},
-  beforeSend: (event, { originalException }) =>
-    isExpected(originalException) ? null : sentryOptions.beforeSend(event),
-});
+const dsn = env.{{#if (eq backend "self")}}SENTRY_DSN{{else}}VITE_SENTRY_DSN{{/if}};
+if (dsn) {
+  Sentry.init({
+    ...sentryOptions,
+    dsn,
+    beforeSend: (event, { originalException }) =>
+      isExpected(originalException) ? null : sentryOptions.beforeSend(event),
+  });
+}
 `],
   ["observability/sentry/tanstack-start/server.ts.hbs", `import "./instrument.server";
 

@@ -3,6 +3,7 @@ import { env } from "{{packageScope}}/env/web";
 
 import { sentryOptions } from "@/lib/sentry-options";
 
-Sentry.init({ ...sentryOptions, dsn: env.NEXT_PUBLIC_SENTRY_DSN });
+const dsn = env.NEXT_PUBLIC_SENTRY_DSN;
+if (dsn) Sentry.init({ ...sentryOptions, dsn });
 
 export const onRouterTransitionStart = Sentry.captureRouterTransitionStart;

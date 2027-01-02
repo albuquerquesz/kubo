@@ -6,4 +6,5 @@ import { PUBLIC_SENTRY_DSN } from "$app/env/public";
 {{/if}}
 import { sentryOptions } from "#lib/sentry-options.ts";
 
-Sentry.init({ ...sentryOptions, dsn: {{#if (eq backend "self")}}SENTRY_DSN{{else}}PUBLIC_SENTRY_DSN{{/if}} });
+const dsn = {{#if (eq backend "self")}}SENTRY_DSN{{else}}PUBLIC_SENTRY_DSN{{/if}};
+if (dsn) Sentry.init({ ...sentryOptions, dsn });

@@ -3,7 +3,5 @@ import * as Sentry from "@sentry/nuxt";
 import { sentryOptions } from "./shared/utils/sentry-options";
 
 // Runs before Nuxt's runtime config exists, so the DSN comes straight from the environment.
-Sentry.init({
-  ...sentryOptions,
-  dsn: process.env.{{#if (eq backend "self")}}SENTRY_DSN{{else}}NUXT_PUBLIC_SENTRY_DSN{{/if}},
-});
+const dsn = process.env.{{#if (eq backend "self")}}SENTRY_DSN{{else}}NUXT_PUBLIC_SENTRY_DSN{{/if}};
+if (dsn) Sentry.init({ ...sentryOptions, dsn });

@@ -296,7 +296,9 @@ export default app;
 {{/if}}
 {{#if (eq runtime "workers")}}
 {{#if (includes observability "sentry")}}
-export default Sentry.withSentry(() => ({ ...sentryOptions, dsn: env.SENTRY_DSN }), app);
+export default env.SENTRY_DSN
+	? Sentry.withSentry(() => ({ ...sentryOptions, dsn: env.SENTRY_DSN }), app)
+	: app;
 {{else}}
 export default app;
 {{/if}}

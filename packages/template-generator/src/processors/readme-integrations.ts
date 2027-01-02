@@ -104,7 +104,9 @@ const generateSentrySetup = (config: ProjectConfig): string => {
   return `
 ## Sentry Setup
 
-Unhandled errors are reported to [Sentry](https://docs.sentry.io/platforms/javascript/). Tracing, session replay and profiling are off. The options in ${optionsFiles} tell the SDK not to collect users, headers, cookies, bodies or query strings, and remove query strings and email addresses from what is left. URL paths and the text of your own error messages are still sent, so keep private data out of both. Expected 4xx responses are not reported.
+Unhandled errors are reported to [Sentry](https://docs.sentry.io/platforms/javascript/). Tracing, session replay and profiling are off. The options in ${optionsFiles} tell the SDK not to collect users, headers, cookies, bodies or query strings. Expected 4xx responses are not reported.
+
+Each event still has the error message, the URL path, the stack trace and the lines of code around the error. The same options shorten messages and remove what they recognize in them: query strings, email addresses, and the values that Drizzle, Prisma and JSON errors repeat. They cannot recognize other private data, so keep it out of error messages, URL paths and source code.
 
 1. Create a Sentry project and copy its DSN.
 2. Set it where you want errors reported. Both the app and the build work without it, and nothing is sent:
