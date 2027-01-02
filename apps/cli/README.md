@@ -24,7 +24,7 @@ Follow the prompts to configure your project or use the `--yes` flag for default
 | Category                 | Options                                                                                                                                                                                                                                                                                                                                                              |
 | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **TypeScript**           | End-to-end type safety across all parts of your application                                                                                                                                                                                                                                                                                                          |
-| **Frontend**             | • React with TanStack Router<br>• React with React Router<br>• React with TanStack Start (SSR)<br>• Next.js<br>• SvelteKit<br>• Nuxt (Vue)<br>• SolidJS<br>• Astro<br>• React Native bare Expo<br>• React Native with NativeWind (via Expo)<br>• React Native with Unistyles (via Expo)<br>• None                                                                    |
+| **Frontend**             | • React with TanStack Router<br>• React with React Router<br>• React with TanStack Start (SSR)<br>• Next.js<br>• SvelteKit<br>• Nuxt (Vue)<br>• SolidJS<br>• Astro<br>• Angular<br>• React Native bare Expo<br>• React Native with NativeWind (via Expo)<br>• React Native with Unistyles (via Expo)<br>• None                                                       |
 | **Backend**              | • Hono<br>• Express<br>• Elysia<br>• Fastify<br>• NestJS<br>• Self (fullstack inside the web app)<br>• Convex<br>• None                                                                                                                                                                                                                                              |
 | **API Layer**            | • tRPC (type-safe APIs)<br>• oRPC (OpenAPI-compatible type-safe APIs)<br>• Orval (OpenAPI REST APIs with generated handlers or Fetch clients)<br>• None                                                                                                                                                                                                              |
 | **Runtime**              | • Bun<br>• Node.js<br>• Cloudflare Workers<br>• None                                                                                                                                                                                                                                                                                                                 |
@@ -53,7 +53,7 @@ Options:
   --auth <provider>               Authentication (better-auth, clerk, none)
   --payments <provider>           Payments provider (abacatepay, stripe, none)
   --observability <providers...>  Observability providers (himetrica, sentry, none)
-  --frontend <types...>           Frontend types (tanstack-router, react-router, tanstack-start, next, nuxt, svelte, solid, astro, native-bare, native-uniwind, native-unistyles, none)
+  --frontend <types...>           Frontend types (tanstack-router, react-router, tanstack-start, next, nuxt, svelte, solid, astro, angular, native-bare, native-uniwind, native-unistyles, none)
   --addons <types...>             Additional addons (pwa, tauri, electrobun, biome, lefthook, husky, mcp, turborepo, vite-plus, oxlint, opentui, skills, s3-storage, none)
   --examples <types...>           Examples to include (todo, ai, none)
   --testing <types...>            Testing tools (vitest, playwright, none)
@@ -250,11 +250,12 @@ npx create-kubojs@latest --frontend none --backend hono --api trpc --database no
 - **Addons 'none'**: Skips all addons.
 - **Testing 'none'**: Skips all testing tools. Playwright requires a web frontend.
 - **Examples 'none'**: Skips all example implementations (todo, AI chat).
-- **Nuxt, Svelte, SolidJS, and Astro** frontends are not compatible with tRPC; use oRPC, Orval, or no API layer.
+- **Nuxt, Svelte, SolidJS, Astro, and Angular** frontends are not compatible with tRPC; use oRPC, Orval, or no API layer.
 - **PWA support** requires TanStack Router, React Router, Next.js, or SolidJS
 - **Tauri desktop app** requires TanStack Router, React Router, TanStack Start, Next.js, Nuxt, SvelteKit, SolidJS, or Astro
 - **Electrobun desktop app** requires TanStack Router, React Router, TanStack Start, Next.js, Nuxt, SvelteKit, SolidJS, or Astro. Desktop packaging uses static web assets, so SSR-first frontends need a static/export build before desktop builds will work.
-- **AI example** is not compatible with Solid or Astro. With Convex backend, it also excludes Nuxt and Svelte.
+- **Angular** needs Node.js `^22.22.3`, `^24.15.0`, or `>=26`. It is a static web app, so it is not compatible with Convex, `--backend self`, Clerk, payments, observability, PWA, Tauri, Electrobun, or Vite+ yet.
+- **AI example** is not compatible with Solid, Astro, or Angular. With Convex backend, it also excludes Nuxt and Svelte.
 
 ## Project Structure
 

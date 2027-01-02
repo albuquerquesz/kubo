@@ -39,7 +39,7 @@ Escolher `docker` como alvo de deploy gera:
 
 - **`docker-compose.yml`** na raiz do repo define os serviços `web`, `server` e (opcionalmente) de banco, com health checks e ordem de startup.
 - **`apps/*/Dockerfile`** são builds multi-stage que instalam o workspace monorepo inteiro, buildam um app e embarcam uma imagem de runtime mínima.
-- **`nginx.conf`** é gerado para frontends SPA estáticos (TanStack Router, SolidJS), servidos por nginx em vez de um server Node.
+- **`nginx.conf`** é gerado para frontends SPA estáticos (TanStack Router, SolidJS, Angular), servidos por nginx em vez de um server Node.
 
 ## Habilitando deploy Docker
 
