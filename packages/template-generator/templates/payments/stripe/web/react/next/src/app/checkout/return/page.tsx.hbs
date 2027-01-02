@@ -18,7 +18,7 @@ async function getPaymentStatus(sessionId: string) {
 		`${getServerUrl(NEXT_PUBLIC_SERVER_URL)}/api/payments/stripe/checkout/${encodeURIComponent(sessionId)}`,
 		{ cache: "no-store" },
 	);
-	const payload: { data?: { paymentStatus?: string } } = await response.json();
+	const payload = (await response.json()) as { data?: { paymentStatus?: string } };
 	return payload.data?.paymentStatus;
 }
 {{/if}}

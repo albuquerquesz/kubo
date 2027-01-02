@@ -1,5 +1,7 @@
-import { defineSchema, defineTable } from "convex/server";
+import { defineSchema{{#if (includes examples "todo")}}, defineTable{{/if}} } from "convex/server";
+{{#if (includes examples "todo")}}
 import { v } from "convex/values";
+{{/if}}
 
 export default defineSchema({
 {{#if (includes examples "todo")}}

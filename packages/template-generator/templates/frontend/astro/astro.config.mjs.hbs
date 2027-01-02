@@ -5,7 +5,7 @@ import { parseEnv } from "node:util";
 
 {{/if}}
 import tailwindcss from "@tailwindcss/vite";
-import { defineConfig, envField } from "astro/config";
+import { defineConfig{{#if (ne backend "self")}}, envField{{/if}} } from "astro/config";
 {{#if (includes observability "sentry")}}
 import sentry from "@sentry/astro/integration";
 {{/if}}

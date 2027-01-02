@@ -29,10 +29,14 @@ import { SignUp } from "@/components/sign-up";
 import { useQuery } from "convex/react";
 import { api } from "{{packageScope}}/backend/convex/_generated/api";
 {{/if}}
-{{#unless (or (eq backend "none") (and (eq backend "convex") (eq auth "better-auth")))}}
+{{#if (or (eq api "orpc") (eq api "trpc") (and (eq backend "convex") (ne auth "better-auth")))}}
 import { Ionicons } from "@expo/vector-icons";
-{{/unless}}
-import { Button, Chip, Separator, Spinner, Surface, useThemeColor } from "heroui-native";
+import { {{#if (eq auth "clerk")}}Button, {{/if}}Chip, Separator, Spinner, Surface, useThemeColor } from "heroui-native";
+{{else if (eq auth "clerk")}}
+import { Button, Spinner, Surface } from "heroui-native";
+{{else if (eq auth "better-auth")}}
+import { Button, Surface } from "heroui-native";
+{{/if}}
 
 export default function Home() {
 {{#if (eq api "orpc")}}
@@ -56,7 +60,7 @@ const user = useQuery(api.auth.getCurrentUser, isAuthenticated ? {} : "skip");
 {{else if (eq backend "convex")}}
 const healthCheck = useQuery(api.healthcheck.get);
 {{/if}}
-{{#unless (eq backend "none")}}
+{{#if (or (eq api "orpc") (eq api "trpc") (and (eq backend "convex") (ne auth "better-auth")))}}
 const successColor = useThemeColor("success");
 const dangerColor = useThemeColor("danger");
 
@@ -64,12 +68,10 @@ const dangerColor = useThemeColor("danger");
 const isConnected = healthCheck === "OK";
 const isLoading = healthCheck === undefined;
 {{else}}
-{{#unless (eq api "none")}}
 const isConnected = healthCheck?.data === "OK";
 const isLoading = healthCheck?.isLoading;
-{{/unless}}
 {{/if}}
-{{/unless}}
+{{/if}}
 
 return (
 <Container className="px-4 pb-4">
@@ -80,7 +82,7 @@ return (
     <Text className="text-muted text-sm mt-1">Full-stack TypeScript starter</Text>
   </View>
 
-  {{#unless (or (eq backend "none") (and (eq backend "convex") (eq auth "better-auth")))}}
+  {{#if (or (eq api "orpc") (eq api "trpc") (and (eq backend "convex") (ne auth "better-auth")))}}
   <Surface variant="secondary" className="p-4 rounded-xl">
     <View className="flex-row items-center justify-between mb-3">
       <Text className="text-foreground font-medium">System Status</Text>
@@ -101,9 +103,7 @@ return (
             {{#if (eq backend "convex")}}
             Convex Backend
             {{else}}
-            {{#unless (eq api "none")}}
             {{#if (eq api "orpc")}}ORPC{{else}}TRPC{{/if}} Backend
-            {{/unless}}
             {{/if}}
           </Text>
           <Text className="text-muted text-xs mt-0.5">
@@ -124,7 +124,7 @@ return (
       </View>
     </Surface>
   </Surface>
-  {{/unless}}
+  {{/if}}
 
   {{#if (and (eq backend "convex") (eq auth "clerk"))}}
   <Authenticated>
@@ -201,7 +201,7 @@ return (
           authClient.signOut();
         }}
       >
-        Sign Out
+        <Button.Label>Sign Out</Button.Label>
       </Button>
     </View>
 

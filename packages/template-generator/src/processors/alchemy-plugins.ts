@@ -152,19 +152,6 @@ const hasAlchemyConfig = existsSync(alchemyConfigPath);`,
     );
   }
 
-  if (!sourceFile.getVariableDeclaration("isNuxtDev")) {
-    const firstExport = sourceFile
-      .getStatements()
-      .findIndex((statement) => Node.isExportAssignment(statement));
-    sourceFile.insertStatements(
-      firstExport === -1 ? sourceFile.getStatements().length : firstExport,
-      `const isNuxtDev =
-  !isNuxtPrepare &&
-  process.env.NODE_ENV !== "production" &&
-  !process.argv.some((arg) => arg === "build" || arg === "generate");`,
-    );
-  }
-
   const exportAssignment = sourceFile.getExportAssignment((d) => !d.isExportEquals());
 
   if (!exportAssignment) return;

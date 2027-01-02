@@ -99,12 +99,7 @@ export default function Providers({
         {{#if (eq auth "clerk")}}
         <ClerkApiAuthBridge />
         {{/if}}
-        {{#if (eq api "orpc")}}
         {children}
-        {{/if}}
-        {{#if (eq api "trpc")}}
-        {children}
-        {{/if}}
         <ReactQueryDevtools />
       </QueryClientProvider>
       {{else}}

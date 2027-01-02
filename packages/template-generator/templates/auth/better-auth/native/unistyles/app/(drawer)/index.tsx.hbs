@@ -59,7 +59,7 @@ export default function Home() {
 
             </View>
           ) : null}
-          {{#unless (eq api "none")}}
+          {{#if (or (eq api "orpc") (eq api "trpc"))}}
           <View style={styles.apiStatusCard}>
             <Text style={styles.cardTitle}>API Status</Text>
             <View style={styles.apiStatusRow}>
@@ -90,7 +90,7 @@ export default function Home() {
               </View>
             )}
           </View>
-          {{/unless}}
+          {{/if}}
           {!session?.user && (
             <>
               <SignIn />

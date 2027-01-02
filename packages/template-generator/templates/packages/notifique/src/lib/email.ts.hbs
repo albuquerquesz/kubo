@@ -1,4 +1,6 @@
+{{#unless (eq backend "convex")}}
 import { env } from "{{packageScope}}/env/server";
+{{/unless}}
 import { notifique } from "../notifique";
 
 export type NotifiqueEmailPriority = "high" | "normal" | "low";
@@ -28,7 +30,7 @@ export async function sendEmail(
 
 	const response = await notifique.email.send(
 			{
-				from: input.from ?? env.NOTIFIQUE_FROM_EMAIL,
+				from: input.from ?? {{#if (eq backend "convex")}}process.env.NOTIFIQUE_FROM_EMAIL ?? "Acme <noreply@example.com>"{{else}}env.NOTIFIQUE_FROM_EMAIL{{/if}},
 				...(input.fromName ? { fromName: input.fromName } : {}),
 				to: asArray(input.to),
 				subject: input.subject,

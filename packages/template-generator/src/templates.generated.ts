@@ -74,11 +74,20 @@ export const EMBEDDED_TEMPLATES: Map<string, string> = new Map([
 				"noUselessElse": "error"
 			},
 			"suspicious": {
+				{{#if (includes examples "ai")}}
+				"noArrayIndexKey": "off",
+				"noReactNativeDeepImports": "off",
+				{{/if}}
 				"noExplicitAny": "off"
 			}
 		}
 	},
 	"javascript": {
+		{{#if (eq backend "nestjs")}}
+		"parser": {
+			"unsafeParameterDecoratorsEnabled": true
+		},
+		{{/if}}
 		"formatter": {
 			"quoteStyle": "double"
 		}
@@ -1201,7 +1210,7 @@ export type CreateContextOptions = {
 {{/if}}
 };
 
-export async function createContext({{#if (eq auth "none")}}{{#if (eq webDeploy "cloudflare")}}{ env: _env }{{else}}_options{{/if}}{{else}}{ headers{{#if (eq webDeploy "cloudflare")}}, env{{/if}} }{{/if}}: CreateContextOptions) {
+export async function createContext({{#if (eq auth "none")}}{{#if (eq webDeploy "cloudflare")}}{ env }{{else}}_options{{/if}}{{else}}{ headers{{#if (eq webDeploy "cloudflare")}}, env{{/if}} }{{/if}}: CreateContextOptions) {
 {{#if (eq auth "better-auth")}}
 	const session = await {{#if (or (eq runtime "workers") (eq serverDeploy "cloudflare") (and (eq backend "self") (eq webDeploy "cloudflare")))}}createAuth({{#if (eq webDeploy "cloudflare")}}env{{/if}}){{else}}auth{{/if}}.api.getSession({ headers });
 	return {
@@ -4644,8 +4653,8 @@ export default function SignInForm({
                   onBlur={field.handleBlur}
                   onChange={(e) => field.handleChange(e.target.value)}
                 />
-                {field.state.meta.errors.map((error, index) => (
-                  <p key={\`\${field.name}-error-\${index}\`} className="text-red-500">
+                {field.state.meta.errors.map((error) => (
+                  <p key={error?.message} className="text-red-500">
                     {error?.message}
                   </p>
                 ))}
@@ -4667,8 +4676,8 @@ export default function SignInForm({
                   onBlur={field.handleBlur}
                   onChange={(e) => field.handleChange(e.target.value)}
                 />
-                {field.state.meta.errors.map((error, index) => (
-                  <p key={\`\${field.name}-error-\${index}\`} className="text-red-500">
+                {field.state.meta.errors.map((error) => (
+                  <p key={error?.message} className="text-red-500">
                     {error?.message}
                   </p>
                 ))}
@@ -4777,8 +4786,8 @@ export default function SignUpForm({
                   onBlur={field.handleBlur}
                   onChange={(e) => field.handleChange(e.target.value)}
                 />
-                {field.state.meta.errors.map((error, index) => (
-                  <p key={\`\${field.name}-error-\${index}\`} className="text-red-500">
+                {field.state.meta.errors.map((error) => (
+                  <p key={error?.message} className="text-red-500">
                     {error?.message}
                   </p>
                 ))}
@@ -4800,8 +4809,8 @@ export default function SignUpForm({
                   onBlur={field.handleBlur}
                   onChange={(e) => field.handleChange(e.target.value)}
                 />
-                {field.state.meta.errors.map((error, index) => (
-                  <p key={\`\${field.name}-error-\${index}\`} className="text-red-500">
+                {field.state.meta.errors.map((error) => (
+                  <p key={error?.message} className="text-red-500">
                     {error?.message}
                   </p>
                 ))}
@@ -4823,8 +4832,8 @@ export default function SignUpForm({
                   onBlur={field.handleBlur}
                   onChange={(e) => field.handleChange(e.target.value)}
                 />
-                {field.state.meta.errors.map((error, index) => (
-                  <p key={\`\${field.name}-error-\${index}\`} className="text-red-500">
+                {field.state.meta.errors.map((error) => (
+                  <p key={error?.message} className="text-red-500">
                     {error?.message}
                   </p>
                 ))}
@@ -5047,8 +5056,8 @@ export default function SignInForm({
                                     onBlur={field.handleBlur}
                                     onChange={(e) => field.handleChange(e.target.value)}
                                 />
-                                {field.state.meta.errors.map((error, index) => (
-                                    <p key={\`\${field.name}-error-\${index}\`} className="text-red-500">
+                                {field.state.meta.errors.map((error) => (
+                                    <p key={error?.message} className="text-red-500">
                                         {error?.message}
                                     </p>
                                 ))}
@@ -5070,8 +5079,8 @@ export default function SignInForm({
                                     onBlur={field.handleBlur}
                                     onChange={(e) => field.handleChange(e.target.value)}
                                 />
-                                {field.state.meta.errors.map((error, index) => (
-                                    <p key={\`\${field.name}-error-\${index}\`} className="text-red-500">
+                                {field.state.meta.errors.map((error) => (
+                                    <p key={error?.message} className="text-red-500">
                                         {error?.message}
                                     </p>
                                 ))}
@@ -5183,8 +5192,8 @@ export default function SignUpForm({
                                     onBlur={field.handleBlur}
                                     onChange={(e) => field.handleChange(e.target.value)}
                                 />
-                                {field.state.meta.errors.map((error, index) => (
-                                    <p key={\`\${field.name}-error-\${index}\`} className="text-red-500">
+                                {field.state.meta.errors.map((error) => (
+                                    <p key={error?.message} className="text-red-500">
                                         {error?.message}
                                     </p>
                                 ))}
@@ -5206,8 +5215,8 @@ export default function SignUpForm({
                                     onBlur={field.handleBlur}
                                     onChange={(e) => field.handleChange(e.target.value)}
                                 />
-                                {field.state.meta.errors.map((error, index) => (
-                                    <p key={\`\${field.name}-error-\${index}\`} className="text-red-500">
+                                {field.state.meta.errors.map((error) => (
+                                    <p key={error?.message} className="text-red-500">
                                         {error?.message}
                                     </p>
                                 ))}
@@ -5229,8 +5238,8 @@ export default function SignUpForm({
                                     onBlur={field.handleBlur}
                                     onChange={(e) => field.handleChange(e.target.value)}
                                 />
-                                {field.state.meta.errors.map((error, index) => (
-                                    <p key={\`\${field.name}-error-\${index}\`} className="text-red-500">
+                                {field.state.meta.errors.map((error) => (
+                                    <p key={error?.message} className="text-red-500">
                                         {error?.message}
                                     </p>
                                 ))}
@@ -5815,7 +5824,7 @@ export const Route = createFileRoute("/api/auth/$")({
   },
 });
 `],
-  ["auth/better-auth/fullstack/astro/src/env.d.ts.hbs", `/// <reference path="../.astro/types.d.ts" />
+  ["auth/better-auth/fullstack/astro/src/env.d.ts.hbs", `/// <reference types="../.astro/types.d.ts" />
 
 declare namespace App {
   interface Locals {
@@ -6050,7 +6059,7 @@ return (
       </View>
       ) : null}
 
-      {{#unless (eq api "none")}}
+      {{#if (or (eq api "orpc") (eq api "trpc"))}}
       <View style={[styles.statusCard, { backgroundColor: theme.card, borderColor: theme.border }]}>
         <Host style={styles.cardTitleHost} matchContents=\\{{ vertical: true }}>
           <ExpoUIText
@@ -6104,7 +6113,7 @@ return (
         </Host>
         )}
       </View>
-      {{/unless}}
+      {{/if}}
 
       {!session?.user && (
       <>
@@ -6752,7 +6761,7 @@ export default function Home() {
 
             </View>
           ) : null}
-          {{#unless (eq api "none")}}
+          {{#if (or (eq api "orpc") (eq api "trpc"))}}
           <View style={styles.apiStatusCard}>
             <Text style={styles.cardTitle}>API Status</Text>
             <View style={styles.apiStatusRow}>
@@ -6783,7 +6792,7 @@ export default function Home() {
               </View>
             )}
           </View>
-          {{/unless}}
+          {{/if}}
           {!session?.user && (
             <>
               <SignIn />
@@ -7357,8 +7366,10 @@ const styles = StyleSheet.create((theme) => ({
 
 import { Container } from "@/components/container";
 import { authClient } from "@/lib/auth-client";
+{{#if (or (eq api "orpc") (eq api "trpc"))}}
 import { Ionicons } from "@expo/vector-icons";
-import { Card, Chip, useThemeColor } from "heroui-native";
+{{/if}}
+import { Card{{#if (or (eq api "orpc") (eq api "trpc"))}}, Chip, useThemeColor{{/if}} } from "heroui-native";
 import { SignIn } from "@/components/sign-in";
 import { SignUp } from "@/components/sign-up";
 {{#if (eq api "orpc")}}
@@ -7386,9 +7397,11 @@ const isLoading = healthCheck?.isLoading;
 const { data: session } = authClient.useSession();
 
 
+{{#if (or (eq api "orpc") (eq api "trpc"))}}
 const mutedColor = useThemeColor("muted");
 const successColor = useThemeColor("success");
 const dangerColor = useThemeColor("danger");
+{{/if}}
 
 return (
 <Container className="p-6">
@@ -7422,7 +7435,7 @@ return (
   </Card>
   ) : null}
 
-  {{#unless (eq api "none")}}
+  {{#if (or (eq api "orpc") (eq api "trpc"))}}
   <Card variant="secondary" className="p-6">
     <View className="flex-row items-center justify-between mb-4">
       <Card.Title>System Status</Card.Title>
@@ -7467,7 +7480,7 @@ return (
     </Card.Description>
     )}
   </Card>
-  {{/unless}}
+  {{/if}}
 
   {!session?.user && (
   <>
@@ -10000,7 +10013,9 @@ export const authClient = createAuthClient({
   ["auth/better-auth/web/react/next/src/app/dashboard/dashboard.tsx.hbs", `"use client";
 {{#if (includes payments "abacatepay")}}
 import { Button } from "{{packageScope}}/ui/components/button";
+{{#if (ne backend "self")}}
 import { env } from "{{packageScope}}/env/web";
+{{/if}}
 {{/if}}
 {{#if (eq api "orpc")}}
 import { useQuery } from "@tanstack/react-query";
@@ -11780,7 +11795,9 @@ export const authMiddleware = createMiddleware().server(
 `],
   ["auth/better-auth/web/react/tanstack-start/src/routes/_auth/dashboard.tsx.hbs", `{{#if (includes payments "abacatepay") }}
 import { Button } from "{{packageScope}}/ui/components/button";
+{{#if (ne backend "self")}}
 import { env } from "{{packageScope}}/env/web";
+{{/if}}
 {{/if}}
 {{#if (eq api "trpc") }}
 import { useTRPC } from "@/utils/trpc";
@@ -14511,8 +14528,10 @@ Use the Convex CLI to push your functions to a deployment. See everything
 the Convex CLI can do by running \`npx convex -h\` in your project root
 directory. To learn more, launch the docs with \`npx convex docs\`.
 `],
-  ["backend/convex/packages/backend/convex/schema.ts.hbs", `import { defineSchema, defineTable } from "convex/server";
+  ["backend/convex/packages/backend/convex/schema.ts.hbs", `import { defineSchema{{#if (includes examples "todo")}}, defineTable{{/if}} } from "convex/server";
+{{#if (includes examples "todo")}}
 import { v } from "convex/values";
+{{/if}}
 
 export default defineSchema({
 {{#if (includes examples "todo")}}
@@ -15314,7 +15333,9 @@ fastify.route({
 			});
 			const response = await auth.handler(req);
 			reply.status(response.status);
-			response.headers.forEach((value, key) => reply.header(key, value));
+			response.headers.forEach((value, key) => {
+				reply.header(key, value);
+			});
 			reply.send(response.body ? await response.text() : null);
 		} catch (error) {
 			fastify.log.error({ err: error }, "Authentication Error:");
@@ -16419,7 +16440,11 @@ datasource db {
 `],
   ["db/prisma/mongodb/src/index.ts.hbs", `import { PrismaClient } from "../prisma/generated/client";
 
-const prisma = new PrismaClient();
+export function createPrismaClient() {
+	return new PrismaClient();
+}
+
+const prisma = createPrismaClient();
 
 export default prisma;
 `],
@@ -21225,7 +21250,9 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "{{packageScope}}/ui/components/tooltip";
+{{#if (ne backend "self")}}
 import { env } from "{{packageScope}}/env/web";
+{{/if}}
 
 export default function AIPage() {
   const [input, setInput] = useState("");
@@ -24558,7 +24585,7 @@ export const todoRouter = router({
           where: { id: input.id },
           data: { completed: input.completed },
         });
-      } catch (error) {
+      } catch {
         throw new TRPCError({
           code: "NOT_FOUND",
           message: "Todo not found",
@@ -24580,7 +24607,7 @@ export const todoRouter = router({
         return await prisma.todo.delete({
           where: { id: input.id },
         });
-      } catch (error) {
+      } catch {
         throw new TRPCError({
           code: "NOT_FOUND",
           message: "Todo not found",
@@ -24792,7 +24819,7 @@ import Layout from "../layouts/Layout.astro";
   import { orpc } from "../lib/orpc";
 
   interface Todo {
-    id: number;
+    id: {{#if (or (eq orm "mongoose") (eq database "mongodb"))}}string{{else}}number{{/if}};
     text: string;
     completed: boolean;
   }
@@ -24850,7 +24877,7 @@ import Layout from "../layouts/Layout.astro";
     todoList.querySelectorAll(".toggle-checkbox").forEach(checkbox => {
       checkbox.addEventListener("change", async (e) => {
         const li = (e.target as HTMLElement).closest("li")!;
-        const id = parseInt(li.dataset.id!);
+        const id = {{#if (or (eq orm "mongoose") (eq database "mongodb"))}}li.dataset.id!{{else}}parseInt(li.dataset.id!){{/if}};
         const todo = todos.find(t => t.id === id);
         if (todo) {
           await toggleTodo(id, todo.completed);
@@ -24861,7 +24888,7 @@ import Layout from "../layouts/Layout.astro";
     todoList.querySelectorAll(".delete-btn").forEach(btn => {
       btn.addEventListener("click", async (e) => {
         const li = (e.target as HTMLElement).closest("li")!;
-        const id = parseInt(li.dataset.id!);
+        const id = {{#if (or (eq orm "mongoose") (eq database "mongodb"))}}li.dataset.id!{{else}}parseInt(li.dataset.id!){{/if}};
         await deleteTodo(id);
       });
     });
@@ -24892,7 +24919,7 @@ import Layout from "../layouts/Layout.astro";
     }
   }
 
-  async function toggleTodo(id: number, completed: boolean) {
+  async function toggleTodo(id: Todo["id"], completed: boolean) {
     try {
       await orpc.todo.toggle({ id, completed: !completed });
       await loadTodos();
@@ -24901,7 +24928,7 @@ import Layout from "../layouts/Layout.astro";
     }
   }
 
-  async function deleteTodo(id: number) {
+  async function deleteTodo(id: Todo["id"]) {
     try {
       await orpc.todo.delete({ id });
       await loadTodos();
@@ -24990,11 +25017,11 @@ function handleAddTodo() {
   }
 }
 
-function handleToggleTodo(id: number, completed: boolean) {
+function handleToggleTodo(id: {{#if (or (eq orm "mongoose") (eq database "mongodb"))}}string{{else}}number{{/if}}, completed: boolean) {
   toggleMutation.mutate({ id, completed: !completed })
 }
 
-function handleDeleteTodo(id: number) {
+function handleDeleteTodo(id: {{#if (or (eq orm "mongoose") (eq database "mongodb"))}}string{{else}}number{{/if}}) {
   deleteMutation.mutate({ id })
 }
 {{/if}}
@@ -26216,11 +26243,11 @@ function TodosRoute() {
     }
   };
 
-  const handleToggleTodo = (id: number, completed: boolean) => {
+  const handleToggleTodo = (id: {{#if (or (eq orm "mongoose") (eq database "mongodb"))}}string{{else}}number{{/if}}, completed: boolean) => {
     toggleMutation.mutate({ id, completed: !completed });
   };
 
-  const handleDeleteTodo = (id: number) => {
+  const handleDeleteTodo = (id: {{#if (or (eq orm "mongoose") (eq database "mongodb"))}}string{{else}}number{{/if}}) => {
     deleteMutation.mutate({ id });
   };
 
@@ -26521,11 +26548,11 @@ function TodosRoute() {
 		}
 	}
 
-	function handleToggleTodo(id: number, completed: boolean) {
+	function handleToggleTodo(id: {{#if (or (eq orm "mongoose") (eq database "mongodb"))}}string{{else}}number{{/if}}, completed: boolean) {
 		toggleMutation.mutate({ id, completed: !completed });
 	}
 
-	function handleDeleteTodo(id: number) {
+	function handleDeleteTodo(id: {{#if (or (eq orm "mongoose") (eq database "mongodb"))}}string{{else}}number{{/if}}) {
 		deleteMutation.mutate({ id });
 	}
 
@@ -27182,7 +27209,7 @@ import { parseEnv } from "node:util";
 
 {{/if}}
 import tailwindcss from "@tailwindcss/vite";
-import { defineConfig, envField } from "astro/config";
+import { defineConfig{{#if (ne backend "self")}}, envField{{/if}} } from "astro/config";
 {{#if (includes observability "sentry")}}
 import sentry from "@sentry/astro/integration";
 {{/if}}
@@ -27599,7 +27626,7 @@ import { env } from "{{packageScope}}/env/native";
     import { authClient } from "@/lib/auth-client";
     import { env } from "{{packageScope}}/env/native";
   {{else}}
-    import { ConvexProvider, ConvexReactClient } from "convex/react";
+    import { {{#if (ne auth "clerk")}}ConvexProvider, {{/if}}ConvexReactClient } from "convex/react";
     import { env } from "{{packageScope}}/env/native";
   {{/if}}
   {{#if (eq auth "clerk")}}
@@ -27609,7 +27636,7 @@ import { env } from "{{packageScope}}/env/native";
   {{/if}}
 {{else}}
   {{#unless (eq api "none")}}
-    import { QueryClientProvider } from "@tanstack/react-query";
+    import { {{#if (eq api "orval")}}QueryClient, {{/if}}QueryClientProvider } from "@tanstack/react-query";
   {{/unless}}
 {{/if}}
 
@@ -27640,6 +27667,10 @@ const DARK_THEME = {
   colors: NAV_THEME.dark,
 };
 
+{{#if (eq api "orval")}}
+const queryClient = new QueryClient();
+
+{{/if}}
 export const unstable_settings = {
   anchor: "(drawer)",
 };
@@ -28003,7 +28034,7 @@ const styles = StyleSheet.create({
   },
 });
 `],
-  ["frontend/native/bare/app/(drawer)/index.tsx.hbs", `import { {{#if (or (eq auth "clerk") (eq auth "better-auth"))}}Button, {{/if}}Column, Host, Text as ExpoUIText } from "@expo/ui";
+  ["frontend/native/bare/app/(drawer)/index.tsx.hbs", `import { {{#if (or (eq auth "clerk") (eq auth "better-auth"))}}Button, {{/if}}{{#if (or (ne auth "none") (eq api "orpc") (eq api "trpc") (eq backend "convex"))}}Column, {{/if}}Host, Text as ExpoUIText } from "@expo/ui";
 import { View, ScrollView, StyleSheet } from "react-native";
 
 import { Container } from "@/components/container";
@@ -28075,7 +28106,7 @@ return (
         </ExpoUIText>
       </Host>
 
-      {{#unless (and (eq backend "convex") (eq auth "better-auth"))}}
+      {{#if (or (eq api "orpc") (eq api "trpc") (and (eq backend "convex") (ne auth "better-auth")))}}
       <View style={[styles.card, { backgroundColor: theme.card, borderColor: theme.border }]}>
         {{#if (eq backend "convex")}}
         <View style={styles.statusRow}>
@@ -28103,7 +28134,7 @@ return (
           </View>
         </View>
         {{else}}
-        {{#unless (eq api "none")}}
+        {{#if (or (eq api "orpc") (eq api "trpc"))}}
         <View style={styles.statusRow}>
           <View style={[styles.statusIndicator, { backgroundColor: healthCheck.data ? "#10b981" : "#f59e0b" }]} />
           <View style={styles.statusContent}>
@@ -28128,10 +28159,10 @@ return (
             </Host>
           </View>
         </View>
-        {{/unless}}
+        {{/if}}
         {{/if}}
       </View>
-      {{/unless}}
+      {{/if}}
 
       {{#if (and (eq backend "convex") (eq auth "clerk"))}}
       <Authenticated>
@@ -28766,7 +28797,7 @@ import { ConvexBetterAuthProvider } from "@convex-dev/better-auth/react";
 import { authClient } from "@/lib/auth-client";
 import { env } from "{{packageScope}}/env/native";
 {{else}}
-import { ConvexProvider, ConvexReactClient } from "convex/react";
+import { {{#if (ne auth "clerk")}}ConvexProvider, {{/if}}ConvexReactClient } from "convex/react";
 import { env } from "{{packageScope}}/env/native";
 {{/if}}
 {{#if (eq auth "clerk")}}
@@ -28776,7 +28807,7 @@ import { tokenCache } from "@clerk/expo/token-cache";
 {{/if}}
 {{else}}
   {{#unless (eq api "none")}}
-import { QueryClientProvider } from "@tanstack/react-query";
+import { {{#if (eq api "orval")}}QueryClient, {{/if}}QueryClientProvider } from "@tanstack/react-query";
   {{/unless}}
 {{/if}}
 import FontAwesome from "@expo/vector-icons/FontAwesome";
@@ -28787,6 +28818,10 @@ import { Stack } from "expo-router";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { useUnistyles } from "react-native-unistyles";
 
+{{#if (eq api "orval")}}
+const queryClient = new QueryClient();
+
+{{/if}}
 export const unstable_settings = {
   anchor: "(drawer)",
 };
@@ -29209,7 +29244,7 @@ const styles = StyleSheet.create((theme) => ({
 `],
   ["frontend/native/unistyles/app/(drawer)/index.tsx.hbs", `import "@/unistyles";
 
-import { ScrollView, Text, View, TouchableOpacity } from "react-native";
+import { ScrollView, Text, View{{#if (and (eq backend "convex") (eq auth "better-auth"))}}, TouchableOpacity{{/if}} } from "react-native";
 
 import { StyleSheet } from "react-native-unistyles";
 import { Container } from "@/components/container";
@@ -29308,7 +29343,7 @@ export default function Home() {
             </View>
             {{/unless}}
           {{else}}
-            {{#unless (eq api "none")}}
+            {{#if (or (eq api "orpc") (eq api "trpc"))}}
             <View style={styles.statusRow}>
               <View
                 style={[
@@ -29332,7 +29367,7 @@ export default function Home() {
                 </Text>
               </View>
             </View>
-            {{/unless}}
+            {{/if}}
           {{/if}}
         </View>
         {{/unless}}
@@ -30083,7 +30118,7 @@ import { env } from "{{packageScope}}/env/native";
     import { authClient } from "@/lib/auth-client";
     import { env } from "{{packageScope}}/env/native";
   {{else}}
-    import { ConvexProvider, ConvexReactClient } from "convex/react";
+    import { {{#if (ne auth "clerk")}}ConvexProvider, {{/if}}ConvexReactClient } from "convex/react";
     import { env } from "{{packageScope}}/env/native";
   {{/if}}
 
@@ -30094,7 +30129,7 @@ import { env } from "{{packageScope}}/env/native";
   {{/if}}
 {{else}}
   {{#unless (eq api "none")}}
-    import { QueryClientProvider } from "@tanstack/react-query";
+    import { {{#if (eq api "orval")}}QueryClient, {{/if}}QueryClientProvider } from "@tanstack/react-query";
   {{/unless}}
 {{/if}}
 
@@ -30111,6 +30146,10 @@ import { AppThemeProvider } from "@/contexts/app-theme-context";
   import { queryClient } from "@/utils/orpc";
 {{/if}}
 
+{{#if (eq api "orval")}}
+const queryClient = new QueryClient();
+
+{{/if}}
 export const unstable_settings = {
   anchor: "(drawer)",
 };
@@ -30449,10 +30488,14 @@ import { SignUp } from "@/components/sign-up";
 import { useQuery } from "convex/react";
 import { api } from "{{packageScope}}/backend/convex/_generated/api";
 {{/if}}
-{{#unless (or (eq backend "none") (and (eq backend "convex") (eq auth "better-auth")))}}
+{{#if (or (eq api "orpc") (eq api "trpc") (and (eq backend "convex") (ne auth "better-auth")))}}
 import { Ionicons } from "@expo/vector-icons";
-{{/unless}}
-import { Button, Chip, Separator, Spinner, Surface, useThemeColor } from "heroui-native";
+import { {{#if (eq auth "clerk")}}Button, {{/if}}Chip, Separator, Spinner, Surface, useThemeColor } from "heroui-native";
+{{else if (eq auth "clerk")}}
+import { Button, Spinner, Surface } from "heroui-native";
+{{else if (eq auth "better-auth")}}
+import { Button, Surface } from "heroui-native";
+{{/if}}
 
 export default function Home() {
 {{#if (eq api "orpc")}}
@@ -30476,7 +30519,7 @@ const user = useQuery(api.auth.getCurrentUser, isAuthenticated ? {} : "skip");
 {{else if (eq backend "convex")}}
 const healthCheck = useQuery(api.healthcheck.get);
 {{/if}}
-{{#unless (eq backend "none")}}
+{{#if (or (eq api "orpc") (eq api "trpc") (and (eq backend "convex") (ne auth "better-auth")))}}
 const successColor = useThemeColor("success");
 const dangerColor = useThemeColor("danger");
 
@@ -30484,12 +30527,10 @@ const dangerColor = useThemeColor("danger");
 const isConnected = healthCheck === "OK";
 const isLoading = healthCheck === undefined;
 {{else}}
-{{#unless (eq api "none")}}
 const isConnected = healthCheck?.data === "OK";
 const isLoading = healthCheck?.isLoading;
-{{/unless}}
 {{/if}}
-{{/unless}}
+{{/if}}
 
 return (
 <Container className="px-4 pb-4">
@@ -30500,7 +30541,7 @@ return (
     <Text className="text-muted text-sm mt-1">Full-stack TypeScript starter</Text>
   </View>
 
-  {{#unless (or (eq backend "none") (and (eq backend "convex") (eq auth "better-auth")))}}
+  {{#if (or (eq api "orpc") (eq api "trpc") (and (eq backend "convex") (ne auth "better-auth")))}}
   <Surface variant="secondary" className="p-4 rounded-xl">
     <View className="flex-row items-center justify-between mb-3">
       <Text className="text-foreground font-medium">System Status</Text>
@@ -30521,9 +30562,7 @@ return (
             {{#if (eq backend "convex")}}
             Convex Backend
             {{else}}
-            {{#unless (eq api "none")}}
             {{#if (eq api "orpc")}}ORPC{{else}}TRPC{{/if}} Backend
-            {{/unless}}
             {{/if}}
           </Text>
           <Text className="text-muted text-xs mt-0.5">
@@ -30544,7 +30583,7 @@ return (
       </View>
     </Surface>
   </Surface>
-  {{/unless}}
+  {{/if}}
 
   {{#if (and (eq backend "convex") (eq auth "clerk"))}}
   <Authenticated>
@@ -30621,7 +30660,7 @@ return (
           authClient.signOut();
         }}
       >
-        Sign Out
+        <Button.Label>Sign Out</Button.Label>
       </Button>
     </View>
 
@@ -31503,7 +31542,7 @@ export default function RootLayout({
 {{/if}}
 `],
   ["frontend/react/next/src/app/page.tsx.hbs", `"use client"
-{{#if (and (includes payments "abacatepay") (ne backend "convex"))}}
+{{#if (and (includes payments "abacatepay") (ne backend "convex") (ne backend "self"))}}
 import { env } from "{{packageScope}}/env/web";
 {{/if}}
 {{#if (eq backend "convex")}}
@@ -31750,12 +31789,7 @@ export default function Providers({
         {{#if (eq auth "clerk")}}
         <ClerkApiAuthBridge />
         {{/if}}
-        {{#if (eq api "orpc")}}
         {children}
-        {{/if}}
-        {{#if (eq api "trpc")}}
-        {children}
-        {{/if}}
         <ReactQueryDevtools />
       </QueryClientProvider>
       {{else}}
@@ -32590,7 +32624,20 @@ const router = createRouter({
   {{else if (eq api "orval")}}
   context: {},
   Wrap: function WrapComponent({ children }: { children: React.ReactNode }) {
-    return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
+    return (
+      {{#if (eq auth "clerk")}}
+      <ClerkProvider publishableKey={env.VITE_CLERK_PUBLISHABLE_KEY}>
+        <ClerkApiAuthBridge />
+        <QueryClientProvider client={queryClient}>
+          {children}
+        </QueryClientProvider>
+      </ClerkProvider>
+      {{else}}
+      <QueryClientProvider client={queryClient}>
+        {children}
+      </QueryClientProvider>
+      {{/if}}
+    );
   },
   {{else if (eq backend "convex")}}
   context: {},
@@ -33081,6 +33128,10 @@ export const getRouter = () => {
 				{children}
 			</TRPCProvider>
 		),
+{{else if (eq api "orval")}}
+		Wrap: ({ children }) => (
+			<QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+		),
 {{/if}}
 	});
 {{#if (or (eq api "trpc") (eq api "orpc"))}}
@@ -33089,11 +33140,6 @@ export const getRouter = () => {
 		router,
 		queryClient,
 	});
-{{/if}}
-{{#if (eq api "orval")}}
-		Wrap: ({ children }) => (
-			<QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
-		),
 {{/if}}
 
 	return router;
@@ -33363,7 +33409,7 @@ function RootDocument() {
 }
 `],
   ["frontend/react/tanstack-start/src/routes/index.tsx.hbs", `import { createFileRoute } from "@tanstack/react-router";
-{{#if (and (includes payments "abacatepay") (ne backend "convex"))}}
+{{#if (and (includes payments "abacatepay") (ne backend "convex") (ne backend "self"))}}
 import { env } from "{{packageScope}}/env/web";
 {{/if}}
 {{#if (eq backend "convex")}}
@@ -34146,7 +34192,7 @@ body {
 }
 `],
   ["frontend/svelte/src/app.d.ts.hbs", `{{#if (eq webDeploy "cloudflare")}}
-/// <reference path="{{layoutRelative "app:web/src" "package:env" "env.d.ts"}}" />
+/// <reference types="{{layoutRelative "app:web/src" "package:env" "env.d.ts"}}" />
 {{/if}}
 {{#if (and (eq backend "self") (eq api "orpc"))}}
 import type { AppRouterClient } from "{{packageScope}}/api/routers/index";
@@ -35188,9 +35234,11 @@ export {};
 {{/if}}
 `],
   ["packages/email/src/lib/resend.ts.hbs", `import { Resend } from "resend";
+{{#unless (eq backend "convex")}}
 import { env } from "{{packageScope}}/env/server";
+{{/unless}}
 
-export const resend = new Resend(env.RESEND_API_KEY);
+export const resend = new Resend({{#if (eq backend "convex")}}process.env{{else}}env{{/if}}.RESEND_API_KEY);
 
 export type SendEmailInput = {
 	to: string | string[];
@@ -35206,7 +35254,12 @@ export type SendEmailInput = {
  * Send a transactional email via Resend.
  */
 export async function sendEmail(input: SendEmailInput) {
+{{#if (eq backend "convex")}}
+	// Test-only default; replace with a verified domain sender for production.
+	const from = input.from ?? process.env.RESEND_FROM_EMAIL ?? "Acme <onboarding@resend.dev>";
+{{else}}
 	const from = input.from ?? env.RESEND_FROM_EMAIL;
+{{/if}}
 
 	const { data, error } = await resend.emails.send(
 		{
@@ -35303,12 +35356,12 @@ export const env = createEnv({
 `],
   ["packages/env/src/server.ts.hbs", `{{#if (and (eq serverDeploy "cloudflare") (or (ne backend "self") (ne webDeploy "cloudflare")))}}
 /// <reference types="@cloudflare/workers-types" />
-/// <reference path="../env.d.ts" />
+/// <reference types="../env.d.ts" />
 // For Cloudflare Workers, env is accessed via cloudflare:workers module
 // Types are defined in env.d.ts based on your alchemy.run.ts bindings
 export { env } from "cloudflare:workers";
 {{else if (and (eq backend "self") (eq webDeploy "cloudflare") (includes frontend "next"))}}
-/// <reference path="../env.d.ts" />
+/// <reference types="../env.d.ts" />
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 
 function getNodeEnvValue(key: string) {
@@ -35370,7 +35423,7 @@ export async function getEnvAsync() {
 export const env = createEnvProxy(resolveEnvValue);
 {{else if (and (eq backend "self") (eq webDeploy "cloudflare") (includes frontend "svelte"))}}
 /// <reference types="@cloudflare/workers-types" />
-/// <reference path="../env.d.ts" />
+/// <reference types="../env.d.ts" />
 import { env as workerEnv } from "cloudflare:workers";
 import { config } from "dotenv";
 import { fileURLToPath } from "node:url";
@@ -35397,7 +35450,7 @@ export const env = new Proxy({} as Env, {
 });
 {{else if (and (eq backend "self") (eq webDeploy "cloudflare"))}}
 /// <reference types="@cloudflare/workers-types" />
-/// <reference path="../env.d.ts" />
+/// <reference types="../env.d.ts" />
 // For Cloudflare Workers, env is accessed via cloudflare:workers module
 // Types are defined in env.d.ts based on your alchemy.run.ts bindings
 export { env } from "cloudflare:workers";
@@ -35534,7 +35587,9 @@ import { createEnv } from "@t3-oss/env-core";
 {{else}}
 import { createEnv } from "@t3-oss/env-core";
 {{/if}}
+{{#if (or (and (ne backend "self") (ne backend "none")) (includes observability "himetrica") (includes observability "sentry") (and (eq backend "self") (or (eq auth "clerk") (includes payments "stripe"))))}}
 import { z } from "zod";
+{{/if}}
 
 {{#if (and (eq webDeploy "vercel") (eq serverDeploy "vercel") (ne backend "self") (ne backend "none") (ne backend "convex"))}}
 const serverUrlSchema = z.union([
@@ -36562,7 +36617,9 @@ export { sendSms } from "./lib/sms";
 export { sendWhatsAppText } from "./lib/whatsapp";
 export { sendEmail } from "./lib/email";
 `],
-  ["packages/notifique/src/lib/email.ts.hbs", `import { env } from "{{packageScope}}/env/server";
+  ["packages/notifique/src/lib/email.ts.hbs", `{{#unless (eq backend "convex")}}
+import { env } from "{{packageScope}}/env/server";
+{{/unless}}
 import { notifique } from "../notifique";
 
 export type NotifiqueEmailPriority = "high" | "normal" | "low";
@@ -36592,7 +36649,7 @@ export async function sendEmail(
 
 	const response = await notifique.email.send(
 			{
-				from: input.from ?? env.NOTIFIQUE_FROM_EMAIL,
+				from: input.from ?? {{#if (eq backend "convex")}}process.env.NOTIFIQUE_FROM_EMAIL ?? "Acme <noreply@example.com>"{{else}}env.NOTIFIQUE_FROM_EMAIL{{/if}},
 				...(input.fromName ? { fromName: input.fromName } : {}),
 				to: asArray(input.to),
 				subject: input.subject,
@@ -36660,9 +36717,11 @@ export async function sendWhatsAppText(
 }
 `],
   ["packages/notifique/src/notifique.ts.hbs", `import { Notifique } from "@notifique/sdk-node";
+{{#unless (eq backend "convex")}}
 import { env } from "{{packageScope}}/env/server";
+{{/unless}}
 
-export const notifique = new Notifique({ apiKey: env.NOTIFIQUE_API_KEY });
+export const notifique = new Notifique({ apiKey: {{#if (eq backend "convex")}}process.env.NOTIFIQUE_API_KEY ?? ""{{else}}env.NOTIFIQUE_API_KEY{{/if}} });
 `],
   ["packages/notifique/tsconfig.json.hbs", `{
   "extends": "{{packageScope}}/config/tsconfig.base.json",
@@ -39107,7 +39166,7 @@ import type { APIRoute } from "astro";
 
 export const prerender = false;
 
-export const POST: APIRoute = async ({ request }) => {
+export const POST: APIRoute = async ({{#if (eq auth "better-auth")}}{ request }{{/if}}) => {
 {{#if (and (eq auth "better-auth") (or (eq runtime "workers") (eq serverDeploy "cloudflare") (and (eq backend "self") (eq webDeploy "cloudflare"))))}}
   const auth = createAuth();
 {{/if}}
@@ -39216,7 +39275,7 @@ import { auth } from "{{packageScope}}/auth";
 {{/if}}
 import { createAbacatePayHostedCheckout } from "{{packageScope}}/payments/lib/abacatepay";
 
-export default defineEventHandler(async (event) => {
+export default defineEventHandler(async ({{#if (eq auth "better-auth")}}event{{/if}}) => {
 {{#if (and (eq auth "better-auth") (or (eq runtime "workers") (eq serverDeploy "cloudflare") (and (eq backend "self") (eq webDeploy "cloudflare"))))}}
   const auth = createAuth();
 {{/if}}
@@ -39295,7 +39354,7 @@ import { auth } from "{{packageScope}}/auth";
 import { createAbacatePayHostedCheckout } from "{{packageScope}}/payments/lib/abacatepay";
 import type { RequestHandler } from "@sveltejs/kit";
 
-export const POST: RequestHandler = async ({ request }) => {
+export const POST: RequestHandler = async ({{#if (eq auth "better-auth")}}{ request }{{/if}}) => {
 	{{#if (and (eq auth "better-auth") (or (eq runtime "workers") (eq serverDeploy "cloudflare") (and (eq backend "self") (eq webDeploy "cloudflare"))))}}
 	const auth = createAuth({{#if (and (eq backend "self") (eq webDeploy "cloudflare"))}}env{{/if}});
 	{{/if}}
@@ -39346,7 +39405,7 @@ import { createFileRoute } from "@tanstack/react-router";
 export const Route = createFileRoute("/api/payments/abacatepay/checkout")({
 	server: {
 		handlers: {
-			POST: async ({ request }) => {
+			POST: async ({{#if (eq auth "better-auth")}}{ request }{{/if}}) => {
 				{{#if (eq auth "better-auth")}}
 				const session = await {{#if (or (eq runtime "workers") (eq serverDeploy "cloudflare") (and (eq backend "self") (eq webDeploy "cloudflare")))}}createAuth(){{else}}auth{{/if}}.api.getSession({
 					headers: request.headers,
@@ -39803,7 +39862,9 @@ function SuccessPage() {
 	);
 }
 `],
-  ["payments/abacatepay/web/react/tanstack-start/src/routes/success.tsx.hbs", `import { env } from "{{packageScope}}/env/web";
+  ["payments/abacatepay/web/react/tanstack-start/src/routes/success.tsx.hbs", `{{#if (ne backend "self")}}
+import { env } from "{{packageScope}}/env/web";
+{{/if}}
 import { createFileRoute, useSearch } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 
@@ -40116,7 +40177,7 @@ async function getPaymentStatus(sessionId: string) {
   const response = await fetch(
     \`\${serverUrl}/api/payments/stripe/checkout/\${encodeURIComponent(sessionId)}\`,
   );
-  const payload: { data?: { paymentStatus?: string } } = await response.json();
+  const payload = (await response.json()) as { data?: { paymentStatus?: string } };
   return payload.data?.paymentStatus;
 }
 {{/if}}
@@ -40213,7 +40274,7 @@ async function getPaymentStatus(sessionId: string) {
 		\`\${getServerUrl(NEXT_PUBLIC_SERVER_URL)}/api/payments/stripe/checkout/\${encodeURIComponent(sessionId)}\`,
 		{ cache: "no-store" },
 	);
-	const payload: { data?: { paymentStatus?: string } } = await response.json();
+	const payload = (await response.json()) as { data?: { paymentStatus?: string } };
 	return payload.data?.paymentStatus;
 }
 {{/if}}
@@ -40252,7 +40313,7 @@ export default function CheckoutReturnPage() {
 		const sessionId = new URLSearchParams(window.location.search).get("session_id");
 		if (!sessionId) return;
 		const baseUrl = {{#if (eq backend "self")}}""{{else}}env.VITE_SERVER_URL{{/if}};
-		void fetch(\`\${baseUrl}/api/payments/stripe/checkout/\${encodeURIComponent(sessionId)}\`).then((response) => response.json()).then((payload: { data?: { paymentStatus?: string } }) => setStatus(payload.data?.paymentStatus ?? "pending"));
+		void fetch(\`\${baseUrl}/api/payments/stripe/checkout/\${encodeURIComponent(sessionId)}\`).then(async (response) => (await response.json()) as { data?: { paymentStatus?: string } }).then((payload) => setStatus(payload.data?.paymentStatus ?? "pending"));
 	}, []);
 	return <main><h1>Payment status</h1><p>{status}</p></main>;
 }
@@ -40280,7 +40341,7 @@ import { env } from "{{packageScope}}/env/web";
 export const Route = createFileRoute("/checkout_/return")({ component: CheckoutReturnPage });
 function CheckoutReturnPage() {
 	const [status, setStatus] = useState("pending");
-	useEffect(() => { const sessionId = new URLSearchParams(window.location.search).get("session_id"); if (!sessionId) return; const baseUrl = {{#if (eq backend "self")}}""{{else}}env.VITE_SERVER_URL{{/if}}; void fetch(\`\${baseUrl}/api/payments/stripe/checkout/\${encodeURIComponent(sessionId)}\`).then((response) => response.json()).then((payload: { data?: { paymentStatus?: string } }) => setStatus(payload.data?.paymentStatus ?? "pending")); }, []);
+	useEffect(() => { const sessionId = new URLSearchParams(window.location.search).get("session_id"); if (!sessionId) return; const baseUrl = {{#if (eq backend "self")}}""{{else}}env.VITE_SERVER_URL{{/if}}; void fetch(\`\${baseUrl}/api/payments/stripe/checkout/\${encodeURIComponent(sessionId)}\`).then(async (response) => (await response.json()) as { data?: { paymentStatus?: string } }).then((payload) => setStatus(payload.data?.paymentStatus ?? "pending")); }, []);
 	return <main><h1>Payment status</h1><p>{status}</p></main>;
 }
 `],
@@ -40311,7 +40372,7 @@ import { env } from "{{packageScope}}/env/web";
 export const Route = createFileRoute("/checkout_/return")({ component: CheckoutReturnPage });
 function CheckoutReturnPage() {
 	const [status, setStatus] = useState("pending");
-	useEffect(() => { const sessionId = new URLSearchParams(window.location.search).get("session_id"); if (!sessionId) return; const baseUrl = {{#if (eq backend "self")}}""{{else}}env.VITE_SERVER_URL{{/if}}; void fetch(\`\${baseUrl}/api/payments/stripe/checkout/\${encodeURIComponent(sessionId)}\`).then((response) => response.json()).then((payload: { data?: { paymentStatus?: string } }) => setStatus(payload.data?.paymentStatus ?? "pending")); }, []);
+	useEffect(() => { const sessionId = new URLSearchParams(window.location.search).get("session_id"); if (!sessionId) return; const baseUrl = {{#if (eq backend "self")}}""{{else}}env.VITE_SERVER_URL{{/if}}; void fetch(\`\${baseUrl}/api/payments/stripe/checkout/\${encodeURIComponent(sessionId)}\`).then(async (response) => (await response.json()) as { data?: { paymentStatus?: string } }).then((payload) => setStatus(payload.data?.paymentStatus ?? "pending")); }, []);
 	return <main><h1>Payment status</h1><p>{status}</p></main>;
 }
 `],
@@ -40340,7 +40401,7 @@ import { env } from "{{packageScope}}/env/web";
 export const Route = createFileRoute("/checkout_/return")({ component: CheckoutReturnPage });
 function CheckoutReturnPage() {
 	const [status, setStatus] = createSignal("pending");
-	onMount(() => { const sessionId = new URLSearchParams(window.location.search).get("session_id"); if (!sessionId) return; const baseUrl = {{#if (eq backend "self")}}""{{else}}env.VITE_SERVER_URL{{/if}}; void fetch(\`\${baseUrl}/api/payments/stripe/checkout/\${encodeURIComponent(sessionId)}\`).then((response) => response.json()).then((payload: { data?: { paymentStatus?: string } }) => setStatus(payload.data?.paymentStatus ?? "pending")); });
+	onMount(() => { const sessionId = new URLSearchParams(window.location.search).get("session_id"); if (!sessionId) return; const baseUrl = {{#if (eq backend "self")}}""{{else}}env.VITE_SERVER_URL{{/if}}; void fetch(\`\${baseUrl}/api/payments/stripe/checkout/\${encodeURIComponent(sessionId)}\`).then(async (response) => (await response.json()) as { data?: { paymentStatus?: string } }).then((payload) => setStatus(payload.data?.paymentStatus ?? "pending")); });
 	return <main><h1>Payment status</h1><p>{status()}</p></main>;
 }
 `],
@@ -40357,20 +40418,18 @@ function CheckoutPage() {
 }
 `],
   ["payments/stripe/web/svelte/src/routes/checkout/+page.svelte.hbs", `<script lang="ts">
-	import { onMount } from 'svelte';
 	import { loadStripe } from '@stripe/stripe-js';
 	import { {{#if (ne backend "self")}}PUBLIC_SERVER_URL, {{/if}}PUBLIC_STRIPE_PUBLISHABLE_KEY } from '$app/env/public';
 	import { fetchStripeClientSecret } from '{{packageScope}}/payments/client';
-	let container: HTMLDivElement;
-	onMount(async () => {
+	async function mountCheckout(container: HTMLDivElement) {
 		const stripe = await loadStripe(PUBLIC_STRIPE_PUBLISHABLE_KEY);
-		if (!stripe || !container) return;
+		if (!stripe) return;
 		const baseUrl = {{#if (eq backend "self")}}''{{else}}PUBLIC_SERVER_URL{{/if}};
 		const checkout = await stripe.initEmbeddedCheckout({ fetchClientSecret: () => fetchStripeClientSecret(baseUrl) });
 		checkout.mount(container);
-	});
+	}
 </script>
-<main><h1>Checkout</h1><div bind:this={container} /></main>
+<main><h1>Checkout</h1><div {@attach (container) => void mountCheckout(container)}></div></main>
 `],
   ["payments/stripe/web/svelte/src/routes/checkout/return/+page.svelte.hbs", `<script lang="ts">
 	import { onMount } from 'svelte';
@@ -40378,7 +40437,7 @@ function CheckoutPage() {
 	import { PUBLIC_SERVER_URL } from '$app/env/public';
 {{/if}}
 	let status = 'pending';
-	onMount(() => { const sessionId = new URLSearchParams(window.location.search).get('session_id'); if (!sessionId) return; const baseUrl = {{#if (eq backend "self")}}''{{else}}PUBLIC_SERVER_URL{{/if}}; void fetch(\`\${baseUrl}/api/payments/stripe/checkout/\${encodeURIComponent(sessionId)}\`).then((response) => response.json()).then((payload: { data?: { paymentStatus?: string } }) => { status = payload.data?.paymentStatus ?? 'pending'; }); });
+	onMount(() => { const sessionId = new URLSearchParams(window.location.search).get('session_id'); if (!sessionId) return; const baseUrl = {{#if (eq backend "self")}}''{{else}}PUBLIC_SERVER_URL{{/if}}; void fetch(\`\${baseUrl}/api/payments/stripe/checkout/\${encodeURIComponent(sessionId)}\`).then(async (response) => (await response.json()) as { data?: { paymentStatus?: string } }).then((payload) => { status = payload.data?.paymentStatus ?? 'pending'; }); });
 </script>
 <main><h1>Payment status</h1><p>{status}</p></main>
 `],

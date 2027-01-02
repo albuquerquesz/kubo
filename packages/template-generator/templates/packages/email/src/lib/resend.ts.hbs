@@ -1,7 +1,9 @@
 import { Resend } from "resend";
+{{#unless (eq backend "convex")}}
 import { env } from "{{packageScope}}/env/server";
+{{/unless}}
 
-export const resend = new Resend(env.RESEND_API_KEY);
+export const resend = new Resend({{#if (eq backend "convex")}}process.env{{else}}env{{/if}}.RESEND_API_KEY);
 
 export type SendEmailInput = {
 	to: string | string[];
@@ -17,7 +19,12 @@ export type SendEmailInput = {
  * Send a transactional email via Resend.
  */
 export async function sendEmail(input: SendEmailInput) {
+{{#if (eq backend "convex")}}
+	// Test-only default; replace with a verified domain sender for production.
+	const from = input.from ?? process.env.RESEND_FROM_EMAIL ?? "Acme <onboarding@resend.dev>";
+{{else}}
 	const from = input.from ?? env.RESEND_FROM_EMAIL;
+{{/if}}
 
 	const { data, error } = await resend.emails.send(
 		{

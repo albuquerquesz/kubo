@@ -7,7 +7,7 @@ import { auth } from "{{packageScope}}/auth";
 {{/if}}
 import { createAbacatePayHostedCheckout } from "{{packageScope}}/payments/lib/abacatepay";
 
-export default defineEventHandler(async (event) => {
+export default defineEventHandler(async ({{#if (eq auth "better-auth")}}event{{/if}}) => {
 {{#if (and (eq auth "better-auth") (or (eq runtime "workers") (eq serverDeploy "cloudflare") (and (eq backend "self") (eq webDeploy "cloudflare"))))}}
   const auth = createAuth();
 {{/if}}

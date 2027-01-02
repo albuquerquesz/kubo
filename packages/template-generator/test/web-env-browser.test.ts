@@ -43,6 +43,8 @@ const frontends = [
   { frontend: "angular", key: "NG_APP_SERVER_URL" },
 ] satisfies Array<{ frontend: Frontend; key: string }>;
 
+const fullStackFrontends: Frontend[] = ["next", "tanstack-start", "nuxt", "svelte", "astro"];
+
 // Vite dev serves the file as it is, and the browser has no `process`.
 const browserGlobals = "globalThis.window = globalThis; delete globalThis.process;";
 
@@ -132,6 +134,20 @@ describe("generated web environment", () => {
       expect(await load("invalid")).toContain("Invalid environment variables");
     },
   );
+
+  // Sentry is the only reason these projects have to validate anything in the web app.
+  it.each(fullStackFrontends)("reads the Sentry DSN in a full-stack %s app", async (frontend) => {
+    const key = getPublicEnvKey([frontend], "SENTRY_DSN");
+    const output = await loadWebEnv({
+      frontend,
+      key,
+      env: { [key]: "https://key@sentry.local/1" },
+      setup: "",
+      config: { backend: "self", runtime: "none", observability: ["sentry"] },
+    });
+
+    expect(output).toBe("loaded https://key@sentry.local/1\n");
+  });
 
   it.each(frontends)("keeps SKIP_ENV_VALIDATION on the server in $frontend", async (stack) => {
     const env = { [stack.key]: "invalid" };

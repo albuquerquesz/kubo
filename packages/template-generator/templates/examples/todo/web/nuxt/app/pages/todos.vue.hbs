@@ -67,11 +67,11 @@ function handleAddTodo() {
   }
 }
 
-function handleToggleTodo(id: number, completed: boolean) {
+function handleToggleTodo(id: {{#if (or (eq orm "mongoose") (eq database "mongodb"))}}string{{else}}number{{/if}}, completed: boolean) {
   toggleMutation.mutate({ id, completed: !completed })
 }
 
-function handleDeleteTodo(id: number) {
+function handleDeleteTodo(id: {{#if (or (eq orm "mongoose") (eq database "mongodb"))}}string{{else}}number{{/if}}) {
   deleteMutation.mutate({ id })
 }
 {{/if}}

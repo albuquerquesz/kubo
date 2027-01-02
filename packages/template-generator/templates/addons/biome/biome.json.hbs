@@ -70,11 +70,20 @@
 				"noUselessElse": "error"
 			},
 			"suspicious": {
+				{{#if (includes examples "ai")}}
+				"noArrayIndexKey": "off",
+				"noReactNativeDeepImports": "off",
+				{{/if}}
 				"noExplicitAny": "off"
 			}
 		}
 	},
 	"javascript": {
+		{{#if (eq backend "nestjs")}}
+		"parser": {
+			"unsafeParameterDecoratorsEnabled": true
+		},
+		{{/if}}
 		"formatter": {
 			"quoteStyle": "double"
 		}
