@@ -171,7 +171,7 @@ describe("SvelteKit 3", () => {
 
     expect(config).toContain('apply: "build"');
     expect(config).toContain('process.env.SKIP_ENV_VALIDATION ??= "1"');
-    expect(config).toContain('process.env.DATABASE_URL ??= "file:./build.db"');
+    expect(config).toContain('process.env.DATABASE_URL ??= ":memory:"');
     expect(config).toContain("process.env.STRIPE_SECRET_KEY ??=");
   });
 

@@ -135,7 +135,7 @@ describe("Next.js fullstack image", () => {
       " AS runner",
     );
 
-    expect(builder).toContain("ENV DATABASE_URL=file:./build.db");
+    expect(builder).toContain("ENV DATABASE_URL=:memory:");
     expect(builder).toContain("ENV STRIPE_SECRET_KEY=build-time-placeholder");
     expect(runner).not.toMatch(/DATABASE_URL|STRIPE_SECRET_KEY/);
   });
