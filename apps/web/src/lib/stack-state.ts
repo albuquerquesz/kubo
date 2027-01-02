@@ -11,6 +11,7 @@ import {
   isFrontend,
   isNativeFrontend,
   isWebFrontend,
+  LINTER_ADDONS,
   OBSERVABILITY_VALUES,
   ORM_VALUES,
   PACKAGE_MANAGER_VALUES,
@@ -18,6 +19,7 @@ import {
   ProjectConfigDraftSchema,
   RUNTIME_VALUES,
   SERVER_DEPLOY_VALUES,
+  TASK_RUNNER_ADDONS,
   TESTING_VALUES,
   WEB_DEPLOY_VALUES,
   type Frontend,
@@ -98,6 +100,7 @@ function normalizeFrontends(raw: UnknownRecord): Frontend[] {
       "svelte",
       "solid",
       "astro",
+      "angular",
       "none",
     ] as const,
   );
@@ -236,6 +239,13 @@ export function projectConfigDraftToStackState(
   };
 }
 
+/** Task runners and linters are single choices: picking one replaces the other. */
+function isReplacedBy(current: string, selected: string): boolean {
+  return [TASK_RUNNER_ADDONS, LINTER_ADDONS].some(
+    (group: readonly string[]) => group.includes(current) && group.includes(selected),
+  );
+}
+
 export function stackStateWithOption(
   stack: StackState,
   category: TechCategory,
@@ -258,8 +268,8 @@ export function stackStateWithOption(
   ) {
     const current = stack[category];
     const values = Array.isArray(current) ? current : [];
-    const next =
-      optionId === "none" ? ["none"] : [...values.filter((value) => value !== "none"), optionId];
+    const kept = values.filter((value) => value !== "none" && !isReplacedBy(value, optionId));
+    const next = optionId === "none" ? ["none"] : [...kept, optionId];
     return normalizeStackState({ ...stack, [category]: [...new Set(next)] }) ?? stack;
   }
 
