@@ -1,6 +1,8 @@
 {{#if (includes payments "abacatepay") }}
 import { Button } from "{{packageScope}}/ui/components/button";
+{{#if (ne backend "self")}}
 import { env } from "{{packageScope}}/env/web";
+{{/if}}
 {{/if}}
 {{#if (eq api "trpc") }}
 import { useTRPC } from "@/utils/trpc";

@@ -134,7 +134,7 @@ function isCovered(configs: ProjectConfig[], key: string, value: string): boolea
   });
 }
 
-function toProjectConfig(config: ProjectConfigDraft): ProjectConfig {
+export function toProjectConfig(config: ProjectConfigDraft): ProjectConfig {
   return {
     ...config,
     projectName: "golden",

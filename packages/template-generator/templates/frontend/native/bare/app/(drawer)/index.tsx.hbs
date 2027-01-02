@@ -1,4 +1,4 @@
-import { {{#if (or (eq auth "clerk") (eq auth "better-auth"))}}Button, {{/if}}Column, Host, Text as ExpoUIText } from "@expo/ui";
+import { {{#if (or (eq auth "clerk") (eq auth "better-auth"))}}Button, {{/if}}{{#if (or (ne auth "none") (eq api "orpc") (eq api "trpc") (eq backend "convex"))}}Column, {{/if}}Host, Text as ExpoUIText } from "@expo/ui";
 import { View, ScrollView, StyleSheet } from "react-native";
 
 import { Container } from "@/components/container";
@@ -70,7 +70,7 @@ return (
         </ExpoUIText>
       </Host>
 
-      {{#unless (and (eq backend "convex") (eq auth "better-auth"))}}
+      {{#if (or (eq api "orpc") (eq api "trpc") (and (eq backend "convex") (ne auth "better-auth")))}}
       <View style={[styles.card, { backgroundColor: theme.card, borderColor: theme.border }]}>
         {{#if (eq backend "convex")}}
         <View style={styles.statusRow}>
@@ -98,7 +98,7 @@ return (
           </View>
         </View>
         {{else}}
-        {{#unless (eq api "none")}}
+        {{#if (or (eq api "orpc") (eq api "trpc"))}}
         <View style={styles.statusRow}>
           <View style={[styles.statusIndicator, { backgroundColor: healthCheck.data ? "#10b981" : "#f59e0b" }]} />
           <View style={styles.statusContent}>
@@ -123,10 +123,10 @@ return (
             </Host>
           </View>
         </View>
-        {{/unless}}
+        {{/if}}
         {{/if}}
       </View>
-      {{/unless}}
+      {{/if}}
 
       {{#if (and (eq backend "convex") (eq auth "clerk"))}}
       <Authenticated>

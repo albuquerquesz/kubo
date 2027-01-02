@@ -1,4 +1,6 @@
 import { Notifique } from "@notifique/sdk-node";
+{{#unless (eq backend "convex")}}
 import { env } from "{{packageScope}}/env/server";
+{{/unless}}
 
-export const notifique = new Notifique({ apiKey: env.NOTIFIQUE_API_KEY });
+export const notifique = new Notifique({ apiKey: {{#if (eq backend "convex")}}process.env.NOTIFIQUE_API_KEY ?? ""{{else}}env.NOTIFIQUE_API_KEY{{/if}} });

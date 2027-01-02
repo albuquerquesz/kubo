@@ -2,8 +2,10 @@ import { Text, View, Pressable } from "react-native";
 
 import { Container } from "@/components/container";
 import { authClient } from "@/lib/auth-client";
+{{#if (or (eq api "orpc") (eq api "trpc"))}}
 import { Ionicons } from "@expo/vector-icons";
-import { Card, Chip, useThemeColor } from "heroui-native";
+{{/if}}
+import { Card{{#if (or (eq api "orpc") (eq api "trpc"))}}, Chip, useThemeColor{{/if}} } from "heroui-native";
 import { SignIn } from "@/components/sign-in";
 import { SignUp } from "@/components/sign-up";
 {{#if (eq api "orpc")}}
@@ -31,9 +33,11 @@ const isLoading = healthCheck?.isLoading;
 const { data: session } = authClient.useSession();
 
 
+{{#if (or (eq api "orpc") (eq api "trpc"))}}
 const mutedColor = useThemeColor("muted");
 const successColor = useThemeColor("success");
 const dangerColor = useThemeColor("danger");
+{{/if}}
 
 return (
 <Container className="p-6">
@@ -67,7 +71,7 @@ return (
   </Card>
   ) : null}
 
-  {{#unless (eq api "none")}}
+  {{#if (or (eq api "orpc") (eq api "trpc"))}}
   <Card variant="secondary" className="p-6">
     <View className="flex-row items-center justify-between mb-4">
       <Card.Title>System Status</Card.Title>
@@ -112,7 +116,7 @@ return (
     </Card.Description>
     )}
   </Card>
-  {{/unless}}
+  {{/if}}
 
   {!session?.user && (
   <>

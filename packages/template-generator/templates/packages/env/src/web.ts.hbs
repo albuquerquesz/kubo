@@ -7,7 +7,9 @@ import { createEnv } from "@t3-oss/env-core";
 {{else}}
 import { createEnv } from "@t3-oss/env-core";
 {{/if}}
+{{#if (or (and (ne backend "self") (ne backend "none")) (includes observability "himetrica") (and (eq backend "self") (or (eq auth "clerk") (includes payments "stripe"))))}}
 import { z } from "zod";
+{{/if}}
 
 {{#if (and (eq webDeploy "vercel") (eq serverDeploy "vercel") (ne backend "self") (ne backend "none") (ne backend "convex"))}}
 const serverUrlSchema = z.union([

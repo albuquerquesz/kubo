@@ -58,6 +58,7 @@
     "yaml": "^2.9.0"
   },
   "devDependencies": {
+    "@biomejs/biome": "2.6.12",
     "@fastify/cors": "^11.2.0",
     "@types/fs-extra": "^11.0.4",
     "@types/node": "^25.7.0",

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
-import type { Auth, Examples, Frontend, ProjectConfig } from "@kubojs/types";
+import type { API, Auth, Examples, Frontend, ProjectConfig } from "@kubojs/types";
 
 import { generate } from "../src/generator";
 import { EMBEDDED_TEMPLATES } from "../src/templates.generated";
@@ -20,7 +20,7 @@ function collectFiles(directory: VirtualDirectory, parent = ""): Map<string, str
 
 async function generateNative(
   frontend: Frontend,
-  options: { auth?: Auth; examples?: Examples[] } = {},
+  options: { api?: API; auth?: Auth; examples?: Examples[] } = {},
 ) {
   const config: ProjectConfig = {
     projectName: "native-app",
@@ -39,7 +39,7 @@ async function generateNative(
     examples: options.examples ?? [],
     testing: [],
     dbSetup: "none",
-    api: "trpc",
+    api: options.api ?? "trpc",
     packageManager: "bun",
     install: false,
     git: false,
@@ -147,4 +147,16 @@ describe("native templates on Expo SDK 58", () => {
       expect(layout).not.toContain("initialRouteName");
     },
   );
+
+  it.each(nativeFrontends)("declares what it uses with Orval on %s", async (frontend) => {
+    for (const auth of ["none", "clerk", "better-auth"] as const) {
+      const read = await generateNative(frontend, { api: "orval", auth });
+
+      expect(read("apps/native/app/_layout.tsx")).toContain(
+        "const queryClient = new QueryClient();",
+      );
+      // There is no generated client for the app yet, so the screen cannot ask the API anything.
+      expect(read("apps/native/app/(drawer)/index.tsx")).not.toMatch(/healthCheck|isConnected/);
+    }
+  });
 });
