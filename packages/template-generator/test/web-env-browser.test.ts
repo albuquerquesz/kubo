@@ -40,6 +40,7 @@ const frontends = [
   { frontend: "tanstack-start", key: "VITE_SERVER_URL" },
   { frontend: "solid", key: "VITE_SERVER_URL" },
   { frontend: "astro", key: "PUBLIC_SERVER_URL" },
+  { frontend: "angular", key: "NG_APP_SERVER_URL" },
 ] satisfies Array<{ frontend: Frontend; key: string }>;
 
 // Vite dev serves the file as it is, and the browser has no `process`.
@@ -111,21 +112,26 @@ describe("generated web environment", () => {
     expect(output).toContain("Invalid environment variables");
   });
 
-  it.each(frontends)("reads the Sentry DSN in the browser in $frontend", async ({ frontend }) => {
-    const key = getPublicEnvKey([frontend], "SENTRY_DSN");
-    const load = (dsn: string) =>
-      loadWebEnv({
-        frontend,
-        key,
-        env: { [key]: dsn },
-        setup: browserGlobals,
-        config: { backend: "none", runtime: "none", observability: ["sentry"] },
-      });
+  const sentryFrontends = frontends.filter(({ frontend }) => frontend !== "angular");
 
-    expect(await load("https://key@sentry.local/1")).toBe("loaded https://key@sentry.local/1\n");
-    expect(await load("")).toBe("loaded undefined\n");
-    expect(await load("invalid")).toContain("Invalid environment variables");
-  });
+  it.each(sentryFrontends)(
+    "reads the Sentry DSN in the browser in $frontend",
+    async ({ frontend }) => {
+      const key = getPublicEnvKey([frontend], "SENTRY_DSN");
+      const load = (dsn: string) =>
+        loadWebEnv({
+          frontend,
+          key,
+          env: { [key]: dsn },
+          setup: browserGlobals,
+          config: { backend: "none", runtime: "none", observability: ["sentry"] },
+        });
+
+      expect(await load("https://key@sentry.local/1")).toBe("loaded https://key@sentry.local/1\n");
+      expect(await load("")).toBe("loaded undefined\n");
+      expect(await load("invalid")).toContain("Invalid environment variables");
+    },
+  );
 
   it.each(frontends)("keeps SKIP_ENV_VALIDATION on the server in $frontend", async (stack) => {
     const env = { [stack.key]: "invalid" };

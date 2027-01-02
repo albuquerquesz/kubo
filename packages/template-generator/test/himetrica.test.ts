@@ -1,6 +1,13 @@
 import { describe, expect, it } from "bun:test";
 
-import { FRONTEND_VALUES, getPublicEnvKey, isWebFrontend, type ProjectConfig } from "@kubojs/types";
+import {
+  FRONTEND_VALUES,
+  getPublicEnvKey,
+  hasAnyFrontend,
+  isWebFrontend,
+  OBSERVABILITY_UNSUPPORTED_FRONTENDS,
+  type ProjectConfig,
+} from "@kubojs/types";
 
 import { generate } from "../src/generator";
 import { EMBEDDED_TEMPLATES } from "../src/templates.generated";
@@ -38,7 +45,9 @@ const backends = [
   { backend: "none", runtime: "none" },
 ] as const satisfies readonly Partial<ProjectConfig>[];
 
-const webFrontends = FRONTEND_VALUES.filter(isWebFrontend);
+const webFrontends = FRONTEND_VALUES.filter(isWebFrontend).filter(
+  (frontend) => !hasAnyFrontend([frontend], OBSERVABILITY_UNSUPPORTED_FRONTENDS),
+);
 
 /** Where each framework reads the key, when it is not `import.meta.env` in `lib/himetrica.ts`. */
 const KEY_READERS = new Map([
