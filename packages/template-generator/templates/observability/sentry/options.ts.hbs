@@ -21,14 +21,18 @@ const PRIVATE_TEXT: readonly (readonly [RegExp, string])[] = [
   // Formatted CPF and CNPJ numbers. The CNPJ also has letters since 2026.
   [/(?<!\d)\d{3}\.\d{3}\.\d{3}-\d{2}(?!\d)/g, "[cpf]"],
   [/(?<!\w)[\dA-Z]{2}\.[\dA-Z]{3}\.[\dA-Z]{3}\/[\dA-Z]{4}-\d{2}(?!\d)/gi, "[cnpj]"],
-  [/\b(Bearer) [^\s"',;]+/gi, "$1 [token]"],
+  [/\b(Bearer)\s+[^\s"',;]+/gi, "$1 [token]"],
   [/(secret|token|password|senha|api[_-]?key)=[^\s"'&<>]+/gi, "$1="],
+  // The same as JSON, and as `webhookSecret: x`, but not `Unexpected token: x`.
+  [/((?:secret|token|password|senha|api[_-]?key)\\?["']\s*:\s*\\?["'])[^"'\\]+/gi, "$1"],
+  [/((?:\w(?:secret|token|password|senha)|api[_-]?key):\s*["']?)[^\s"'&<>,;]+/gi, "$1"],
   // Database messages that arrive only as text, such as the ones an API sends to the browser.
   [
-    /(Duplicate entry|dup key:|Key \([^)]{1,200}\)=|Cast to \S{1,60} failed for value|incorrect \S{1,30} value:|invalid input (?:syntax|value) for [^:]{1,100}:|out of range:) ?["'({`][^]*/gi,
+    /(Duplicate entry|dup key:|Key \(.{1,200}?\)=|Cast to \S{1,60} failed for value|incorrect \S{1,30} value:|invalid input (?:syntax|value) for [^:]{1,100}:|malformed \w{1,20} literal:|out of range:) ?\\?["'({`][^]*/gi,
     "$1 [value]",
   ],
-  [/(value) "[^]*" (is out of range)/g, "$1 [value] $2"],
+  [/(value) \\?["'][^]*["'] (is out of range|not found in enum)/gi, "$1 [value] $2"],
+  [/(syntax to use near) '[^]*' (at line \d)/g, "$1 [value] $2"],
   // Drizzle appends the values of the failed query.
   [/\nparams: [^]*/g, ""],
   // V8 quotes the body it could not parse, and Bun quotes a word of it.
@@ -63,21 +67,33 @@ const cleanText = (text: string): string =>
 const DATABASE_ERROR =
   /^(?:Mongo|Libsql|Sqlite|Postgres|NeonDb|SqlError|DatabaseError|DriverAdapter|PrismaClient(?!Validation))/;
 
-/** Fields only MySQL and Postgres drivers set: mysql2, mariadb, pg, postgres.js and Neon. */
-const DATABASE_FIELDS = ["sqlState", "severity"];
+/** Error classes of Postgres, without the codes that apps and Node.js use, such as `EPIPE`. */
+const POSTGRES_CODE = /^(?:\d[\dA-Z]|F0|HV|P0|XX)[\dA-Z]{3}$/;
+
+/** Most errors worth reading in a chain of causes. The SDK sends five. */
+const MAX_ERRORS = 100;
+
+/** Sent when an error cannot be read, so nobody knows if its message holds private data. */
+const UNREADABLE = "[unreadable error]";
 
 /** Name of the error and of every class it extends, which survive minified class names. */
 function getNames(error: object): string[] {
   const names: string[] = [];
-  for (let level: object | null = error; level; level = Reflect.getPrototypeOf(level)) {
-    names.push(String(Reflect.get(level, "name")));
+  let level: object | null = error;
+  while (level && names.length < MAX_ERRORS) {
+    // Getters such as the one of `DOMException` only work on the error itself.
+    names.push(String(Reflect.get(level, "name", error)));
+    level = Reflect.getPrototypeOf(level);
   }
   return names;
 }
 
 function isDatabaseError(error: object): boolean {
   return (
-    DATABASE_FIELDS.some((field) => field in error) ||
+    // mysql2 and mariadb.
+    /^[\dA-Z]{5}$/.test(String(Reflect.get(error, "sqlState"))) ||
+    // pg, postgres.js and Neon.
+    ("severity" in error && POSTGRES_CODE.test(String(Reflect.get(error, "code")))) ||
     getNames(error).some((name) => DATABASE_ERROR.test(name)) ||
     // Cloudflare D1 throws a plain `Error`.
     /^D1_\w+:/.test(String(Reflect.get(error, "message")))
@@ -85,7 +101,8 @@ function isDatabaseError(error: object): boolean {
 }
 
 /** Drizzle errors hold the query. Their cause is always what the driver threw. */
-const isQueryError = (error: object): boolean => "query" in error && "params" in error;
+const isQueryError = (error: object): boolean =>
+  typeof Reflect.get(error, "query") === "string" && Array.isArray(Reflect.get(error, "params"));
 
 /**
  * Database messages repeat the refused value, such as a duplicate CPF, in a format of each driver.
@@ -94,8 +111,10 @@ const isQueryError = (error: object): boolean => "query" in error && "params" in
 function getDatabaseMessages(thrown: unknown): Map<string, string> {
   const messages = new Map<string, string>();
   const seen = new Set<unknown>();
-  const visit = (error: unknown, fromDatabase: boolean): void => {
-    if (typeof error !== "object" || error === null || seen.has(error)) return;
+  const pending = [{ error: thrown, fromDatabase: false }];
+  for (const { error, fromDatabase } of pending) {
+    if (typeof error !== "object" || error === null || seen.has(error)) continue;
+    if (seen.size === MAX_ERRORS) throw new RangeError("Too many errors to read");
     seen.add(error);
     const isDatabase = fromDatabase || isDatabaseError(error);
     const message: unknown = Reflect.get(error, "message");
@@ -103,13 +122,27 @@ function getDatabaseMessages(thrown: unknown): Map<string, string> {
       const code = String(Reflect.get(error, "code") ?? /\bSQLITE_\w+/.exec(message)?.[0] ?? "");
       messages.set(message, /^\w{1,60}$/.test(code) ? `[database error ${code}]` : "[database error]");
     }
-    const causeFromDatabase = isDatabase || isQueryError(error);
-    visit(Reflect.get(error, "cause"), causeFromDatabase);
     const errors: unknown = Reflect.get(error, "errors");
-    if (Array.isArray(errors)) for (const item of errors) visit(item, causeFromDatabase);
-  };
-  visit(thrown, false);
+    for (const next of [Reflect.get(error, "cause"), ...(Array.isArray(errors) ? errors : [])]) {
+      pending.push({ error: next, fromDatabase: isDatabase || isQueryError(error) });
+    }
+  }
   return messages;
+}
+
+/** Replaces database messages. An error that cannot be read is still sent, without any message. */
+function hideDatabaseMessages(event: ErrorEvent, thrown: unknown): (text: string) => string {
+  try {
+    const messages = [...getDatabaseMessages(thrown)];
+    return (text) =>
+      messages.reduce((result, [message, sent]) => result.replaceAll(message, sent), text);
+  } catch {
+    for (const exception of event.exception?.values ?? []) exception.value = UNREADABLE;
+    event.message &&= UNREADABLE;
+    delete event.breadcrumbs;
+    delete event.extra;
+    return (text) => text;
+  }
 }
 
 /** Cleans every string inside `value`, in place. */
@@ -153,14 +186,8 @@ export const sentryOptions = {
   beforeBreadcrumb: (breadcrumb: Breadcrumb) =>
     breadcrumb.category?.startsWith("ui.") ? null : breadcrumb,
   beforeSend: (event: ErrorEvent, hint: EventHint = {}) => {
-    const databaseMessages = [...getDatabaseMessages(hint.originalException)];
-    const clean = (text: string): string =>
-      cleanText(
-        databaseMessages.reduce(
-          (result, [message, replacement]) => result.replaceAll(message, replacement),
-          text,
-        ),
-      );
+    const hideMessages = hideDatabaseMessages(event, hint.originalException);
+    const clean = (text: string): string => cleanText(hideMessages(text));
     delete event.user;
     delete event.server_name;
     event.request &&= { method: event.request.method, url: event.request.url };

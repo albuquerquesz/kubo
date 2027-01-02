@@ -588,13 +588,109 @@ describe("Sentry observability", () => {
     ).toMatchObject([{ type: "CastError", value: "[database error]" }]);
   });
 
-  it("keeps the message of errors that do not come from a database", async () => {
+  it.each(["apps/server", "apps/web"])("still sends DOMException errors in %s", async (app) => {
+    const options = await loadSentryOptions(
+      read(await generateFiles({}), `${app}/src/lib/sentry-options.ts`),
+    );
+    const timeout = new DOMException("The operation timed out.", "TimeoutError");
+    const aborted = new DOMException("The operation was aborted.", "AbortError");
+    const wrapped = new Error("Payment API did not answer", { cause: timeout });
+
+    for (const error of [timeout, aborted, wrapped]) {
+      const event = createEvent(error);
+      expect(options.beforeSend(structuredClone(event), { originalException: error })).toEqual(
+        event,
+      );
+    }
+  });
+
+  /** Errors that fail while they are read, each with the CPF in the message. */
+  const HOSTILE_CASES: [string, () => unknown][] = [
+    [
+      "a getter that throws",
+      () =>
+        Object.defineProperty(new Error(CPF), "cause", {
+          get: () => {
+            throw new Error(CPF);
+          },
+        }),
+    ],
+    [
+      "a revoked proxy",
+      () => {
+        const { proxy, revoke } = Proxy.revocable(new Error(CPF), {});
+        revoke();
+        return proxy;
+      },
+    ],
+    ["a revoked proxy as the cause", () => new Error(CPF, { cause: HOSTILE_CASES[1]?.[1]() })],
+    [
+      "a code without text",
+      () => withFields(new Error(CPF), { sqlState: "23000", code: Object.create(null) }),
+    ],
+    ["a name without text", () => withFields(new Error(CPF), { name: Object.create(null) })],
+    [
+      "an endless chain of prototypes",
+      () => {
+        const endless: object = new Proxy(new Error(CPF), {
+          getPrototypeOf: () => endless,
+          get: () => Object.create(null),
+        });
+        return endless;
+      },
+    ],
+    [
+      "20,000 causes",
+      () => {
+        let error = new Error(CPF);
+        for (let depth = 0; depth < 20_000; depth++) error = new Error(CPF, { cause: error });
+        return error;
+      },
+    ],
+  ];
+
+  it.each(HOSTILE_CASES)("sends the event without messages after %s", async (_, createError) => {
     const files = await generateFiles({});
     const options = await loadSentryOptions(read(files, "apps/server/src/lib/sentry-options.ts"));
-    const error = withFields(new Error("Order 12 not found"), { code: "ENOENT" });
-    const event = options.beforeSend(createEvent(error), { originalException: error });
+    // Not formatted as a CPF, so only hiding the message keeps it from being sent.
+    const event = createEvent(new Error("refused 98765432100"));
+    const sent = options.beforeSend(event, { originalException: createError() });
 
-    expect(event.exception.values).toMatchObject([{ value: "Order 12 not found" }]);
+    expect(JSON.stringify(sent)).not.toContain("987");
+    expect(sent.exception.values).toMatchObject([
+      { type: "Error", value: "[unreadable error]", stacktrace: { frames: [{ lineno: 7 }] } },
+    ]);
+  });
+
+  it("reads an error that is its own cause", async () => {
+    const files = await generateFiles({});
+    const options = await loadSentryOptions(read(files, "apps/server/src/lib/sentry-options.ts"));
+    const error = new Error("Order 12 not found");
+    error.cause = error;
+    const sent = options.beforeSend({ message: error.message }, { originalException: error });
+
+    expect(sent.message).toBe("Order 12 not found");
+  });
+
+  it.each([
+    ["a severity", { severity: "high" }],
+    ["a severity and a code of five letters", { severity: "high", code: "EPIPE" }],
+    ["a severity and a code of the app", { severity: "high", code: "E1001" }],
+    ["a code of the app", { code: "ORDER_NOT_FOUND" }],
+    ["a query", { query: "orders", cause: new Error("Order 12 was deleted") }],
+    ["a Node.js code", { code: "ENOENT", errno: -2, syscall: "open", path: "/app/orders" }],
+    ["a Zod name", { name: "ZodError", issues: [{ code: "invalid_type", path: ["order"] }] }],
+    [
+      "Stripe fields",
+      { type: "StripeInvalidRequestError", code: "resource_missing", statusCode: 404 },
+    ],
+  ])("keeps the message of errors with %s", async (_, fields) => {
+    const files = await generateFiles({});
+    const options = await loadSentryOptions(read(files, "apps/server/src/lib/sentry-options.ts"));
+    const error = withFields(new Error("Order 12 not found"), fields);
+    const event = createEvent(error);
+
+    expect(options.beforeSend(structuredClone(event), { originalException: error })).toEqual(event);
   });
 
   it.each([
@@ -616,6 +712,22 @@ describe("Sentry observability", () => {
     ["CNPJ 12.ABC.345/01DE-35", "CNPJ [cnpj]"],
     ["Invalid header Bearer abc.def-123", "Invalid header Bearer [token]"],
     ["Refused webhookSecret=abc", "Refused webhookSecret="],
+    ["Refused webhookSecret: abc", "Refused webhookSecret: "],
+    ['Refused {"webhookSecret":"abc d"}', 'Refused {"webhookSecret":""}'],
+    ['"{\\"password\\":\\"abc\\"}"', '"{\\"password\\":\\"\\"}"'],
+    ["Unexpected token: comma", "Unexpected token: comma"],
+    ["Invalid header Bearer   abc", "Invalid header Bearer [token]"],
+    ['malformed array literal: "98x"', "malformed array literal: [value]"],
+    [
+      "check the manual for the right syntax to use near 'O'Brien 98x' at line 1",
+      "check the manual for the right syntax to use near [value] at line 1",
+    ],
+    ["Value '98x' not found in enum 'Role'", "Value [value] not found in enum 'Role'"],
+    ["Key (lower(email), cpf)=(maria, 98x) exists.", "Key (lower(email), cpf)= [value]"],
+    [
+      '{"message":"invalid input syntax for type integer: \\"98x\\""}',
+      '{"message":"invalid input syntax for type integer: [value]',
+    ],
     ["postgres://app:se/cr@et@db.test/app", "postgres://app:@db.test/app"],
     ["Unknown user joão@exemplo.рф", "Unknown user [email]"],
     ["http://localhost:3000/@fs/app/a.ts", "http://localhost:3000/@fs/app/a.ts"],
@@ -646,7 +758,7 @@ describe("Sentry observability", () => {
       "1.",
       "token",
     ];
-    const openings = ["Bearer ", "://a:", 'value "', "Key (a", "Cast to a", "Duplicate entry '"];
+    const openings = ["Bearer ", "Bearer", 'token"', "near '", "Value '", "api_key:", "://a:", 'value "', "Key (a", "Cast to a", "Duplicate entry '"];
     for (const piece of [...pieces, ...openings]) {
       const message = piece.repeat(1_000_000 / piece.length);
       const error = withFields(new Error(message), { sqlState: "23000", code: "ER_DUP_ENTRY" });
