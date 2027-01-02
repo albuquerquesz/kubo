@@ -26062,10 +26062,16 @@ const TITLE_TEXT = \`
 {{/if}}
 {{#if (and (includes payments "abacatepay") (ne backend "convex"))}}
 <script>
+  {{#if (ne backend "self")}}
+  import { PUBLIC_SERVER_URL } from "astro:env/client";
+
+{{> getServerUrlSpaces}}
+
+  {{/if}}
   const checkoutButton = document.getElementById("open-checkout");
 
   checkoutButton?.addEventListener("click", async () => {
-    const baseUrl = {{#if (eq backend "self")}}""{{else}}"\${import.meta.env.PUBLIC_SERVER_URL}"{{/if}};
+    const baseUrl = {{#if (eq backend "self")}}""{{else}}getServerUrl(PUBLIC_SERVER_URL){{/if}};
     const response = await fetch(\`\${baseUrl}/api/payments/abacatepay/checkout\`, {
       method: "POST",
     });

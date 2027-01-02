@@ -97,6 +97,33 @@ describe("public keys baked into Docker web images", () => {
   });
 });
 
+describe("AbacatePay button on the Astro home page", () => {
+  it("calls the separate server", async () => {
+    const read = await generateFiles({ frontend: ["astro"], ...hono, payments: ["abacatepay"] });
+    const page = read("apps/web/src/pages/index.astro");
+
+    expect(page).toContain("const baseUrl = getServerUrl(PUBLIC_SERVER_URL);");
+    expect(page).toContain('import { PUBLIC_SERVER_URL } from "astro:env/client";');
+  });
+
+  // Quotes instead of backticks send the text "${...}" to the browser.
+  it.each(["astro", "nuxt", "svelte", "next", "tanstack-router"] satisfies Frontend[])(
+    "has no template expression inside plain quotes in %s",
+    async (frontend) => {
+      const result = await generate({
+        config: { ...baseConfig, ...hono, frontend: [frontend], payments: ["abacatepay"] },
+        templates: EMBEDDED_TEMPLATES,
+      });
+      if (result.isErr()) throw result.error;
+
+      const broken = collectFiles(result.value.root)
+        .filter(([path]) => path.startsWith("apps/web/src/") || path.startsWith("apps/web/app/"))
+        .flatMap(([, content]) => content.match(/= ["']\$\{.*/g) ?? []);
+      expect(broken).toEqual([]);
+    },
+  );
+});
+
 describe("pages that customers see after paying", () => {
   // A relative URL has no origin on the server, so these pages must not fetch their own API.
   it.each([
