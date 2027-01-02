@@ -1,9 +1,49 @@
+{{#if (eq backend "self")}}
+import { getStripeCheckoutSession } from "{{packageScope}}/payments/lib/stripe";
+
+async function getPaymentStatus(sessionId: string) {
+	const session = await getStripeCheckoutSession(sessionId);
+	return session.paymentStatus;
+}
+{{else}}
 import { env } from "{{packageScope}}/env/web";
 
-export default async function CheckoutReturnPage({ searchParams }: { searchParams: Promise<{ session_id?: string }> }) {
+{{> getServerUrl}}
+
+async function getPaymentStatus(sessionId: string) {
+	// Next.js inlines env.NEXT_PUBLIC_SERVER_URL at build time. Destructuring reads the runtime
+	// value, which in Docker Compose is the address of the server container.
+	const { NEXT_PUBLIC_SERVER_URL = env.NEXT_PUBLIC_SERVER_URL } = process.env;
+	const response = await fetch(
+		`${getServerUrl(NEXT_PUBLIC_SERVER_URL)}/api/payments/stripe/checkout/${encodeURIComponent(sessionId)}`,
+		{ cache: "no-store" },
+	);
+	const payload: { data?: { paymentStatus?: string } } = await response.json();
+	return payload.data?.paymentStatus;
+}
+{{/if}}
+
+async function getMessage(sessionId?: string) {
+	if (!sessionId) return "Missing session_id.";
+
+	const status = await getPaymentStatus(sessionId).catch((error: unknown) => {
+		console.error("Unable to load the checkout session", error);
+		return undefined;
+	});
+	return status ?? "Unable to load this checkout session.";
+}
+
+export default async function CheckoutReturnPage({
+	searchParams,
+}: {
+	searchParams: Promise<{ session_id?: string }>;
+}) {
 	const { session_id: sessionId } = await searchParams;
-	const baseUrl = {{#if (eq backend "self")}}""{{else}}env.NEXT_PUBLIC_SERVER_URL{{/if}};
-	const response = sessionId ? await fetch(`${baseUrl}/api/payments/stripe/checkout/${sessionId}`, { cache: "no-store" }) : null;
-	const payload = response?.ok ? await response.json() as { data?: { paymentStatus?: string } } : null;
-	return <main><h1>Payment status</h1><p>{payload?.data?.paymentStatus ?? "pending"}</p></main>;
+
+	return (
+		<main>
+			<h1>Payment status</h1>
+			<p>{await getMessage(sessionId)}</p>
+		</main>
+	);
 }

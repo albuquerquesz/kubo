@@ -1,18 +1,33 @@
 ---
-const checkoutId = Astro.url.searchParams.get("checkout_id");
-const baseUrl = {{#if (eq backend "self")}}""{{else}}"${import.meta.env.PUBLIC_SERVER_URL}"{{/if}};
+{{#if (eq backend "self")}}
+import { getStoredAbacatePayCheckout } from "{{packageScope}}/payments/lib/abacatepay";
 
-let status: string | null = null;
-
-if (checkoutId) {
-  const response = await fetch(`${baseUrl}/api/payments/abacatepay/checkout/${checkoutId}`).catch(
-    () => null,
-  );
-  if (response?.ok) {
-    const payload = (await response.json()) as { data?: { status?: string } };
-    status = payload.data?.status ?? null;
-  }
+async function getCheckoutStatus(checkoutId: string) {
+  const checkout = await getStoredAbacatePayCheckout(checkoutId);
+  return checkout?.status;
 }
+{{else}}
+{{> getServerUrlSpaces}}
+
+async function getCheckoutStatus(checkoutId: string) {
+  // import.meta.env is inlined at build time. In Docker Compose, the runtime value is the address
+  // of the server container.
+  const serverUrl = getServerUrl(process.env.PUBLIC_SERVER_URL ?? import.meta.env.PUBLIC_SERVER_URL);
+  const response = await fetch(
+    `${serverUrl}/api/payments/abacatepay/checkout/${encodeURIComponent(checkoutId)}`,
+  );
+  const payload: { data?: { status?: string } } = await response.json();
+  return payload.data?.status;
+}
+{{/if}}
+
+const checkoutId = Astro.url.searchParams.get("checkout_id");
+const status = checkoutId
+  ? await getCheckoutStatus(checkoutId).catch((error: unknown) => {
+      console.error("Unable to load the checkout", error);
+      return undefined;
+    })
+  : undefined;
 ---
 
 <div class="container mx-auto px-4 py-8">

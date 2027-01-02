@@ -37286,20 +37286,35 @@ export async function processAbacatePayWebhook(rawBody: string, signatureFromHea
 }
 `],
   ["payments/abacatepay/web/astro/src/pages/success.astro.hbs", `---
-const checkoutId = Astro.url.searchParams.get("checkout_id");
-const baseUrl = {{#if (eq backend "self")}}""{{else}}"\${import.meta.env.PUBLIC_SERVER_URL}"{{/if}};
+{{#if (eq backend "self")}}
+import { getStoredAbacatePayCheckout } from "{{packageScope}}/payments/lib/abacatepay";
 
-let status: string | null = null;
-
-if (checkoutId) {
-  const response = await fetch(\`\${baseUrl}/api/payments/abacatepay/checkout/\${checkoutId}\`).catch(
-    () => null,
-  );
-  if (response?.ok) {
-    const payload = (await response.json()) as { data?: { status?: string } };
-    status = payload.data?.status ?? null;
-  }
+async function getCheckoutStatus(checkoutId: string) {
+  const checkout = await getStoredAbacatePayCheckout(checkoutId);
+  return checkout?.status;
 }
+{{else}}
+{{> getServerUrlSpaces}}
+
+async function getCheckoutStatus(checkoutId: string) {
+  // import.meta.env is inlined at build time. In Docker Compose, the runtime value is the address
+  // of the server container.
+  const serverUrl = getServerUrl(process.env.PUBLIC_SERVER_URL ?? import.meta.env.PUBLIC_SERVER_URL);
+  const response = await fetch(
+    \`\${serverUrl}/api/payments/abacatepay/checkout/\${encodeURIComponent(checkoutId)}\`,
+  );
+  const payload: { data?: { status?: string } } = await response.json();
+  return payload.data?.status;
+}
+{{/if}}
+
+const checkoutId = Astro.url.searchParams.get("checkout_id");
+const status = checkoutId
+  ? await getCheckoutStatus(checkoutId).catch((error: unknown) => {
+      console.error("Unable to load the checkout", error);
+      return undefined;
+    })
+  : undefined;
 ---
 
 <div class="container mx-auto px-4 py-8">
@@ -37335,27 +37350,30 @@ onMounted(async () => {
   </div>
 </template>
 `],
-  ["payments/abacatepay/web/react/next/src/app/success/page.tsx.hbs", `import { env } from "{{packageScope}}/env/web";
+  ["payments/abacatepay/web/react/next/src/app/success/page.tsx.hbs", `{{#if (eq backend "self")}}
+import { getStoredAbacatePayCheckout } from "{{packageScope}}/payments/lib/abacatepay";
 
 async function getCheckoutStatus(checkoutId: string) {
-	const baseUrl = {{#if (eq backend "self")}}""{{else}}env.NEXT_PUBLIC_SERVER_URL{{/if}};
-	const response = await fetch(\`\${baseUrl}/api/payments/abacatepay/checkout/\${checkoutId}\`, {
-		cache: "no-store",
-	});
-
-	if (!response.ok) {
-		return null;
-	}
-
-	const payload = (await response.json()) as {
-		data?: {
-			status?: string;
-			localOrderId?: string;
-		};
-	};
-
-	return payload.data ?? null;
+	const checkout = await getStoredAbacatePayCheckout(checkoutId);
+	return checkout?.status;
 }
+{{else}}
+import { env } from "{{packageScope}}/env/web";
+
+{{> getServerUrl}}
+
+async function getCheckoutStatus(checkoutId: string) {
+	// Next.js inlines env.NEXT_PUBLIC_SERVER_URL at build time. Destructuring reads the runtime
+	// value, which in Docker Compose is the address of the server container.
+	const { NEXT_PUBLIC_SERVER_URL = env.NEXT_PUBLIC_SERVER_URL } = process.env;
+	const response = await fetch(
+		\`\${getServerUrl(NEXT_PUBLIC_SERVER_URL)}/api/payments/abacatepay/checkout/\${encodeURIComponent(checkoutId)}\`,
+		{ cache: "no-store" },
+	);
+	const payload: { data?: { status?: string } } = await response.json();
+	return payload.data?.status;
+}
+{{/if}}
 
 export default async function SuccessPage({
 	searchParams,
@@ -37364,13 +37382,18 @@ export default async function SuccessPage({
 }) {
 	const params = await searchParams;
 	const checkoutId = params.checkout_id ?? "";
-	const checkout = checkoutId ? await getCheckoutStatus(checkoutId) : null;
+	const status = checkoutId
+		? await getCheckoutStatus(checkoutId).catch((error: unknown) => {
+				console.error("Unable to load the checkout", error);
+				return undefined;
+			})
+		: undefined;
 
 	return (
 		<div className="px-4 py-8">
 			<h1>Checkout Status</h1>
 			{checkoutId ? <p>Checkout ID: {checkoutId}</p> : <p>Missing checkout_id.</p>}
-			{checkout ? <p>Status: {checkout.status}</p> : <p>Waiting for local confirmation.</p>}
+			{status ? <p>Status: {status}</p> : <p>Waiting for local confirmation.</p>}
 		</div>
 	);
 }
@@ -37532,7 +37555,7 @@ function SuccessPage() {
 	const checkoutId = () => searchParams().checkout_id;
 	const [status] = createResource(checkoutId, async (value) => {
 		if (!value) return null;
-		const baseUrl = {{#if (eq backend "self")}}""{{else}}env.PUBLIC_SERVER_URL{{/if}};
+		const baseUrl = {{#if (eq backend "self")}}""{{else}}env.VITE_SERVER_URL{{/if}};
 		const response = await fetch(\`\${baseUrl}/api/payments/abacatepay/checkout/\${value}\`);
 		if (!response.ok) return null;
 		const payload = (await response.json()) as { data?: { status?: string } };
@@ -37752,7 +37775,7 @@ export async function processStripeWebhook(
   import { loadStripe } from '@stripe/stripe-js';
   import { fetchStripeClientSecret } from '{{packageScope}}/payments/client';
   const stripe = await loadStripe(import.meta.env.PUBLIC_STRIPE_PUBLISHABLE_KEY);
-  const element = document.querySelector('#checkout');
+  const element = document.querySelector<HTMLElement>('#checkout');
   if (stripe && element) {
     const baseUrl = {{#if (eq backend "self")}}""{{else}}import.meta.env.PUBLIC_SERVER_URL{{/if}};
     const checkout = await stripe.initEmbeddedCheckout({ fetchClientSecret: () => fetchStripeClientSecret(baseUrl) });
@@ -37761,15 +37784,43 @@ export async function processStripeWebhook(
 </script>
 `],
   ["payments/stripe/web/astro/src/pages/checkout/return.astro.hbs", `---
-const sessionId = Astro.url.searchParams.get('session_id');
-const baseUrl = {{#if (eq backend "self")}}''{{else}}import.meta.env.PUBLIC_SERVER_URL{{/if}};
-const response = sessionId ? await fetch(\`\${baseUrl}/api/payments/stripe/checkout/\${sessionId}\`).catch(() => null) : null;
-const payload = response?.ok ? await response.json() as { data?: { paymentStatus?: string } } : null;
-const status = payload?.data?.paymentStatus ?? 'pending';
+{{#if (eq backend "self")}}
+import { getStripeCheckoutSession } from '{{packageScope}}/payments/lib/stripe';
+
+async function getPaymentStatus(sessionId: string) {
+  const session = await getStripeCheckoutSession(sessionId);
+  return session.paymentStatus;
+}
+{{else}}
+{{> getServerUrlSpaces}}
+
+async function getPaymentStatus(sessionId: string) {
+  // import.meta.env is inlined at build time. In Docker Compose, the runtime value is the address
+  // of the server container.
+  const serverUrl = getServerUrl(process.env.PUBLIC_SERVER_URL ?? import.meta.env.PUBLIC_SERVER_URL);
+  const response = await fetch(
+    \`\${serverUrl}/api/payments/stripe/checkout/\${encodeURIComponent(sessionId)}\`,
+  );
+  const payload: { data?: { paymentStatus?: string } } = await response.json();
+  return payload.data?.paymentStatus;
+}
+{{/if}}
+
+async function getMessage(sessionId: string | null) {
+  if (!sessionId) return 'Missing session_id.';
+
+  const status = await getPaymentStatus(sessionId).catch((error: unknown) => {
+    console.error('Unable to load the checkout session', error);
+    return undefined;
+  });
+  return status ?? 'Unable to load this checkout session.';
+}
+
+const message = await getMessage(Astro.url.searchParams.get('session_id'));
 ---
-<main><h1>Payment status</h1><p>{status}</p></main>
+<main><h1>Payment status</h1><p>{message}</p></main>
 `],
-  ["payments/stripe/web/nuxt/app/pages/checkout.vue.hbs", `<script setup lang="ts">
+  ["payments/stripe/web/nuxt/app/pages/checkout/index.vue.hbs", `<script setup lang="ts">
 import { loadStripe } from '@stripe/stripe-js'
 import { fetchStripeClientSecret } from '{{packageScope}}/payments/client'
 const container = ref<HTMLElement | null>(null)
@@ -37795,7 +37846,7 @@ onMounted(async () => {
   status.value = payload?.data?.paymentStatus ?? 'pending'
 })
 </script>
-<template><main><h1>Payment status</h1><p>{{ status }}</p></main></template>
+<template><main><h1>Payment status</h1><p>\\{{ status }}</p></main></template>
 `],
   ["payments/stripe/web/react/next/src/app/checkout/page.tsx.hbs", `"use client";
 
@@ -37828,17 +37879,57 @@ export default function CheckoutPage() {
 	return <main><h1>Checkout</h1>{error ? <p>{error}</p> : <div ref={containerRef} />}</main>;
 }
 `],
-  ["payments/stripe/web/react/next/src/app/checkout/return/page.tsx.hbs", `import { env } from "{{packageScope}}/env/web";
+  ["payments/stripe/web/react/next/src/app/checkout/return/page.tsx.hbs", `{{#if (eq backend "self")}}
+import { getStripeCheckoutSession } from "{{packageScope}}/payments/lib/stripe";
 
-export default async function CheckoutReturnPage({ searchParams }: { searchParams: Promise<{ session_id?: string }> }) {
+async function getPaymentStatus(sessionId: string) {
+	const session = await getStripeCheckoutSession(sessionId);
+	return session.paymentStatus;
+}
+{{else}}
+import { env } from "{{packageScope}}/env/web";
+
+{{> getServerUrl}}
+
+async function getPaymentStatus(sessionId: string) {
+	// Next.js inlines env.NEXT_PUBLIC_SERVER_URL at build time. Destructuring reads the runtime
+	// value, which in Docker Compose is the address of the server container.
+	const { NEXT_PUBLIC_SERVER_URL = env.NEXT_PUBLIC_SERVER_URL } = process.env;
+	const response = await fetch(
+		\`\${getServerUrl(NEXT_PUBLIC_SERVER_URL)}/api/payments/stripe/checkout/\${encodeURIComponent(sessionId)}\`,
+		{ cache: "no-store" },
+	);
+	const payload: { data?: { paymentStatus?: string } } = await response.json();
+	return payload.data?.paymentStatus;
+}
+{{/if}}
+
+async function getMessage(sessionId?: string) {
+	if (!sessionId) return "Missing session_id.";
+
+	const status = await getPaymentStatus(sessionId).catch((error: unknown) => {
+		console.error("Unable to load the checkout session", error);
+		return undefined;
+	});
+	return status ?? "Unable to load this checkout session.";
+}
+
+export default async function CheckoutReturnPage({
+	searchParams,
+}: {
+	searchParams: Promise<{ session_id?: string }>;
+}) {
 	const { session_id: sessionId } = await searchParams;
-	const baseUrl = {{#if (eq backend "self")}}""{{else}}env.NEXT_PUBLIC_SERVER_URL{{/if}};
-	const response = sessionId ? await fetch(\`\${baseUrl}/api/payments/stripe/checkout/\${sessionId}\`, { cache: "no-store" }) : null;
-	const payload = response?.ok ? await response.json() as { data?: { paymentStatus?: string } } : null;
-	return <main><h1>Payment status</h1><p>{payload?.data?.paymentStatus ?? "pending"}</p></main>;
+
+	return (
+		<main>
+			<h1>Payment status</h1>
+			<p>{await getMessage(sessionId)}</p>
+		</main>
+	);
 }
 `],
-  ["payments/stripe/web/react/react-router/src/routes/checkout-return.tsx.hbs", `import { useEffect, useState } from "react";
+  ["payments/stripe/web/react/react-router/src/routes/checkout_.return.tsx.hbs", `import { useEffect, useState } from "react";
 import { env } from "{{packageScope}}/env/web";
 
 export default function CheckoutReturnPage() {
@@ -37868,11 +37959,11 @@ export default function CheckoutPage() {
 	return <main><h1>Checkout</h1><div ref={ref} /></main>;
 }
 `],
-  ["payments/stripe/web/react/tanstack-router/src/routes/checkout-return.tsx.hbs", `import { createFileRoute } from "@tanstack/react-router";
+  ["payments/stripe/web/react/tanstack-router/src/routes/checkout_.return.tsx.hbs", `import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { env } from "{{packageScope}}/env/web";
 
-export const Route = createFileRoute("/checkout/return")({ component: CheckoutReturnPage });
+export const Route = createFileRoute("/checkout_/return")({ component: CheckoutReturnPage });
 function CheckoutReturnPage() {
 	const [status, setStatus] = useState("pending");
 	useEffect(() => { const sessionId = new URLSearchParams(window.location.search).get("session_id"); if (!sessionId) return; const baseUrl = {{#if (eq backend "self")}}""{{else}}env.VITE_SERVER_URL{{/if}}; void fetch(\`\${baseUrl}/api/payments/stripe/checkout/\${sessionId}\`).then((response) => response.json()).then((payload: { data?: { paymentStatus?: string } }) => setStatus(payload.data?.paymentStatus ?? "pending")); }, []);
@@ -37897,13 +37988,13 @@ function CheckoutPage() {
 	return <main><h1>Checkout</h1><div ref={ref} /></main>;
 }
 `],
-  ["payments/stripe/web/react/tanstack-start/src/routes/checkout-return.tsx.hbs", `import { createFileRoute } from "@tanstack/react-router";
+  ["payments/stripe/web/react/tanstack-start/src/routes/checkout_.return.tsx.hbs", `import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 {{#if (ne backend "self")}}
 import { env } from "{{packageScope}}/env/web";
 {{/if}}
 
-export const Route = createFileRoute("/checkout/return")({ component: CheckoutReturnPage });
+export const Route = createFileRoute("/checkout_/return")({ component: CheckoutReturnPage });
 function CheckoutReturnPage() {
 	const [status, setStatus] = useState("pending");
 	useEffect(() => { const sessionId = new URLSearchParams(window.location.search).get("session_id"); if (!sessionId) return; const baseUrl = {{#if (eq backend "self")}}""{{else}}env.VITE_SERVER_URL{{/if}}; void fetch(\`\${baseUrl}/api/payments/stripe/checkout/\${sessionId}\`).then((response) => response.json()).then((payload: { data?: { paymentStatus?: string } }) => setStatus(payload.data?.paymentStatus ?? "pending")); }, []);
@@ -37928,11 +38019,11 @@ function CheckoutPage() {
 	return <main><h1>Checkout</h1><div ref={ref} /></main>;
 }
 `],
-  ["payments/stripe/web/solid/src/routes/checkout-return.tsx.hbs", `import { createFileRoute } from "@tanstack/solid-router";
+  ["payments/stripe/web/solid/src/routes/checkout_.return.tsx.hbs", `import { createFileRoute } from "@tanstack/solid-router";
 import { createSignal, onMount } from "solid-js";
 import { env } from "{{packageScope}}/env/web";
 
-export const Route = createFileRoute("/checkout/return")({ component: CheckoutReturnPage });
+export const Route = createFileRoute("/checkout_/return")({ component: CheckoutReturnPage });
 function CheckoutReturnPage() {
 	const [status, setStatus] = createSignal("pending");
 	onMount(() => { const sessionId = new URLSearchParams(window.location.search).get("session_id"); if (!sessionId) return; const baseUrl = {{#if (eq backend "self")}}""{{else}}env.VITE_SERVER_URL{{/if}}; void fetch(\`\${baseUrl}/api/payments/stripe/checkout/\${sessionId}\`).then((response) => response.json()).then((payload: { data?: { paymentStatus?: string } }) => setStatus(payload.data?.paymentStatus ?? "pending")); });

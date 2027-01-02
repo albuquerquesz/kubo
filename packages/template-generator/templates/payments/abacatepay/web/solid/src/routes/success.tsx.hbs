@@ -14,7 +14,7 @@ function SuccessPage() {
 	const checkoutId = () => searchParams().checkout_id;
 	const [status] = createResource(checkoutId, async (value) => {
 		if (!value) return null;
-		const baseUrl = {{#if (eq backend "self")}}""{{else}}env.PUBLIC_SERVER_URL{{/if}};
+		const baseUrl = {{#if (eq backend "self")}}""{{else}}env.VITE_SERVER_URL{{/if}};
 		const response = await fetch(`${baseUrl}/api/payments/abacatepay/checkout/${value}`);
 		if (!response.ok) return null;
 		const payload = (await response.json()) as { data?: { status?: string } };
