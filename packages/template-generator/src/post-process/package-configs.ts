@@ -408,7 +408,8 @@ function getPackageManagerConfig(
         dev: "pnpm -r dev",
         build: "pnpm -r build",
         checkTypes: "pnpm -r check-types",
-        filter: (workspace, script) => `pnpm --filter ${workspace} ${script}`,
+        // `pnpm deploy` is a pnpm command, so the script needs `run`.
+        filter: (workspace, script) => `pnpm --filter ${workspace} run ${script}`,
       };
     case "npm":
       return {
