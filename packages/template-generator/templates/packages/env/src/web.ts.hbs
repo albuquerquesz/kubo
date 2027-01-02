@@ -42,6 +42,9 @@ export const env = createEnv({
 {{#if (eq auth "clerk")}}
 		NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: z.string().min(1),
 {{/if}}
+{{#if (includes observability "himetrica")}}
+		NEXT_PUBLIC_HIMETRICA_API_KEY: z.string().min(1).optional(),
+{{/if}}
 {{#if (includes payments "stripe")}}
 		NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: z.string().min(1),
 {{/if}}
@@ -54,6 +57,9 @@ export const env = createEnv({
 {{#if (eq auth "clerk")}}
 		NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY,
 {{/if}}
+{{#if (includes observability "himetrica")}}
+		NEXT_PUBLIC_HIMETRICA_API_KEY: process.env.NEXT_PUBLIC_HIMETRICA_API_KEY,
+{{/if}}
 	{{#if (includes payments "stripe")}}
 		NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY,
 	{{/if}}
@@ -61,6 +67,9 @@ export const env = createEnv({
 {{else if (includes frontend "nuxt")}}
 	client: {
 		NUXT_PUBLIC_CONVEX_URL: convexUrlSchema("example.convex.cloud"),
+{{#if (includes observability "himetrica")}}
+		NUXT_PUBLIC_HIMETRICA_API_KEY: z.string().min(1).optional(),
+{{/if}}
 {{#if (includes payments "stripe")}}
 		NUXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: z.string().min(1),
 {{/if}}
@@ -69,6 +78,9 @@ export const env = createEnv({
 	clientPrefix: "PUBLIC_",
 	client: {
 		PUBLIC_CONVEX_URL: convexUrlSchema("example.convex.cloud"),
+{{#if (includes observability "himetrica")}}
+		PUBLIC_HIMETRICA_API_KEY: z.string().min(1).optional(),
+{{/if}}
 {{#if (includes payments "stripe")}}
 		PUBLIC_STRIPE_PUBLISHABLE_KEY: z.string().min(1),
 {{/if}}
@@ -84,6 +96,9 @@ export const env = createEnv({
 {{#if (eq auth "clerk")}}
 		VITE_CLERK_PUBLISHABLE_KEY: z.string().min(1),
 {{/if}}
+{{#if (includes observability "himetrica")}}
+		VITE_HIMETRICA_API_KEY: z.string().min(1).optional(),
+{{/if}}
 {{#if (includes payments "stripe")}}
 		VITE_STRIPE_PUBLISHABLE_KEY: z.string().min(1),
 {{/if}}
@@ -96,6 +111,9 @@ export const env = createEnv({
 {{#if (eq auth "clerk")}}
 		NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: z.string().min(1),
 {{/if}}
+{{#if (includes observability "himetrica")}}
+		NEXT_PUBLIC_HIMETRICA_API_KEY: z.string().min(1).optional(),
+{{/if}}
 {{#if (includes payments "stripe")}}
 		NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: z.string().min(1),
 {{/if}}
@@ -104,21 +122,39 @@ export const env = createEnv({
 {{#if (eq auth "clerk")}}
 		NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY,
 {{/if}}
+{{#if (includes observability "himetrica")}}
+		NEXT_PUBLIC_HIMETRICA_API_KEY: process.env.NEXT_PUBLIC_HIMETRICA_API_KEY,
+{{/if}}
 	{{#if (includes payments "stripe")}}
 		NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY,
 	{{/if}}
 	},
 {{else if (includes frontend "nuxt")}}
 	client: {
+{{#if (includes observability "himetrica")}}
+		NUXT_PUBLIC_HIMETRICA_API_KEY: z.string().min(1).optional(),
+{{/if}}
 {{#if (includes payments "stripe")}}
 		NUXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: z.string().min(1),
 {{/if}}
 	},
+{{else if (and (includes observability "himetrica") (or (includes frontend "svelte") (includes frontend "astro")))}}
+	clientPrefix: "PUBLIC_",
+	client: {
+		PUBLIC_HIMETRICA_API_KEY: z.string().min(1).optional(),
+{{#if (includes payments "stripe")}}
+		PUBLIC_STRIPE_PUBLISHABLE_KEY: z.string().min(1),
+{{/if}}
+	},
+	runtimeEnv: (import.meta as any).env,
 {{else}}
 	clientPrefix: "VITE_",
 	client: {
 {{#if (eq auth "clerk")}}
 		VITE_CLERK_PUBLISHABLE_KEY: z.string().min(1),
+{{/if}}
+{{#if (includes observability "himetrica")}}
+		VITE_HIMETRICA_API_KEY: z.string().min(1).optional(),
 {{/if}}
 {{#if (includes payments "stripe")}}
 		VITE_STRIPE_PUBLISHABLE_KEY: z.string().min(1),
@@ -133,6 +169,9 @@ export const env = createEnv({
 {{#if (eq auth "clerk")}}
 		NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: z.string().min(1),
 {{/if}}
+{{#if (includes observability "himetrica")}}
+		NEXT_PUBLIC_HIMETRICA_API_KEY: z.string().min(1).optional(),
+{{/if}}
 	{{#if (includes payments "stripe")}}
 		NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: z.string().min(1),
 	{{/if}}
@@ -142,6 +181,9 @@ export const env = createEnv({
 {{#if (eq auth "clerk")}}
 		NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY,
 {{/if}}
+{{#if (includes observability "himetrica")}}
+		NEXT_PUBLIC_HIMETRICA_API_KEY: process.env.NEXT_PUBLIC_HIMETRICA_API_KEY,
+{{/if}}
 	{{#if (includes payments "stripe")}}
 		NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY,
 	{{/if}}
@@ -149,6 +191,9 @@ export const env = createEnv({
 {{else if (includes frontend "nuxt")}}
 	client: {
 		NUXT_PUBLIC_SERVER_URL: {{#if (and (eq webDeploy "vercel") (eq serverDeploy "vercel"))}}serverUrlSchema{{else}}z.url(){{/if}},
+{{#if (includes observability "himetrica")}}
+		NUXT_PUBLIC_HIMETRICA_API_KEY: z.string().min(1).optional(),
+{{/if}}
 	{{#if (includes payments "stripe")}}
 		NUXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: z.string().min(1),
 	{{/if}}
@@ -157,6 +202,9 @@ export const env = createEnv({
 	clientPrefix: "PUBLIC_",
 	client: {
 		PUBLIC_SERVER_URL: {{#if (and (eq webDeploy "vercel") (eq serverDeploy "vercel"))}}serverUrlSchema{{else}}z.url(){{/if}},
+{{#if (includes observability "himetrica")}}
+		PUBLIC_HIMETRICA_API_KEY: z.string().min(1).optional(),
+{{/if}}
 	{{#if (includes payments "stripe")}}
 		PUBLIC_STRIPE_PUBLISHABLE_KEY: z.string().min(1),
 	{{/if}}
@@ -169,9 +217,29 @@ export const env = createEnv({
 {{#if (eq auth "clerk")}}
 		VITE_CLERK_PUBLISHABLE_KEY: z.string().min(1),
 {{/if}}
+{{#if (includes observability "himetrica")}}
+		VITE_HIMETRICA_API_KEY: z.string().min(1).optional(),
+{{/if}}
 	{{#if (includes payments "stripe")}}
 		VITE_STRIPE_PUBLISHABLE_KEY: z.string().min(1),
 	{{/if}}
+	},
+	runtimeEnv: (import.meta as any).env,
+{{/if}}
+{{else if (includes observability "himetrica")}}
+{{#if (or (includes frontend "next") (includes frontend "nuxt"))}}
+	client: {
+		{{publicEnvKey frontend "HIMETRICA_API_KEY"}}: z.string().min(1).optional(),
+	},
+{{#if (includes frontend "next")}}
+	runtimeEnv: {
+		NEXT_PUBLIC_HIMETRICA_API_KEY: process.env.NEXT_PUBLIC_HIMETRICA_API_KEY,
+	},
+{{/if}}
+{{else}}
+	clientPrefix: "{{publicEnvKey frontend ""}}",
+	client: {
+		{{publicEnvKey frontend "HIMETRICA_API_KEY"}}: z.string().min(1).optional(),
 	},
 	runtimeEnv: (import.meta as any).env,
 {{/if}}

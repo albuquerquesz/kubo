@@ -1,7 +1,7 @@
 import { HimetricaClient } from "@himetrica/tracker-js";
 
 export default defineNuxtPlugin(() => {
-  const apiKey = process.env.{{publicEnvKey frontend "HIMETRICA_API_KEY"}};
+  const apiKey = useRuntimeConfig().public.himetricaApiKey;
   if (!apiKey) return;
 
   new HimetricaClient({

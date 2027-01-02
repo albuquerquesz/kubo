@@ -1,8 +1,8 @@
 import { hasWebFrontend, type ObservabilityProvider, type ProjectConfig } from "@kubojs/types";
 
 import type { VirtualFileSystem } from "./core/virtual-fs";
-import type { AvailableDependencies } from "./utils/add-deps";
 import { appFile } from "./layout-paths";
+import type { AvailableDependencies } from "./utils/add-deps";
 
 export type ObservabilityTarget = "web" | "vite" | "next" | "nuxt";
 
@@ -71,7 +71,7 @@ export const OBSERVABILITY_CATALOG: readonly ObservabilityCatalogEntry[] = [
       {
         target: "web",
         packagePath: (config) => appFile(config, "web", "package.json"),
-        dependencies: ["@himetrica/tracker-js"],
+        dependencies: ["@himetrica/tracker-js", "web-vitals"],
       },
     ],
   },

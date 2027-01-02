@@ -1,9 +1,6 @@
 ---
 import "../styles/global.css";
 import Header from "../components/Header.astro";
-{{#if (includes observability "himetrica")}}
-import "../lib/himetrica";
-{{/if}}
 
 interface Props {
   title?: string;
@@ -24,5 +21,10 @@ const { title = "{{projectName}}" } = Astro.props;
   <body class="min-h-screen bg-neutral-950 text-white">
     <Header />
     <slot />
+{{#if (includes observability "himetrica")}}
+    <script>
+      import "../lib/himetrica";
+    </script>
+{{/if}}
   </body>
 </html>

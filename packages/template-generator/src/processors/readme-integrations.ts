@@ -1,6 +1,6 @@
-import type { ProjectConfig } from "@kubojs/types";
+import { getPublicEnvKey, hasWebFrontend, type ProjectConfig } from "@kubojs/types";
 
-import { scopedName } from "../layout-paths";
+import { appFile, scopedName } from "../layout-paths";
 
 type IntegrationSetup = {
   readonly enabled: (config: ProjectConfig) => boolean;
@@ -15,18 +15,27 @@ type IntegrationFeature = {
   readonly content: string;
 };
 
-const generateHimetricaSetup = (): string => `
+const generateHimetricaSetup = (config: ProjectConfig): string => {
+  const key = getPublicEnvKey(config.frontend, "HIMETRICA_API_KEY");
+  // Nuxt reads the key when the container starts; the other builds bake it into the bundle.
+  const isBuildArg = config.webDeploy === "docker" && !config.frontend.includes("nuxt");
+  const dockerNote = isBuildArg
+    ? " For Docker Compose, set it in the root `.env` instead and rebuild the image."
+    : "";
+
+  return `
 ## Himetrica Setup
 
 This project includes the [Himetrica TypeScript tracker](https://www.himetrica.com/docs/web).
 
 1. Create a Himetrica project and copy its public tracker key (\`hm_pk_...\`).
-2. Set the generated web \`.env\` value ending in \`HIMETRICA_API_KEY\`.
-3. Page views, uncaught errors, and Web Vitals are collected automatically when the key is configured.
+2. Set it as \`${key}\` in \`${appFile(config, "web", ".env")}\`. Without it, the app works normally and nothing is sent.${dockerNote}
+3. Page views, uncaught errors, and Web Vitals are collected automatically when the key is configured. The tracker turns itself off on \`localhost\`, so check it on a deployed URL.
 4. Add product events with the SDK's \`track\` method; do not send secrets, source code, or raw user input.
 
 The generated integration is browser-only. Keep Himetrica secret keys out of client projects and use the Himetrica Server API from a server-only module for trusted backend events.
 `;
+};
 
 const generateMillionSendSetup = (config: ProjectConfig): string => {
   const envPath =
@@ -169,8 +178,9 @@ See the [official SDK docs](https://docs.ararahq.com/sdks/node).
 
 const INTEGRATION_SETUPS: readonly IntegrationSetup[] = [
   {
-    enabled: (config) => config.observability.includes("himetrica"),
-    render: () => generateHimetricaSetup(),
+    enabled: (config) =>
+      config.observability.includes("himetrica") && hasWebFrontend(config.frontend),
+    render: generateHimetricaSetup,
   },
   {
     enabled: (config) => config.communication.includes("millionsend"),

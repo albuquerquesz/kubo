@@ -33,6 +33,10 @@ RUN --mount=type=cache,target=/root/.npm npm install
 ARG NEXT_PUBLIC_SERVER_URL
 ENV NEXT_PUBLIC_SERVER_URL=${NEXT_PUBLIC_SERVER_URL}
 {{/if}}
+{{#if (includes observability "himetrica")}}
+ARG {{publicEnvKey frontend "HIMETRICA_API_KEY"}}
+ENV {{publicEnvKey frontend "HIMETRICA_API_KEY"}}=${{publicEnvKey frontend "HIMETRICA_API_KEY"}}
+{{/if}}
 {{#if (eq backend "convex")}}
 ARG NEXT_PUBLIC_CONVEX_URL
 ENV NEXT_PUBLIC_CONVEX_URL=${NEXT_PUBLIC_CONVEX_URL}

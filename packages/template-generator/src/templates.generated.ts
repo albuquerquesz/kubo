@@ -16113,8 +16113,11 @@ services:
     build:
       context: .
       dockerfile: {{layoutPath "app:web"}}/Dockerfile
-{{#if (and (not (includes frontend "nuxt")) (or (and (ne backend "self") (ne backend "none") (ne backend "convex")) (eq backend "convex") (and (eq auth "clerk") (or (includes frontend "next") (includes frontend "react-router") (includes frontend "tanstack-router") (includes frontend "tanstack-start"))) (and (includes payments "stripe") (not (includes frontend "svelte"))) (and (eq backend "self") (includes frontend "astro"))))}}
+{{#if (and (not (includes frontend "nuxt")) (or (includes observability "himetrica") (and (ne backend "self") (ne backend "none") (ne backend "convex")) (eq backend "convex") (and (eq auth "clerk") (or (includes frontend "next") (includes frontend "react-router") (includes frontend "tanstack-router") (includes frontend "tanstack-start"))) (and (includes payments "stripe") (not (includes frontend "svelte"))) (and (eq backend "self") (includes frontend "astro"))))}}
       args:
+{{#if (includes observability "himetrica")}}
+        {{#if (includes frontend "next")}}NEXT_PUBLIC_HIMETRICA_API_KEY: \${NEXT_PUBLIC_HIMETRICA_API_KEY:-}{{else if (or (includes frontend "svelte") (includes frontend "astro"))}}PUBLIC_HIMETRICA_API_KEY: \${PUBLIC_HIMETRICA_API_KEY:-}{{else}}VITE_HIMETRICA_API_KEY: \${VITE_HIMETRICA_API_KEY:-}{{/if}}
+{{/if}}
 {{#if (and (ne backend "self") (ne backend "none") (ne backend "convex"))}}
         {{#if (includes frontend "next")}}NEXT_PUBLIC_SERVER_URL{{else if (or (includes frontend "svelte") (includes frontend "astro"))}}PUBLIC_SERVER_URL{{else}}VITE_SERVER_URL{{/if}}: \${SERVER_URL:-http://localhost:3000}
 {{/if}}
@@ -16398,6 +16401,10 @@ RUN --mount=type=cache,target=/root/.npm npm install
 ARG PUBLIC_SERVER_URL
 ENV PUBLIC_SERVER_URL=\${PUBLIC_SERVER_URL}
 {{/if}}
+{{#if (includes observability "himetrica")}}
+ARG {{publicEnvKey frontend "HIMETRICA_API_KEY"}}
+ENV {{publicEnvKey frontend "HIMETRICA_API_KEY"}}=\${{publicEnvKey frontend "HIMETRICA_API_KEY"}}
+{{/if}}
 {{#if (eq backend "convex")}}
 ARG PUBLIC_CONVEX_URL
 ENV PUBLIC_CONVEX_URL=\${PUBLIC_CONVEX_URL}
@@ -16504,6 +16511,10 @@ RUN --mount=type=cache,target=/root/.npm npm install
 ARG NEXT_PUBLIC_SERVER_URL
 ENV NEXT_PUBLIC_SERVER_URL=\${NEXT_PUBLIC_SERVER_URL}
 {{/if}}
+{{#if (includes observability "himetrica")}}
+ARG {{publicEnvKey frontend "HIMETRICA_API_KEY"}}
+ENV {{publicEnvKey frontend "HIMETRICA_API_KEY"}}=\${{publicEnvKey frontend "HIMETRICA_API_KEY"}}
+{{/if}}
 {{#if (eq backend "convex")}}
 ARG NEXT_PUBLIC_CONVEX_URL
 ENV NEXT_PUBLIC_CONVEX_URL=\${NEXT_PUBLIC_CONVEX_URL}
@@ -16570,6 +16581,10 @@ RUN --mount=type=cache,target=/root/.npm npm install
 ARG VITE_SERVER_URL
 ENV VITE_SERVER_URL=\${VITE_SERVER_URL}
 {{/if}}
+{{#if (includes observability "himetrica")}}
+ARG {{publicEnvKey frontend "HIMETRICA_API_KEY"}}
+ENV {{publicEnvKey frontend "HIMETRICA_API_KEY"}}=\${{publicEnvKey frontend "HIMETRICA_API_KEY"}}
+{{/if}}
 {{#if (eq backend "convex")}}
 ARG VITE_CONVEX_URL
 ENV VITE_CONVEX_URL=\${VITE_CONVEX_URL}
@@ -16628,6 +16643,10 @@ RUN --mount=type=cache,target=/root/.npm npm install
 {{#if (and (ne backend "self") (ne backend "none") (ne backend "convex"))}}
 ARG VITE_SERVER_URL
 ENV VITE_SERVER_URL=\${VITE_SERVER_URL}
+{{/if}}
+{{#if (includes observability "himetrica")}}
+ARG {{publicEnvKey frontend "HIMETRICA_API_KEY"}}
+ENV {{publicEnvKey frontend "HIMETRICA_API_KEY"}}=\${{publicEnvKey frontend "HIMETRICA_API_KEY"}}
 {{/if}}
 {{#if (eq backend "convex")}}
 ARG VITE_CONVEX_URL
@@ -16704,6 +16723,10 @@ RUN --mount=type=cache,target=/root/.npm npm install
 ARG VITE_SERVER_URL
 ENV VITE_SERVER_URL=\${VITE_SERVER_URL}
 {{/if}}
+{{#if (includes observability "himetrica")}}
+ARG {{publicEnvKey frontend "HIMETRICA_API_KEY"}}
+ENV {{publicEnvKey frontend "HIMETRICA_API_KEY"}}=\${{publicEnvKey frontend "HIMETRICA_API_KEY"}}
+{{/if}}
 {{#if (eq backend "convex")}}
 ARG VITE_CONVEX_URL
 ENV VITE_CONVEX_URL=\${VITE_CONVEX_URL}
@@ -16768,6 +16791,10 @@ RUN --mount=type=cache,target=/root/.npm npm install
 {{#if (and (ne backend "self") (ne backend "none") (ne backend "convex"))}}
 ARG VITE_SERVER_URL
 ENV VITE_SERVER_URL=\${VITE_SERVER_URL}
+{{/if}}
+{{#if (includes observability "himetrica")}}
+ARG {{publicEnvKey frontend "HIMETRICA_API_KEY"}}
+ENV {{publicEnvKey frontend "HIMETRICA_API_KEY"}}=\${{publicEnvKey frontend "HIMETRICA_API_KEY"}}
 {{/if}}
 {{#if (eq backend "convex")}}
 ARG VITE_CONVEX_URL
@@ -16835,6 +16862,10 @@ RUN --mount=type=cache,target=/root/.npm npm install
 {{#if (and (ne backend "self") (ne backend "none") (ne backend "convex"))}}
 ARG PUBLIC_SERVER_URL
 ENV PUBLIC_SERVER_URL=\${PUBLIC_SERVER_URL}
+{{/if}}
+{{#if (includes observability "himetrica")}}
+ARG {{publicEnvKey frontend "HIMETRICA_API_KEY"}}
+ENV {{publicEnvKey frontend "HIMETRICA_API_KEY"}}=\${{publicEnvKey frontend "HIMETRICA_API_KEY"}}
 {{/if}}
 {{#if (eq backend "convex")}}
 ARG PUBLIC_CONVEX_URL
@@ -25930,9 +25961,6 @@ const links = [
   ["frontend/astro/src/layouts/Layout.astro.hbs", `---
 import "../styles/global.css";
 import Header from "../components/Header.astro";
-{{#if (includes observability "himetrica")}}
-import "../lib/himetrica";
-{{/if}}
 
 interface Props {
   title?: string;
@@ -25953,6 +25981,11 @@ const { title = "{{projectName}}" } = Astro.props;
   <body class="min-h-screen bg-neutral-950 text-white">
     <Header />
     <slot />
+{{#if (includes observability "himetrica")}}
+    <script>
+      import "../lib/himetrica";
+    </script>
+{{/if}}
   </body>
 </html>
 `],
@@ -29788,11 +29821,14 @@ export default defineNuxtConfig({
     url: process.env.NUXT_PUBLIC_CONVEX_URL,
   },
   {{/if}}
-  {{#if (and (not (eq backend "convex")) (or (and (ne backend "self") (ne backend "none")) (includes payments "stripe")))}}
+  {{#if (or (includes observability "himetrica") (and (not (eq backend "convex")) (or (and (ne backend "self") (ne backend "none")) (includes payments "stripe"))))}}
   runtimeConfig: {
     // server-side override for SSR fetches (NUXT_SERVER_URL); falls back to the public URL
     serverUrl: "",
     public: {
+      {{#if (includes observability "himetrica")}}
+      himetricaApiKey: process.env.NUXT_PUBLIC_HIMETRICA_API_KEY ?? "",
+      {{/if}}
       serverUrl: process.env.NUXT_PUBLIC_SERVER_URL ?? "",
       stripePublishableKey: process.env.NUXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? "",
     }
@@ -32724,6 +32760,10 @@ export const variables = defineEnvVars({
 {{else if (and (ne backend "self") (ne backend "none"))}}
 	PUBLIC_SERVER_URL: { public: true, static: true },
 {{/if}}
+{{#if (includes observability "himetrica")}}
+	// Optional: an empty key keeps the tracker off.
+	PUBLIC_HIMETRICA_API_KEY: { public: true, static: true, schema: (value) => value ?? "" },
+{{/if}}
 {{#if (includes payments "stripe")}}
 	// Read at runtime and only needed by the checkout page, so builds work without it.
 	PUBLIC_STRIPE_PUBLISHABLE_KEY: { public: true, schema: (value) => value ?? "" },
@@ -33001,12 +33041,20 @@ export default defineConfig({
 });
 `],
   ["observability/himetrica/browser.ts.hbs", `import { HimetricaClient } from "@himetrica/tracker-js";
-import { env } from "{{packageScope}}/env/web";
+{{#if (includes frontend "svelte")}}
+import { {{publicEnvKey frontend "HIMETRICA_API_KEY"}} } from "$app/env/public";
+
+const apiKey = {{publicEnvKey frontend "HIMETRICA_API_KEY"}};
+{{else}}
+
+// Read from Vite: the env package uses \`process\`, which some dev servers do not define in the browser.
+const apiKey: string | undefined = import.meta.env.{{publicEnvKey frontend "HIMETRICA_API_KEY"}};
+{{/if}}
 
 export const himetrica =
-  typeof window !== "undefined" && env.{{publicEnvKey frontend "HIMETRICA_API_KEY"}}
+  typeof window !== "undefined" && apiKey
     ? new HimetricaClient({
-        apiKey: env.{{publicEnvKey frontend "HIMETRICA_API_KEY"}},
+        apiKey,
         autoTrackPageViews: true,
         autoTrackErrors: true,
         trackVitals: true,
@@ -33016,9 +33064,10 @@ export const himetrica =
   ["observability/himetrica/next.tsx.hbs", `"use client";
 
 import { HimetricaProvider } from "@himetrica/tracker-js/react";
+import { env } from "{{packageScope}}/env/web";
 
 export function KuboHimetricaProvider({ children }: { children: React.ReactNode }) {
-  const apiKey = process.env.{{publicEnvKey frontend "HIMETRICA_API_KEY"}};
+  const apiKey = env.{{publicEnvKey frontend "HIMETRICA_API_KEY"}};
 
   if (!apiKey) return children;
 
@@ -33032,7 +33081,7 @@ export function KuboHimetricaProvider({ children }: { children: React.ReactNode 
   ["observability/himetrica/nuxt.ts.hbs", `import { HimetricaClient } from "@himetrica/tracker-js";
 
 export default defineNuxtPlugin(() => {
-  const apiKey = process.env.{{publicEnvKey frontend "HIMETRICA_API_KEY"}};
+  const apiKey = useRuntimeConfig().public.himetricaApiKey;
   if (!apiKey) return;
 
   new HimetricaClient({
@@ -33516,6 +33565,9 @@ export const env = createEnv({
 {{#if (eq auth "clerk")}}
 		NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: z.string().min(1),
 {{/if}}
+{{#if (includes observability "himetrica")}}
+		NEXT_PUBLIC_HIMETRICA_API_KEY: z.string().min(1).optional(),
+{{/if}}
 {{#if (includes payments "stripe")}}
 		NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: z.string().min(1),
 {{/if}}
@@ -33528,6 +33580,9 @@ export const env = createEnv({
 {{#if (eq auth "clerk")}}
 		NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY,
 {{/if}}
+{{#if (includes observability "himetrica")}}
+		NEXT_PUBLIC_HIMETRICA_API_KEY: process.env.NEXT_PUBLIC_HIMETRICA_API_KEY,
+{{/if}}
 	{{#if (includes payments "stripe")}}
 		NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY,
 	{{/if}}
@@ -33535,6 +33590,9 @@ export const env = createEnv({
 {{else if (includes frontend "nuxt")}}
 	client: {
 		NUXT_PUBLIC_CONVEX_URL: convexUrlSchema("example.convex.cloud"),
+{{#if (includes observability "himetrica")}}
+		NUXT_PUBLIC_HIMETRICA_API_KEY: z.string().min(1).optional(),
+{{/if}}
 {{#if (includes payments "stripe")}}
 		NUXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: z.string().min(1),
 {{/if}}
@@ -33543,6 +33601,9 @@ export const env = createEnv({
 	clientPrefix: "PUBLIC_",
 	client: {
 		PUBLIC_CONVEX_URL: convexUrlSchema("example.convex.cloud"),
+{{#if (includes observability "himetrica")}}
+		PUBLIC_HIMETRICA_API_KEY: z.string().min(1).optional(),
+{{/if}}
 {{#if (includes payments "stripe")}}
 		PUBLIC_STRIPE_PUBLISHABLE_KEY: z.string().min(1),
 {{/if}}
@@ -33558,6 +33619,9 @@ export const env = createEnv({
 {{#if (eq auth "clerk")}}
 		VITE_CLERK_PUBLISHABLE_KEY: z.string().min(1),
 {{/if}}
+{{#if (includes observability "himetrica")}}
+		VITE_HIMETRICA_API_KEY: z.string().min(1).optional(),
+{{/if}}
 {{#if (includes payments "stripe")}}
 		VITE_STRIPE_PUBLISHABLE_KEY: z.string().min(1),
 {{/if}}
@@ -33570,6 +33634,9 @@ export const env = createEnv({
 {{#if (eq auth "clerk")}}
 		NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: z.string().min(1),
 {{/if}}
+{{#if (includes observability "himetrica")}}
+		NEXT_PUBLIC_HIMETRICA_API_KEY: z.string().min(1).optional(),
+{{/if}}
 {{#if (includes payments "stripe")}}
 		NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: z.string().min(1),
 {{/if}}
@@ -33578,21 +33645,39 @@ export const env = createEnv({
 {{#if (eq auth "clerk")}}
 		NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY,
 {{/if}}
+{{#if (includes observability "himetrica")}}
+		NEXT_PUBLIC_HIMETRICA_API_KEY: process.env.NEXT_PUBLIC_HIMETRICA_API_KEY,
+{{/if}}
 	{{#if (includes payments "stripe")}}
 		NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY,
 	{{/if}}
 	},
 {{else if (includes frontend "nuxt")}}
 	client: {
+{{#if (includes observability "himetrica")}}
+		NUXT_PUBLIC_HIMETRICA_API_KEY: z.string().min(1).optional(),
+{{/if}}
 {{#if (includes payments "stripe")}}
 		NUXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: z.string().min(1),
 {{/if}}
 	},
+{{else if (and (includes observability "himetrica") (or (includes frontend "svelte") (includes frontend "astro")))}}
+	clientPrefix: "PUBLIC_",
+	client: {
+		PUBLIC_HIMETRICA_API_KEY: z.string().min(1).optional(),
+{{#if (includes payments "stripe")}}
+		PUBLIC_STRIPE_PUBLISHABLE_KEY: z.string().min(1),
+{{/if}}
+	},
+	runtimeEnv: (import.meta as any).env,
 {{else}}
 	clientPrefix: "VITE_",
 	client: {
 {{#if (eq auth "clerk")}}
 		VITE_CLERK_PUBLISHABLE_KEY: z.string().min(1),
+{{/if}}
+{{#if (includes observability "himetrica")}}
+		VITE_HIMETRICA_API_KEY: z.string().min(1).optional(),
 {{/if}}
 {{#if (includes payments "stripe")}}
 		VITE_STRIPE_PUBLISHABLE_KEY: z.string().min(1),
@@ -33607,6 +33692,9 @@ export const env = createEnv({
 {{#if (eq auth "clerk")}}
 		NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: z.string().min(1),
 {{/if}}
+{{#if (includes observability "himetrica")}}
+		NEXT_PUBLIC_HIMETRICA_API_KEY: z.string().min(1).optional(),
+{{/if}}
 	{{#if (includes payments "stripe")}}
 		NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: z.string().min(1),
 	{{/if}}
@@ -33616,6 +33704,9 @@ export const env = createEnv({
 {{#if (eq auth "clerk")}}
 		NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY,
 {{/if}}
+{{#if (includes observability "himetrica")}}
+		NEXT_PUBLIC_HIMETRICA_API_KEY: process.env.NEXT_PUBLIC_HIMETRICA_API_KEY,
+{{/if}}
 	{{#if (includes payments "stripe")}}
 		NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY,
 	{{/if}}
@@ -33623,6 +33714,9 @@ export const env = createEnv({
 {{else if (includes frontend "nuxt")}}
 	client: {
 		NUXT_PUBLIC_SERVER_URL: {{#if (and (eq webDeploy "vercel") (eq serverDeploy "vercel"))}}serverUrlSchema{{else}}z.url(){{/if}},
+{{#if (includes observability "himetrica")}}
+		NUXT_PUBLIC_HIMETRICA_API_KEY: z.string().min(1).optional(),
+{{/if}}
 	{{#if (includes payments "stripe")}}
 		NUXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: z.string().min(1),
 	{{/if}}
@@ -33631,6 +33725,9 @@ export const env = createEnv({
 	clientPrefix: "PUBLIC_",
 	client: {
 		PUBLIC_SERVER_URL: {{#if (and (eq webDeploy "vercel") (eq serverDeploy "vercel"))}}serverUrlSchema{{else}}z.url(){{/if}},
+{{#if (includes observability "himetrica")}}
+		PUBLIC_HIMETRICA_API_KEY: z.string().min(1).optional(),
+{{/if}}
 	{{#if (includes payments "stripe")}}
 		PUBLIC_STRIPE_PUBLISHABLE_KEY: z.string().min(1),
 	{{/if}}
@@ -33643,9 +33740,29 @@ export const env = createEnv({
 {{#if (eq auth "clerk")}}
 		VITE_CLERK_PUBLISHABLE_KEY: z.string().min(1),
 {{/if}}
+{{#if (includes observability "himetrica")}}
+		VITE_HIMETRICA_API_KEY: z.string().min(1).optional(),
+{{/if}}
 	{{#if (includes payments "stripe")}}
 		VITE_STRIPE_PUBLISHABLE_KEY: z.string().min(1),
 	{{/if}}
+	},
+	runtimeEnv: (import.meta as any).env,
+{{/if}}
+{{else if (includes observability "himetrica")}}
+{{#if (or (includes frontend "next") (includes frontend "nuxt"))}}
+	client: {
+		{{publicEnvKey frontend "HIMETRICA_API_KEY"}}: z.string().min(1).optional(),
+	},
+{{#if (includes frontend "next")}}
+	runtimeEnv: {
+		NEXT_PUBLIC_HIMETRICA_API_KEY: process.env.NEXT_PUBLIC_HIMETRICA_API_KEY,
+	},
+{{/if}}
+{{else}}
+	clientPrefix: "{{publicEnvKey frontend ""}}",
+	client: {
+		{{publicEnvKey frontend "HIMETRICA_API_KEY"}}: z.string().min(1).optional(),
 	},
 	runtimeEnv: (import.meta as any).env,
 {{/if}}

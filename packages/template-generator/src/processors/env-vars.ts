@@ -709,6 +709,12 @@ export function processEnvVariables(vfs: VirtualFileSystem, config: ProjectConfi
         comment: "Baked into the web image at docker compose build time",
       },
       {
+        key: getPublicEnvKey(frontend, "HIMETRICA_API_KEY"),
+        value: "",
+        condition: observability.includes("himetrica") && !hasNuxt,
+        comment: "Baked into the web image at docker compose build time",
+      },
+      {
         key: clerkBuildArg,
         value: "",
         condition: auth === "clerk" && hasReactWebApp,
