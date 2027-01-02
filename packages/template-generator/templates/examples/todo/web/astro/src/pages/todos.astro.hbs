@@ -33,7 +33,7 @@ import Layout from "../layouts/Layout.astro";
   import { orpc } from "../lib/orpc";
 
   interface Todo {
-    id: number;
+    id: {{#if (or (eq orm "mongoose") (eq database "mongodb"))}}string{{else}}number{{/if}};
     text: string;
     completed: boolean;
   }
@@ -91,7 +91,7 @@ import Layout from "../layouts/Layout.astro";
     todoList.querySelectorAll(".toggle-checkbox").forEach(checkbox => {
       checkbox.addEventListener("change", async (e) => {
         const li = (e.target as HTMLElement).closest("li")!;
-        const id = parseInt(li.dataset.id!);
+        const id = {{#if (or (eq orm "mongoose") (eq database "mongodb"))}}li.dataset.id!{{else}}parseInt(li.dataset.id!){{/if}};
         const todo = todos.find(t => t.id === id);
         if (todo) {
           await toggleTodo(id, todo.completed);
@@ -102,7 +102,7 @@ import Layout from "../layouts/Layout.astro";
     todoList.querySelectorAll(".delete-btn").forEach(btn => {
       btn.addEventListener("click", async (e) => {
         const li = (e.target as HTMLElement).closest("li")!;
-        const id = parseInt(li.dataset.id!);
+        const id = {{#if (or (eq orm "mongoose") (eq database "mongodb"))}}li.dataset.id!{{else}}parseInt(li.dataset.id!){{/if}};
         await deleteTodo(id);
       });
     });
@@ -133,7 +133,7 @@ import Layout from "../layouts/Layout.astro";
     }
   }
 
-  async function toggleTodo(id: number, completed: boolean) {
+  async function toggleTodo(id: Todo["id"], completed: boolean) {
     try {
       await orpc.todo.toggle({ id, completed: !completed });
       await loadTodos();
@@ -142,7 +142,7 @@ import Layout from "../layouts/Layout.astro";
     }
   }
 
-  async function deleteTodo(id: number) {
+  async function deleteTodo(id: Todo["id"]) {
     try {
       await orpc.todo.delete({ id });
       await loadTodos();
