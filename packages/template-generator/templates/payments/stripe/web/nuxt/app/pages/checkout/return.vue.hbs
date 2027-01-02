@@ -5,7 +5,7 @@ onMounted(async () => {
   if (!sessionId) return
   const config = useRuntimeConfig()
   const baseUrl = {{#if (eq backend "self")}}''{{else}}config.public.serverUrl{{/if}}
-  const payload = await $fetch<{ data?: { paymentStatus?: string } }>(`${baseUrl}/api/payments/stripe/checkout/${sessionId}`).catch(() => null)
+  const payload = await $fetch<{ data?: { paymentStatus?: string } }>(`${baseUrl}/api/payments/stripe/checkout/${encodeURIComponent(sessionId)}`).catch(() => null)
   status.value = payload?.data?.paymentStatus ?? 'pending'
 })
 </script>

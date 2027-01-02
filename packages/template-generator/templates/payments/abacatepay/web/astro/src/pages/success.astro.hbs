@@ -2,28 +2,28 @@
 {{#if (eq backend "self")}}
 import { getStoredAbacatePayCheckout } from "{{packageScope}}/payments/lib/abacatepay";
 
-async function getCheckoutStatus(checkoutId: string) {
-  const checkout = await getStoredAbacatePayCheckout(checkoutId);
+async function getCheckoutStatus(orderId: string) {
+  const checkout = await getStoredAbacatePayCheckout(orderId);
   return checkout?.status;
 }
 {{else}}
 {{> getServerUrlSpaces}}
 
-async function getCheckoutStatus(checkoutId: string) {
+async function getCheckoutStatus(orderId: string) {
   // import.meta.env is inlined at build time. In Docker Compose, the runtime value is the address
   // of the server container.
   const serverUrl = getServerUrl(process.env.PUBLIC_SERVER_URL ?? import.meta.env.PUBLIC_SERVER_URL);
   const response = await fetch(
-    `${serverUrl}/api/payments/abacatepay/checkout/${encodeURIComponent(checkoutId)}`,
+    `${serverUrl}/api/payments/abacatepay/checkout/${encodeURIComponent(orderId)}`,
   );
   const payload: { data?: { status?: string } } = await response.json();
   return payload.data?.status;
 }
 {{/if}}
 
-const checkoutId = Astro.url.searchParams.get("checkout_id");
-const status = checkoutId
-  ? await getCheckoutStatus(checkoutId).catch((error: unknown) => {
+const orderId = Astro.url.searchParams.get("order_id");
+const status = orderId
+  ? await getCheckoutStatus(orderId).catch((error: unknown) => {
       console.error("Unable to load the checkout", error);
       return undefined;
     })
@@ -32,6 +32,6 @@ const status = checkoutId
 
 <div class="container mx-auto px-4 py-8">
   <h1>Checkout Status</h1>
-  {checkoutId ? <p>Checkout ID: {checkoutId}</p> : <p>Missing checkout_id.</p>}
+  {orderId ? <p>Order ID: {orderId}</p> : <p>Missing order_id.</p>}
   {status ? <p>Status: {status}</p> : <p>Waiting for local confirmation.</p>}
 </div>

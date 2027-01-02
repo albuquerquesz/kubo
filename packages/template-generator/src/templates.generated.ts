@@ -36204,7 +36204,7 @@ export function cn(...inputs: ClassValue[]) {
   "exclude": ["node_modules"]
 }
 `],
-  ["payments/abacatepay/db/drizzle/mysql/src/abacatepay.ts.hbs", `import { eq } from "drizzle-orm";
+  ["payments/abacatepay/db/drizzle/mysql/src/abacatepay.ts.hbs", `import { eq, or } from "drizzle-orm";
 {{#if (and (eq backend "self") (eq webDeploy "cloudflare") (includes frontend "svelte"))}}
 import { env } from "{{packageScope}}/env/server";
 {{/if}}
@@ -36234,11 +36234,11 @@ export async function createAbacatePayCheckout(input: {
 	return input;
 }
 
-export async function getAbacatePayCheckoutByCheckoutId(checkoutId: string) {
+export async function findAbacatePayCheckout(id: string) {
 	const [record] = await getDb()
 		.select()
 		.from(abacatePayCheckout)
-		.where(eq(abacatePayCheckout.abacatepayCheckoutId, checkoutId))
+		.where(or(eq(abacatePayCheckout.localOrderId, id), eq(abacatePayCheckout.abacatepayCheckoutId, id)))
 		.limit(1);
 
 	return record ?? null;
@@ -36303,7 +36303,7 @@ export const abacatePayWebhookEvent = mysqlTable("abacatepay_webhook_event", {
 	createdAt: timestamp("created_at", { fsp: 3 }).defaultNow().notNull(),
 });
 `],
-  ["payments/abacatepay/db/drizzle/postgres/src/abacatepay.ts.hbs", `import { eq } from "drizzle-orm";
+  ["payments/abacatepay/db/drizzle/postgres/src/abacatepay.ts.hbs", `import { eq, or } from "drizzle-orm";
 {{#if (and (eq backend "self") (eq webDeploy "cloudflare") (includes frontend "svelte"))}}
 import { env } from "{{packageScope}}/env/server";
 {{/if}}
@@ -36333,11 +36333,11 @@ export async function createAbacatePayCheckout(input: {
 	return input;
 }
 
-export async function getAbacatePayCheckoutByCheckoutId(checkoutId: string) {
+export async function findAbacatePayCheckout(id: string) {
 	const [record] = await getDb()
 		.select()
 		.from(abacatePayCheckout)
-		.where(eq(abacatePayCheckout.abacatepayCheckoutId, checkoutId))
+		.where(or(eq(abacatePayCheckout.localOrderId, id), eq(abacatePayCheckout.abacatepayCheckoutId, id)))
 		.limit(1);
 
 	return record ?? null;
@@ -36402,7 +36402,7 @@ export const abacatePayWebhookEvent = pgTable("abacatepay_webhook_event", {
 	createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 `],
-  ["payments/abacatepay/db/drizzle/sqlite/src/abacatepay.ts.hbs", `import { eq } from "drizzle-orm";
+  ["payments/abacatepay/db/drizzle/sqlite/src/abacatepay.ts.hbs", `import { eq, or } from "drizzle-orm";
 {{#if (and (eq backend "self") (eq webDeploy "cloudflare") (includes frontend "svelte"))}}
 import { env } from "{{packageScope}}/env/server";
 {{/if}}
@@ -36432,11 +36432,11 @@ export async function createAbacatePayCheckout(input: {
 	return input;
 }
 
-export async function getAbacatePayCheckoutByCheckoutId(checkoutId: string) {
+export async function findAbacatePayCheckout(id: string) {
 	const [record] = await getDb()
 		.select()
 		.from(abacatePayCheckout)
-		.where(eq(abacatePayCheckout.abacatepayCheckoutId, checkoutId))
+		.where(or(eq(abacatePayCheckout.localOrderId, id), eq(abacatePayCheckout.abacatepayCheckoutId, id)))
 		.limit(1);
 
 	return record ?? null;
@@ -36562,12 +36562,10 @@ export async function createAbacatePayCheckout(input: {
 	return input;
 }
 
-export async function getAbacatePayCheckoutByCheckoutId(checkoutId: string) {
-	return (
-		(await getPrisma().abacatePayCheckout.findUnique({
-			where: { abacatepayCheckoutId: checkoutId },
-		})) ?? null
-	);
+export async function findAbacatePayCheckout(id: string) {
+	return getPrisma().abacatePayCheckout.findFirst({
+		where: { OR: [{ localOrderId: id }, { abacatepayCheckoutId: id }] },
+	});
 }
 
 export async function hasAbacatePayWebhookEvent(eventId: string) {
@@ -36654,12 +36652,10 @@ export async function createAbacatePayCheckout(input: {
 	return input;
 }
 
-export async function getAbacatePayCheckoutByCheckoutId(checkoutId: string) {
-	return (
-		(await getPrisma().abacatePayCheckout.findUnique({
-			where: { abacatepayCheckoutId: checkoutId },
-		})) ?? null
-	);
+export async function findAbacatePayCheckout(id: string) {
+	return getPrisma().abacatePayCheckout.findFirst({
+		where: { OR: [{ localOrderId: id }, { abacatepayCheckoutId: id }] },
+	});
 }
 
 export async function hasAbacatePayWebhookEvent(eventId: string) {
@@ -36746,12 +36742,10 @@ export async function createAbacatePayCheckout(input: {
 	return input;
 }
 
-export async function getAbacatePayCheckoutByCheckoutId(checkoutId: string) {
-	return (
-		(await getPrisma().abacatePayCheckout.findUnique({
-			where: { abacatepayCheckoutId: checkoutId },
-		})) ?? null
-	);
+export async function findAbacatePayCheckout(id: string) {
+	return getPrisma().abacatePayCheckout.findFirst({
+		where: { OR: [{ localOrderId: id }, { abacatepayCheckoutId: id }] },
+	});
 }
 
 export async function hasAbacatePayWebhookEvent(eventId: string) {
@@ -37116,7 +37110,7 @@ export const Route = createFileRoute("/api/payments/abacatepay/webhook")({
 import { env } from "{{packageScope}}/env/server";
 import {
 	createAbacatePayCheckout,
-	getAbacatePayCheckoutByCheckoutId,
+	findAbacatePayCheckout,
 	hasAbacatePayWebhookEvent,
 	markAbacatePayCheckoutCompleted,
 	recordAbacatePayWebhookEvent,
@@ -37190,6 +37184,13 @@ function getCheckoutStatusFromWebhook(payload: AbacatePayWebhookPayload) {
 	return payload.data?.status ?? payload.data?.checkout?.status ?? payload.data?.billing?.status;
 }
 
+// AbacatePay does not document any parameter added to the completion URL, so the order goes in it.
+function getCompletionUrl(localOrderId: string) {
+	const url = new URL(env.ABACATEPAY_COMPLETION_URL);
+	url.searchParams.set("order_id", localOrderId);
+	return url.href;
+}
+
 export async function createAbacatePayHostedCheckout(identity: AbacatePayCheckoutIdentity = {}) {
 	const localOrderId = crypto.randomUUID();
 	const userId = identity.userId ?? null;
@@ -37200,7 +37201,7 @@ export async function createAbacatePayHostedCheckout(identity: AbacatePayCheckou
 			items: [{ id: ABACATEPAY_PRODUCT_ID, quantity: 1 }],
 			externalId: localOrderId,
 			returnUrl: env.ABACATEPAY_RETURN_URL,
-			completionUrl: env.ABACATEPAY_COMPLETION_URL,
+			completionUrl: getCompletionUrl(localOrderId),
 			metadata: {
 				localOrderId,
 				...(userId ? { userId } : {}),
@@ -37228,8 +37229,9 @@ export async function createAbacatePayHostedCheckout(identity: AbacatePayCheckou
 	};
 }
 
-export async function getStoredAbacatePayCheckout(checkoutId: string) {
-	return getAbacatePayCheckoutByCheckoutId(checkoutId);
+/** Accepts the local order ID or the AbacatePay checkout ID. */
+export async function getStoredAbacatePayCheckout(id: string) {
+	return findAbacatePayCheckout(id);
 }
 
 export function verifyAbacatePayWebhookSignature(rawBody: string, signatureFromHeader: string) {
@@ -37289,28 +37291,28 @@ export async function processAbacatePayWebhook(rawBody: string, signatureFromHea
 {{#if (eq backend "self")}}
 import { getStoredAbacatePayCheckout } from "{{packageScope}}/payments/lib/abacatepay";
 
-async function getCheckoutStatus(checkoutId: string) {
-  const checkout = await getStoredAbacatePayCheckout(checkoutId);
+async function getCheckoutStatus(orderId: string) {
+  const checkout = await getStoredAbacatePayCheckout(orderId);
   return checkout?.status;
 }
 {{else}}
 {{> getServerUrlSpaces}}
 
-async function getCheckoutStatus(checkoutId: string) {
+async function getCheckoutStatus(orderId: string) {
   // import.meta.env is inlined at build time. In Docker Compose, the runtime value is the address
   // of the server container.
   const serverUrl = getServerUrl(process.env.PUBLIC_SERVER_URL ?? import.meta.env.PUBLIC_SERVER_URL);
   const response = await fetch(
-    \`\${serverUrl}/api/payments/abacatepay/checkout/\${encodeURIComponent(checkoutId)}\`,
+    \`\${serverUrl}/api/payments/abacatepay/checkout/\${encodeURIComponent(orderId)}\`,
   );
   const payload: { data?: { status?: string } } = await response.json();
   return payload.data?.status;
 }
 {{/if}}
 
-const checkoutId = Astro.url.searchParams.get("checkout_id");
-const status = checkoutId
-  ? await getCheckoutStatus(checkoutId).catch((error: unknown) => {
+const orderId = Astro.url.searchParams.get("order_id");
+const status = orderId
+  ? await getCheckoutStatus(orderId).catch((error: unknown) => {
       console.error("Unable to load the checkout", error);
       return undefined;
     })
@@ -37319,21 +37321,21 @@ const status = checkoutId
 
 <div class="container mx-auto px-4 py-8">
   <h1>Checkout Status</h1>
-  {checkoutId ? <p>Checkout ID: {checkoutId}</p> : <p>Missing checkout_id.</p>}
+  {orderId ? <p>Order ID: {orderId}</p> : <p>Missing order_id.</p>}
   {status ? <p>Status: {status}</p> : <p>Waiting for local confirmation.</p>}
 </div>
 `],
   ["payments/abacatepay/web/nuxt/app/pages/success.vue.hbs", `<script setup lang="ts">
 const route = useRoute()
-const checkoutId = computed(() => route.query.checkout_id as string | undefined)
+const orderId = computed(() => route.query.order_id as string | undefined)
 const checkout = ref<{ status?: string } | null>(null)
 
 onMounted(async () => {
-  if (!checkoutId.value) return
+  if (!orderId.value) return
 
   const baseUrl = {{#if (eq backend "self")}}""{{else}}useRuntimeConfig().public.serverUrl{{/if}}
   const payload = await $fetch<{ data?: { status?: string } }>(
-    \`\${baseUrl}/api/payments/abacatepay/checkout/\${checkoutId.value}\`,
+    \`\${baseUrl}/api/payments/abacatepay/checkout/\${encodeURIComponent(orderId.value)}\`,
   ).catch(() => null)
 
   checkout.value = payload?.data ?? null
@@ -37343,8 +37345,8 @@ onMounted(async () => {
 <template>
   <div class="container mx-auto px-4 py-8">
     <h1 class="text-2xl font-bold mb-4">Checkout Status</h1>
-    <p v-if="checkoutId">Checkout ID: \\{{ checkoutId }}</p>
-    <p v-else>Missing checkout_id.</p>
+    <p v-if="orderId">Order ID: \\{{ orderId }}</p>
+    <p v-else>Missing order_id.</p>
     <p v-if="checkout">Status: \\{{ checkout.status }}</p>
     <p v-else>Waiting for local confirmation.</p>
   </div>
@@ -37353,8 +37355,8 @@ onMounted(async () => {
   ["payments/abacatepay/web/react/next/src/app/success/page.tsx.hbs", `{{#if (eq backend "self")}}
 import { getStoredAbacatePayCheckout } from "{{packageScope}}/payments/lib/abacatepay";
 
-async function getCheckoutStatus(checkoutId: string) {
-	const checkout = await getStoredAbacatePayCheckout(checkoutId);
+async function getCheckoutStatus(orderId: string) {
+	const checkout = await getStoredAbacatePayCheckout(orderId);
 	return checkout?.status;
 }
 {{else}}
@@ -37362,12 +37364,12 @@ import { env } from "{{packageScope}}/env/web";
 
 {{> getServerUrl}}
 
-async function getCheckoutStatus(checkoutId: string) {
+async function getCheckoutStatus(orderId: string) {
 	// Next.js inlines env.NEXT_PUBLIC_SERVER_URL at build time. Destructuring reads the runtime
 	// value, which in Docker Compose is the address of the server container.
 	const { NEXT_PUBLIC_SERVER_URL = env.NEXT_PUBLIC_SERVER_URL } = process.env;
 	const response = await fetch(
-		\`\${getServerUrl(NEXT_PUBLIC_SERVER_URL)}/api/payments/abacatepay/checkout/\${encodeURIComponent(checkoutId)}\`,
+		\`\${getServerUrl(NEXT_PUBLIC_SERVER_URL)}/api/payments/abacatepay/checkout/\${encodeURIComponent(orderId)}\`,
 		{ cache: "no-store" },
 	);
 	const payload: { data?: { status?: string } } = await response.json();
@@ -37378,12 +37380,12 @@ async function getCheckoutStatus(checkoutId: string) {
 export default async function SuccessPage({
 	searchParams,
 }: {
-	searchParams: Promise<{ checkout_id?: string }>;
+	searchParams: Promise<{ order_id?: string }>;
 }) {
 	const params = await searchParams;
-	const checkoutId = params.checkout_id ?? "";
-	const status = checkoutId
-		? await getCheckoutStatus(checkoutId).catch((error: unknown) => {
+	const orderId = params.order_id ?? "";
+	const status = orderId
+		? await getCheckoutStatus(orderId).catch((error: unknown) => {
 				console.error("Unable to load the checkout", error);
 				return undefined;
 			})
@@ -37392,7 +37394,7 @@ export default async function SuccessPage({
 	return (
 		<div className="px-4 py-8">
 			<h1>Checkout Status</h1>
-			{checkoutId ? <p>Checkout ID: {checkoutId}</p> : <p>Missing checkout_id.</p>}
+			{orderId ? <p>Order ID: {orderId}</p> : <p>Missing order_id.</p>}
 			{status ? <p>Status: {status}</p> : <p>Waiting for local confirmation.</p>}
 		</div>
 	);
@@ -37409,15 +37411,15 @@ type CheckoutStatus = {
 
 export default function SuccessPage() {
 	const [searchParams] = useSearchParams();
-	const checkoutId = searchParams.get("checkout_id") ?? "";
+	const orderId = searchParams.get("order_id") ?? "";
 	const [checkout, setCheckout] = useState<CheckoutStatus | null>(null);
 
 	useEffect(() => {
-		if (!checkoutId) return;
+		if (!orderId) return;
 
 		const controller = new AbortController();
 		const baseUrl = {{#if (eq backend "self")}}""{{else}}env.VITE_SERVER_URL{{/if}};
-		void fetch(\`\${baseUrl}/api/payments/abacatepay/checkout/\${checkoutId}\`, {
+		void fetch(\`\${baseUrl}/api/payments/abacatepay/checkout/\${encodeURIComponent(orderId)}\`, {
 			signal: controller.signal,
 		})
 			.then(async (response) => {
@@ -37430,12 +37432,12 @@ export default function SuccessPage() {
 			});
 
 		return () => controller.abort();
-	}, [checkoutId]);
+	}, [orderId]);
 
 	return (
 		<div className="container mx-auto px-4 py-8">
 			<h1>Checkout Status</h1>
-			{checkoutId ? <p>Checkout ID: {checkoutId}</p> : <p>Missing checkout_id.</p>}
+			{orderId ? <p>Order ID: {orderId}</p> : <p>Missing order_id.</p>}
 			{checkout ? <p>Status: {checkout.status}</p> : <p>Waiting for local confirmation.</p>}
 		</div>
 	);
@@ -37453,20 +37455,20 @@ type CheckoutStatus = {
 export const Route = createFileRoute("/success")({
 	component: SuccessPage,
 	validateSearch: (search) => ({
-		checkout_id: search.checkout_id as string,
+		order_id: search.order_id as string,
 	}),
 });
 
 function SuccessPage() {
-	const { checkout_id } = useSearch({ from: "/success" });
+	const { order_id: orderId } = useSearch({ from: "/success" });
 	const [checkout, setCheckout] = useState<CheckoutStatus | null>(null);
 
 	useEffect(() => {
-		if (!checkout_id) return;
+		if (!orderId) return;
 
 		const controller = new AbortController();
 		const baseUrl = {{#if (eq backend "self")}}""{{else}}env.VITE_SERVER_URL{{/if}};
-		void fetch(\`\${baseUrl}/api/payments/abacatepay/checkout/\${checkout_id}\`, {
+		void fetch(\`\${baseUrl}/api/payments/abacatepay/checkout/\${encodeURIComponent(orderId)}\`, {
 			signal: controller.signal,
 		})
 			.then(async (response) => {
@@ -37479,12 +37481,12 @@ function SuccessPage() {
 			});
 
 		return () => controller.abort();
-	}, [checkout_id]);
+	}, [orderId]);
 
 	return (
 		<div className="container mx-auto px-4 py-8">
 			<h1>Checkout Status</h1>
-			{checkout_id ? <p>Checkout ID: {checkout_id}</p> : <p>Missing checkout_id.</p>}
+			{orderId ? <p>Order ID: {orderId}</p> : <p>Missing order_id.</p>}
 			{checkout ? <p>Status: {checkout.status}</p> : <p>Waiting for local confirmation.</p>}
 		</div>
 	);
@@ -37502,20 +37504,20 @@ type CheckoutStatus = {
 export const Route = createFileRoute("/success")({
 	component: SuccessPage,
 	validateSearch: (search) => ({
-		checkout_id: search.checkout_id as string,
+		order_id: search.order_id as string,
 	}),
 });
 
 function SuccessPage() {
-	const { checkout_id } = useSearch({ from: "/success" });
+	const { order_id: orderId } = useSearch({ from: "/success" });
 	const [checkout, setCheckout] = useState<CheckoutStatus | null>(null);
 
 	useEffect(() => {
-		if (!checkout_id) return;
+		if (!orderId) return;
 
 		const controller = new AbortController();
 		const baseUrl = {{#if (eq backend "self")}}""{{else}}env.VITE_SERVER_URL{{/if}};
-		void fetch(\`\${baseUrl}/api/payments/abacatepay/checkout/\${checkout_id}\`, {
+		void fetch(\`\${baseUrl}/api/payments/abacatepay/checkout/\${encodeURIComponent(orderId)}\`, {
 			signal: controller.signal,
 		})
 			.then(async (response) => {
@@ -37528,12 +37530,12 @@ function SuccessPage() {
 			});
 
 		return () => controller.abort();
-	}, [checkout_id]);
+	}, [orderId]);
 
 	return (
 		<div className="container mx-auto px-4 py-8">
 			<h1>Checkout Status</h1>
-			{checkout_id ? <p>Checkout ID: {checkout_id}</p> : <p>Missing checkout_id.</p>}
+			{orderId ? <p>Order ID: {orderId}</p> : <p>Missing order_id.</p>}
 			{checkout ? <p>Status: {checkout.status}</p> : <p>Waiting for local confirmation.</p>}
 		</div>
 	);
@@ -37546,17 +37548,17 @@ import { Show, createResource } from "solid-js";
 export const Route = createFileRoute("/success")({
 	component: SuccessPage,
 	validateSearch: (search) => ({
-		checkout_id: search.checkout_id as string,
+		order_id: search.order_id as string,
 	}),
 });
 
 function SuccessPage() {
 	const searchParams = Route.useSearch();
-	const checkoutId = () => searchParams().checkout_id;
-	const [status] = createResource(checkoutId, async (value) => {
+	const orderId = () => searchParams().order_id;
+	const [status] = createResource(orderId, async (value) => {
 		if (!value) return null;
 		const baseUrl = {{#if (eq backend "self")}}""{{else}}env.VITE_SERVER_URL{{/if}};
-		const response = await fetch(\`\${baseUrl}/api/payments/abacatepay/checkout/\${value}\`);
+		const response = await fetch(\`\${baseUrl}/api/payments/abacatepay/checkout/\${encodeURIComponent(value)}\`);
 		if (!response.ok) return null;
 		const payload = (await response.json()) as { data?: { status?: string } };
 		return payload.data?.status ?? null;
@@ -37565,8 +37567,8 @@ function SuccessPage() {
 	return (
 		<div class="container mx-auto px-4 py-8">
 			<h1>Checkout Status</h1>
-			<Show when={checkoutId()} fallback={<p>Missing checkout_id.</p>}>
-				<p>Checkout ID: {checkoutId()}</p>
+			<Show when={orderId()} fallback={<p>Missing order_id.</p>}>
+				<p>Order ID: {orderId()}</p>
 			</Show>
 			<Show when={status()} fallback={<p>Waiting for local confirmation.</p>}>
 				<p>Status: {status()}</p>
@@ -37581,14 +37583,14 @@ function SuccessPage() {
 {{/if}}
 	import { page } from '$app/state';
 
-	const checkoutId = $derived(page.url.searchParams.get('checkout_id'));
+	const orderId = $derived(page.url.searchParams.get('order_id'));
 	let status = $state<string | null>(null);
 
 	$effect(() => {
-		if (!checkoutId) return;
+		if (!orderId) return;
 		const baseUrl = {{#if (eq backend "self")}}''{{else}}PUBLIC_SERVER_URL{{/if}};
 
-		void fetch(\`\${baseUrl}/api/payments/abacatepay/checkout/\${checkoutId}\`)
+		void fetch(\`\${baseUrl}/api/payments/abacatepay/checkout/\${encodeURIComponent(orderId)}\`)
 			.then(async (response) => {
 				if (!response.ok) return null;
 				const payload = (await response.json()) as { data?: { status?: string } };
@@ -37602,10 +37604,10 @@ function SuccessPage() {
 
 <div class="container mx-auto px-4 py-8">
 	<h1>Checkout Status</h1>
-	{#if checkoutId}
-		<p>Checkout ID: {checkoutId}</p>
+	{#if orderId}
+		<p>Order ID: {orderId}</p>
 	{:else}
-		<p>Missing checkout_id.</p>
+		<p>Missing order_id.</p>
 	{/if}
 	{#if status}
 		<p>Status: {status}</p>
@@ -37842,7 +37844,7 @@ onMounted(async () => {
   if (!sessionId) return
   const config = useRuntimeConfig()
   const baseUrl = {{#if (eq backend "self")}}''{{else}}config.public.serverUrl{{/if}}
-  const payload = await $fetch<{ data?: { paymentStatus?: string } }>(\`\${baseUrl}/api/payments/stripe/checkout/\${sessionId}\`).catch(() => null)
+  const payload = await $fetch<{ data?: { paymentStatus?: string } }>(\`\${baseUrl}/api/payments/stripe/checkout/\${encodeURIComponent(sessionId)}\`).catch(() => null)
   status.value = payload?.data?.paymentStatus ?? 'pending'
 })
 </script>
@@ -37938,7 +37940,7 @@ export default function CheckoutReturnPage() {
 		const sessionId = new URLSearchParams(window.location.search).get("session_id");
 		if (!sessionId) return;
 		const baseUrl = {{#if (eq backend "self")}}""{{else}}env.VITE_SERVER_URL{{/if}};
-		void fetch(\`\${baseUrl}/api/payments/stripe/checkout/\${sessionId}\`).then((response) => response.json()).then((payload: { data?: { paymentStatus?: string } }) => setStatus(payload.data?.paymentStatus ?? "pending"));
+		void fetch(\`\${baseUrl}/api/payments/stripe/checkout/\${encodeURIComponent(sessionId)}\`).then((response) => response.json()).then((payload: { data?: { paymentStatus?: string } }) => setStatus(payload.data?.paymentStatus ?? "pending"));
 	}, []);
 	return <main><h1>Payment status</h1><p>{status}</p></main>;
 }
@@ -37966,7 +37968,7 @@ import { env } from "{{packageScope}}/env/web";
 export const Route = createFileRoute("/checkout_/return")({ component: CheckoutReturnPage });
 function CheckoutReturnPage() {
 	const [status, setStatus] = useState("pending");
-	useEffect(() => { const sessionId = new URLSearchParams(window.location.search).get("session_id"); if (!sessionId) return; const baseUrl = {{#if (eq backend "self")}}""{{else}}env.VITE_SERVER_URL{{/if}}; void fetch(\`\${baseUrl}/api/payments/stripe/checkout/\${sessionId}\`).then((response) => response.json()).then((payload: { data?: { paymentStatus?: string } }) => setStatus(payload.data?.paymentStatus ?? "pending")); }, []);
+	useEffect(() => { const sessionId = new URLSearchParams(window.location.search).get("session_id"); if (!sessionId) return; const baseUrl = {{#if (eq backend "self")}}""{{else}}env.VITE_SERVER_URL{{/if}}; void fetch(\`\${baseUrl}/api/payments/stripe/checkout/\${encodeURIComponent(sessionId)}\`).then((response) => response.json()).then((payload: { data?: { paymentStatus?: string } }) => setStatus(payload.data?.paymentStatus ?? "pending")); }, []);
 	return <main><h1>Payment status</h1><p>{status}</p></main>;
 }
 `],
@@ -37997,7 +37999,7 @@ import { env } from "{{packageScope}}/env/web";
 export const Route = createFileRoute("/checkout_/return")({ component: CheckoutReturnPage });
 function CheckoutReturnPage() {
 	const [status, setStatus] = useState("pending");
-	useEffect(() => { const sessionId = new URLSearchParams(window.location.search).get("session_id"); if (!sessionId) return; const baseUrl = {{#if (eq backend "self")}}""{{else}}env.VITE_SERVER_URL{{/if}}; void fetch(\`\${baseUrl}/api/payments/stripe/checkout/\${sessionId}\`).then((response) => response.json()).then((payload: { data?: { paymentStatus?: string } }) => setStatus(payload.data?.paymentStatus ?? "pending")); }, []);
+	useEffect(() => { const sessionId = new URLSearchParams(window.location.search).get("session_id"); if (!sessionId) return; const baseUrl = {{#if (eq backend "self")}}""{{else}}env.VITE_SERVER_URL{{/if}}; void fetch(\`\${baseUrl}/api/payments/stripe/checkout/\${encodeURIComponent(sessionId)}\`).then((response) => response.json()).then((payload: { data?: { paymentStatus?: string } }) => setStatus(payload.data?.paymentStatus ?? "pending")); }, []);
 	return <main><h1>Payment status</h1><p>{status}</p></main>;
 }
 `],
@@ -38026,7 +38028,7 @@ import { env } from "{{packageScope}}/env/web";
 export const Route = createFileRoute("/checkout_/return")({ component: CheckoutReturnPage });
 function CheckoutReturnPage() {
 	const [status, setStatus] = createSignal("pending");
-	onMount(() => { const sessionId = new URLSearchParams(window.location.search).get("session_id"); if (!sessionId) return; const baseUrl = {{#if (eq backend "self")}}""{{else}}env.VITE_SERVER_URL{{/if}}; void fetch(\`\${baseUrl}/api/payments/stripe/checkout/\${sessionId}\`).then((response) => response.json()).then((payload: { data?: { paymentStatus?: string } }) => setStatus(payload.data?.paymentStatus ?? "pending")); });
+	onMount(() => { const sessionId = new URLSearchParams(window.location.search).get("session_id"); if (!sessionId) return; const baseUrl = {{#if (eq backend "self")}}""{{else}}env.VITE_SERVER_URL{{/if}}; void fetch(\`\${baseUrl}/api/payments/stripe/checkout/\${encodeURIComponent(sessionId)}\`).then((response) => response.json()).then((payload: { data?: { paymentStatus?: string } }) => setStatus(payload.data?.paymentStatus ?? "pending")); });
 	return <main><h1>Payment status</h1><p>{status()}</p></main>;
 }
 `],
@@ -38065,7 +38067,7 @@ function CheckoutPage() {
 	import { PUBLIC_SERVER_URL } from '$app/env/public';
 {{/if}}
 	let status = 'pending';
-	onMount(() => { const sessionId = new URLSearchParams(window.location.search).get('session_id'); if (!sessionId) return; const baseUrl = {{#if (eq backend "self")}}''{{else}}PUBLIC_SERVER_URL{{/if}}; void fetch(\`\${baseUrl}/api/payments/stripe/checkout/\${sessionId}\`).then((response) => response.json()).then((payload: { data?: { paymentStatus?: string } }) => { status = payload.data?.paymentStatus ?? 'pending'; }); });
+	onMount(() => { const sessionId = new URLSearchParams(window.location.search).get('session_id'); if (!sessionId) return; const baseUrl = {{#if (eq backend "self")}}''{{else}}PUBLIC_SERVER_URL{{/if}}; void fetch(\`\${baseUrl}/api/payments/stripe/checkout/\${encodeURIComponent(sessionId)}\`).then((response) => response.json()).then((payload: { data?: { paymentStatus?: string } }) => { status = payload.data?.paymentStatus ?? 'pending'; }); });
 </script>
 <main><h1>Payment status</h1><p>{status}</p></main>
 `],
