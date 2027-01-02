@@ -114,7 +114,7 @@ describe("catalog-backed prompt filtering", () => {
     expect(allowedApisForFrontends(["next"], "hono")).toEqual(["trpc", "orpc", "orval", "none"]);
     expect(allowedApisForFrontends(["next"], "express")).toEqual(["trpc", "orpc", "none"]);
     expect(allowedApisForFrontends(["next"])).toEqual(["trpc", "orpc", "none"]);
-    for (const frontend of ["nuxt", "svelte", "solid", "astro"] as const) {
+    for (const frontend of ["nuxt", "svelte", "solid", "astro", "angular"] as const) {
       expect(allowedApisForFrontends([frontend], "hono")).toEqual(["orpc", "orval", "none"]);
       expect(allowedApisForFrontends([frontend], "self")).toEqual(["orpc", "none"]);
     }

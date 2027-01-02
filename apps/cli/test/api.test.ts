@@ -98,6 +98,7 @@ describe("API Configurations", () => {
       "nuxt",
       "svelte",
       "solid",
+      "angular",
       "native-bare",
       "native-uniwind",
       "native-unistyles",

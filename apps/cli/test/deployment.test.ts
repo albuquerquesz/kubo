@@ -113,6 +113,7 @@ describe("Deployment Configurations", () => {
         "svelte",
         "solid",
         "astro",
+        "angular",
       ] as const;
 
       for (const frontend of webFrontends) {
@@ -133,7 +134,7 @@ describe("Deployment Configurations", () => {
         };
 
         // Handle API compatibility
-        if (["nuxt", "svelte", "solid", "astro"].includes(frontend)) {
+        if (["nuxt", "svelte", "solid", "astro", "angular"].includes(frontend)) {
           config.api = "orpc";
         } else {
           config.api = "trpc";
@@ -142,7 +143,7 @@ describe("Deployment Configurations", () => {
         const result = await runTRPCTest(config);
         expectSuccess(result);
       }
-    });
+    }, 30_000);
   });
 
   describe("Server Deployment", () => {

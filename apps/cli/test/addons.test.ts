@@ -123,7 +123,12 @@ describe("Addon Configurations", () => {
         });
       }
 
-      const tauriIncompatibleFrontends = ["native-bare", "native-uniwind", "native-unistyles"];
+      const tauriIncompatibleFrontends = [
+        "native-bare",
+        "native-uniwind",
+        "native-unistyles",
+        "angular",
+      ];
 
       for (const frontend of tauriIncompatibleFrontends) {
         it(`should fail with Tauri + ${frontend}`, async () => {
@@ -136,7 +141,7 @@ describe("Addon Configurations", () => {
             database: "sqlite",
             orm: "drizzle",
             auth: "none",
-            api: "trpc",
+            api: frontend === "angular" ? "orpc" : "trpc",
             examples: ["none"],
             dbSetup: "none",
             webDeploy: "none",
@@ -230,7 +235,12 @@ describe("Addon Configurations", () => {
         });
       }
 
-      const electrobunIncompatibleFrontends = ["native-bare", "native-uniwind", "native-unistyles"];
+      const electrobunIncompatibleFrontends = [
+        "native-bare",
+        "native-uniwind",
+        "native-unistyles",
+        "angular",
+      ];
 
       for (const frontend of electrobunIncompatibleFrontends) {
         it(`should fail with Electrobun + ${frontend}`, async () => {
@@ -250,7 +260,7 @@ describe("Addon Configurations", () => {
             expectError: true,
           };
 
-          config.api = "trpc";
+          config.api = frontend === "angular" ? "orpc" : "trpc";
 
           const result = await runTRPCTest(config);
           expectError(result, "electrobun addon requires one of these frontends");

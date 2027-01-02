@@ -19,6 +19,7 @@ describe("Frontend Configurations", () => {
       "svelte",
       "solid",
       "astro",
+      "angular",
     ] satisfies ReadonlyArray<
       | "tanstack-router"
       | "react-router"
@@ -31,6 +32,7 @@ describe("Frontend Configurations", () => {
       | "svelte"
       | "solid"
       | "astro"
+      | "angular"
     >;
 
     for (const frontend of singleFrontends) {
@@ -42,14 +44,14 @@ describe("Frontend Configurations", () => {
         };
 
         // Set compatible defaults based on frontend
-        if (frontend === "solid") {
-          // Solid is not compatible with Convex backend
+        if (frontend === "solid" || frontend === "angular") {
+          // Neither is compatible with the Convex backend
           config.backend = "hono";
           config.runtime = "bun";
           config.database = "sqlite";
           config.orm = "drizzle";
           config.auth = "none";
-          config.api = "orpc"; // tRPC not supported with solid
+          config.api = "orpc"; // tRPC not supported with either
           config.addons = ["none"];
           config.examples = ["none"];
           config.dbSetup = "none";
@@ -219,7 +221,7 @@ describe("Frontend Configurations", () => {
       expectError(result, "tRPC API is not supported with 'astro' frontend");
     });
 
-    const frontends = ["nuxt", "svelte", "solid", "astro"] as const;
+    const frontends = ["nuxt", "svelte", "solid", "astro", "angular"] as const;
     for (const frontend of frontends) {
       it(`should work with ${frontend} + oRPC`, async () => {
         const result = await runTRPCTest({
@@ -316,7 +318,7 @@ describe("Frontend Configurations", () => {
   });
 
   describe("Frontend Compatibility with Auth", () => {
-    const incompatibleFrontends = ["nuxt", "svelte", "solid", "astro"] as const;
+    const incompatibleFrontends = ["nuxt", "svelte", "solid", "astro", "angular"] as const;
     for (const frontend of incompatibleFrontends) {
       it(`should fail incompatible ${frontend} with Clerk`, async () => {
         const result = await runTRPCTest({

@@ -156,7 +156,7 @@ describe("Authentication Configurations", () => {
       expect(authFile).toContain("tanstackStartCookies()");
     });
 
-    const convexUnsupportedFrontends = ["nuxt", "svelte", "solid", "astro"] as const;
+    const convexUnsupportedFrontends = ["nuxt", "svelte", "solid", "astro", "angular"] as const;
     for (const frontend of convexUnsupportedFrontends) {
       it(`should fail with Convex Better Auth + ${frontend}`, async () => {
         const result = await runTRPCTest({
@@ -189,6 +189,7 @@ describe("Authentication Configurations", () => {
       "nuxt",
       "svelte",
       "solid",
+      "angular",
       "native-bare",
       "native-uniwind",
       "native-unistyles",
@@ -213,7 +214,7 @@ describe("Authentication Configurations", () => {
         };
 
         // Handle API compatibility
-        if (["nuxt", "svelte", "solid"].includes(frontend)) {
+        if (["nuxt", "svelte", "solid", "angular"].includes(frontend)) {
           config.api = "orpc";
         } else {
           config.api = "trpc";
@@ -496,7 +497,7 @@ describe("Authentication Configurations", () => {
       });
     }
 
-    const incompatibleFrontends = ["nuxt", "svelte", "solid", "astro"];
+    const incompatibleFrontends = ["nuxt", "svelte", "solid", "astro", "angular"];
 
     for (const frontend of incompatibleFrontends) {
       it(`should fail with clerk + ${frontend}`, async () => {
