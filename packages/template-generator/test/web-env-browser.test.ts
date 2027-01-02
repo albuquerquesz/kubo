@@ -43,7 +43,7 @@ const frontends = [
   { frontend: "angular", key: "NG_APP_SERVER_URL" },
 ] satisfies Array<{ frontend: Frontend; key: string }>;
 
-const fullStackFrontends: Frontend[] = ["next", "tanstack-start", "nuxt", "svelte", "astro"];
+const fullStackFrontends: Frontend[] = ["tanstack-start", "svelte", "astro"];
 
 // Vite dev serves the file as it is, and the browser has no `process`.
 const browserGlobals = "globalThis.window = globalThis; delete globalThis.process;";
@@ -148,6 +148,28 @@ describe("generated web environment", () => {
 
     expect(output).toBe("loaded https://key@sentry.local/1\n");
   });
+
+  // Their T3 Env packages are not installed in this repository, so the file cannot run here.
+  it.each(["next", "nuxt"] satisfies Frontend[])(
+    "imports zod for the Sentry DSN in a full-stack %s app",
+    async (frontend) => {
+      const result = await generate({
+        config: {
+          ...baseConfig,
+          frontend: [frontend],
+          backend: "self",
+          runtime: "none",
+          observability: ["sentry"],
+        },
+        templates: EMBEDDED_TEMPLATES,
+      });
+      if (result.isErr()) throw result.error;
+
+      const webEnv = readFile(result.value.root, "packages/env/src/web.ts");
+      expect(webEnv).toContain("z.url().optional()");
+      expect(webEnv).toContain('import { z } from "zod";');
+    },
+  );
 
   it.each(frontends)("keeps SKIP_ENV_VALIDATION on the server in $frontend", async (stack) => {
     const env = { [stack.key]: "invalid" };
