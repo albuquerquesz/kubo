@@ -15320,6 +15320,7 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+      start_period: 120s
     restart: unless-stopped
 
 volumes:
@@ -16309,6 +16310,7 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+      start_period: 120s
     restart: unless-stopped
 {{/if}}
 {{#if (eq database "mongodb")}}
