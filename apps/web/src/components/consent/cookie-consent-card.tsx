@@ -9,7 +9,10 @@ import { writeConsent } from "@/lib/consent";
 
 import { useAnalyticsConsent } from "./use-analytics-consent";
 
-/** Asks once for analytics consent; nothing is tracked or recorded until the visitor accepts. */
+/**
+ * Asks once for analytics consent. Himetrica and PostHog stay off until the visitor accepts; the
+ * anonymous page view count (`lib/page-views.ts`) needs no consent and stops when they decline.
+ */
 export function CookieConsentCard() {
   const { cookies } = useDictionary();
   const consent = useAnalyticsConsent();
