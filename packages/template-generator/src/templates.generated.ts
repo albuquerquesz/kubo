@@ -1431,7 +1431,7 @@ export abstract class AuthService {
   static privateData(ctx: Context): AuthModel.PrivateData {
     return {
       message: "This is private",
-      user: ctx.session?.user,
+      user: {{#if (eq auth "clerk")}}ctx.auth?.userId{{else}}ctx.session?.user{{/if}},
     };
   }
 }
@@ -2486,7 +2486,7 @@ export abstract class AuthService {
   static privateData(ctx: Context): AuthModel.PrivateData {
     return {
       message: "This is private",
-      user: ctx.session?.user,
+      user: {{#if (eq auth "clerk")}}ctx.auth?.userId{{else}}ctx.session?.user{{/if}},
     };
   }
 }
@@ -3516,6 +3516,7 @@ const styles = StyleSheet.create((theme) => ({
     alignItems: "center",
   },
   buttonText: {
+    color: theme.colors.primaryForeground,
     fontWeight: "500",
   },
 }));
@@ -3752,6 +3753,7 @@ const styles = StyleSheet.create((theme) => ({
     alignItems: "center",
   },
   buttonText: {
+    color: theme.colors.primaryForeground,
     fontWeight: "500",
   },
 }));
@@ -7044,6 +7046,7 @@ const styles = StyleSheet.create((theme) => ({
     alignItems: "center",
   },
   buttonText: {
+    color: theme.colors.primaryForeground,
     fontWeight: "500",
   },
 }));
@@ -7292,6 +7295,7 @@ const styles = StyleSheet.create((theme) => ({
     alignItems: "center",
   },
   buttonText: {
+    color: theme.colors.primaryForeground,
     fontWeight: "500",
   },
 }));
@@ -11895,7 +11899,11 @@ function RouteComponent() {
 				await authClient.signIn.email(
 					{ email: value.email, password: value.password },
 					{
-						onSuccess: () => goto('/dashboard'),
+						onSuccess: async () => {
+							// The dashboard redirects to /login while the cached session is empty.
+							await authClient.useSession().get().refetch();
+							await goto('/dashboard');
+						},
 						onError: (error) => {
 							console.log(error.error.message || 'Sign in failed. Please try again.');
 						},
@@ -12013,8 +12021,10 @@ function RouteComponent() {
 						name: value.name,
 					},
 					{
-						onSuccess: () => {
-							goto('/dashboard');
+						onSuccess: async () => {
+							// The dashboard redirects to /login while the cached session is empty.
+							await authClient.useSession().get().refetch();
+							await goto('/dashboard');
 						},
 						onError: (error) => {
 							console.log(error.error.message || 'Sign up failed. Please try again.');
@@ -14326,6 +14336,9 @@ const apiHandler = new OpenAPIHandler(appRouter, {
 });
 {{/if}}
 
+{{#if (includes observability "sentry")}}
+// Sentry makes Elysia read every body, so routes that read \`request\` themselves need \`parse: "none"\`.
+{{/if}}
 {{#if (eq serverDeploy "vercel")}}const app = {{/if}}{{#if (includes observability "sentry")}}Sentry.withElysia({{/if}}{{#if (eq runtime "node")}}new Elysia({ adapter: node() }){{else}}new Elysia(){{/if}}{{#if (includes observability "sentry")}}, {
 	// Expected 4xx are skipped. The SDK misses some of them, such as unknown routes on Node.
 	shouldHandleError: (context) => {
@@ -14358,7 +14371,7 @@ const apiHandler = new OpenAPIHandler(appRouter, {
 			return auth.handler(request);
 		}
 		return status(405)
-	})
+	}{{#if (includes observability "sentry")}}, { parse: "none" }{{/if}})
 {{/if}}
 {{#if (includes payments "abacatepay")}}
 	.post("/api/payments/abacatepay/checkout", async ({ request, status }) => {
@@ -14374,7 +14387,7 @@ const apiHandler = new OpenAPIHandler(appRouter, {
 		const checkout = await createAbacatePayHostedCheckout();
 		{{/if}}
 		return { data: checkout, success: true, error: null };
-	})
+	}{{#if (includes observability "sentry")}}, { parse: "none" }{{/if}})
 	.post("/api/payments/abacatepay/webhook", async ({ request, status }) => {
 		const requestUrl = new URL(request.url);
 		if (requestUrl.searchParams.get("webhookSecret") !== env.ABACATEPAY_WEBHOOK_SECRET) {
@@ -14389,7 +14402,7 @@ const apiHandler = new OpenAPIHandler(appRouter, {
 		const rawBody = await request.text();
 		const result = await processAbacatePayWebhook(rawBody, signature);
 		return status(result.status, result.body);
-	})
+	}{{#if (includes observability "sentry")}}, { parse: "none" }{{/if}})
 	.get("/api/payments/abacatepay/checkout/:checkoutId", async ({ params, status }) => {
 		const checkout = await getStoredAbacatePayCheckout(params.checkoutId);
 		if (!checkout) {
@@ -14439,7 +14452,7 @@ const apiHandler = new OpenAPIHandler(appRouter, {
 {{/if}}
 		});
 		return res;
-	})
+	}{{#if (includes observability "sentry")}}, { parse: "none" }{{/if}})
 {{/if}}
 {{#if (includes examples "ai")}}
 	.post("/ai", async (context) => {
@@ -14453,16 +14466,16 @@ const apiHandler = new OpenAPIHandler(appRouter, {
 		return createUIMessageStreamResponse({
 			stream: toUIMessageStream({ stream: result.stream }),
 		});
-	})
+	}{{#if (includes observability "sentry")}}, { parse: "none" }{{/if}})
 {{/if}}
 {{#if (includes payments "stripe")}}
-	.post("/api/payments/stripe/checkout", async ({ request }) => ({ data: await createStripeEmbeddedCheckout(request.headers.get("origin") ?? request.url), success: true, error: null }))
+	.post("/api/payments/stripe/checkout", async ({ request }) => ({ data: await createStripeEmbeddedCheckout(request.headers.get("origin") ?? request.url), success: true, error: null }){{#if (includes observability "sentry")}}, { parse: "none" }{{/if}})
 	.post("/api/payments/stripe/webhook", async ({ request, status }) => {
 		const signature = request.headers.get("stripe-signature");
 		if (!signature) return status(400, { error: "Missing Stripe-Signature" });
 		const result = await processStripeWebhook(await request.text(), signature);
 		return status(result.status, result.body);
-	})
+	}{{#if (includes observability "sentry")}}, { parse: "none" }{{/if}})
 	.get("/api/payments/stripe/checkout/:sessionId", async ({ params, status }) => {
 		try { return { data: await getStripeCheckoutSession(params.sessionId), success: true, error: null }; }
 		catch { return status(404, { error: "Checkout session not found" }); }
@@ -16342,8 +16355,12 @@ services:
       - path: {{layoutPath "app:web"}}/.env
         required: false
 {{#if (eq backend "self")}}
-{{#if (or (eq dbSetup "docker") (eq auth "better-auth"))}}
+{{#if (or (eq dbSetup "docker") (eq auth "better-auth") (includes frontend "svelte"))}}
     environment:
+{{#if (includes frontend "svelte")}}
+      # adapter-node assumes https without it, and the auth and checkout URLs stop matching
+      ORIGIN: http://localhost:3001
+{{/if}}
 {{#if (eq auth "better-auth")}}
       BETTER_AUTH_URL: http://localhost:3001
       CORS_ORIGIN: http://localhost:3001
@@ -16519,7 +16536,7 @@ WORKDIR /app
 ENV SKIP_ENV_VALIDATION=1
 {{#if (eq orm "prisma")}}
 # prisma generate resolves DATABASE_URL at install time; the real value comes from compose at runtime
-ENV DATABASE_URL={{#if (eq database "mysql")}}mysql://build:build@localhost:3306/build{{else if (eq database "mongodb")}}mongodb://localhost:27017/build{{else if (eq database "sqlite")}}file:./build.db{{else}}postgresql://build:build@localhost:5432/build{{/if}}
+ENV DATABASE_URL={{> buildDatabaseUrl}}
 {{/if}}
 
 COPY . .
@@ -16562,7 +16579,7 @@ ENV BETTER_AUTH_SECRET=build-time-placeholder-secret-not-used-at-runtime
 {{/if}}
 {{#if (eq orm "prisma")}}
 # prisma generate resolves DATABASE_URL at install time; the real value comes from compose at runtime
-ENV DATABASE_URL={{#if (eq database "mysql")}}mysql://build:build@localhost:3306/build{{else if (eq database "mongodb")}}mongodb://localhost:27017/build{{else if (eq database "sqlite")}}file:./build.db{{else}}postgresql://build:build@localhost:5432/build{{/if}}
+ENV DATABASE_URL={{> buildDatabaseUrl}}
 {{/if}}
 
 COPY . .
@@ -16618,7 +16635,7 @@ ENV BETTER_AUTH_SECRET=build-time-placeholder-secret-not-used-at-runtime
 {{/if}}
 {{#if (eq orm "prisma")}}
 # prisma generate resolves DATABASE_URL at install time; the real value comes from compose at runtime
-ENV DATABASE_URL={{#if (eq database "mysql")}}mysql://build:build@localhost:3306/build{{else if (eq database "mongodb")}}mongodb://localhost:27017/build{{else if (eq database "sqlite")}}file:./build.db{{else}}postgresql://build:build@localhost:5432/build{{/if}}
+ENV DATABASE_URL={{> buildDatabaseUrl}}
 {{/if}}
 
 COPY . .
@@ -16658,9 +16675,13 @@ ENV SKIP_ENV_VALIDATION=1
 # the build evaluates the auth config; the real secret comes from compose at runtime
 ENV BETTER_AUTH_SECRET=build-time-placeholder-secret-not-used-at-runtime
 {{/if}}
-{{#if (eq orm "prisma")}}
-# prisma generate resolves DATABASE_URL at install time; the real value comes from compose at runtime
-ENV DATABASE_URL={{#if (eq database "mysql")}}mysql://build:build@localhost:3306/build{{else if (eq database "mongodb")}}mongodb://localhost:27017/build{{else if (eq database "sqlite")}}file:./build.db{{else}}postgresql://build:build@localhost:5432/build{{/if}}
+{{#if (or (eq orm "prisma") (and (eq backend "self") (ne database "none") (ne dbSetup "planetscale")))}}
+# prisma generate and next build need a DATABASE_URL to load; the real value comes from compose at runtime
+ENV DATABASE_URL={{> buildDatabaseUrl}}
+{{/if}}
+{{#if (and (eq backend "self") (includes payments "stripe"))}}
+# next build loads the Stripe client; the real key comes from compose at runtime
+ENV STRIPE_SECRET_KEY=build-time-placeholder
 {{/if}}
 
 COPY . .
@@ -16722,7 +16743,7 @@ ENV BETTER_AUTH_SECRET=build-time-placeholder-secret-not-used-at-runtime
 {{/if}}
 {{#if (eq orm "prisma")}}
 # prisma generate resolves DATABASE_URL at install time; the real value comes from compose at runtime
-ENV DATABASE_URL={{#if (eq database "mysql")}}mysql://build:build@localhost:3306/build{{else if (eq database "mongodb")}}mongodb://localhost:27017/build{{else if (eq database "sqlite")}}file:./build.db{{else}}postgresql://build:build@localhost:5432/build{{/if}}
+ENV DATABASE_URL={{> buildDatabaseUrl}}
 {{/if}}
 
 COPY . .
@@ -16777,7 +16798,7 @@ ENV BETTER_AUTH_SECRET=build-time-placeholder-secret-not-used-at-runtime
 {{/if}}
 {{#if (eq orm "prisma")}}
 # prisma generate resolves DATABASE_URL at install time; the real value comes from compose at runtime
-ENV DATABASE_URL={{#if (eq database "mysql")}}mysql://build:build@localhost:3306/build{{else if (eq database "mongodb")}}mongodb://localhost:27017/build{{else if (eq database "sqlite")}}file:./build.db{{else}}postgresql://build:build@localhost:5432/build{{/if}}
+ENV DATABASE_URL={{> buildDatabaseUrl}}
 {{/if}}
 
 COPY . .
@@ -16848,7 +16869,7 @@ ENV BETTER_AUTH_SECRET=build-time-placeholder-secret-not-used-at-runtime
 {{/if}}
 {{#if (eq orm "prisma")}}
 # prisma generate resolves DATABASE_URL at install time; the real value comes from compose at runtime
-ENV DATABASE_URL={{#if (eq database "mysql")}}mysql://build:build@localhost:3306/build{{else if (eq database "mongodb")}}mongodb://localhost:27017/build{{else if (eq database "sqlite")}}file:./build.db{{else}}postgresql://build:build@localhost:5432/build{{/if}}
+ENV DATABASE_URL={{> buildDatabaseUrl}}
 {{/if}}
 
 COPY . .
@@ -16909,7 +16930,7 @@ ENV BETTER_AUTH_SECRET=build-time-placeholder-secret-not-used-at-runtime
 {{/if}}
 {{#if (eq orm "prisma")}}
 # prisma generate resolves DATABASE_URL at install time; the real value comes from compose at runtime
-ENV DATABASE_URL={{#if (eq database "mysql")}}mysql://build:build@localhost:3306/build{{else if (eq database "mongodb")}}mongodb://localhost:27017/build{{else if (eq database "sqlite")}}file:./build.db{{else}}postgresql://build:build@localhost:5432/build{{/if}}
+ENV DATABASE_URL={{> buildDatabaseUrl}}
 {{/if}}
 
 COPY . .
@@ -16976,7 +16997,7 @@ ENV BETTER_AUTH_SECRET=build-time-placeholder-secret-not-used-at-runtime
 {{/if}}
 {{#if (eq orm "prisma")}}
 # prisma generate resolves DATABASE_URL at install time; the real value comes from compose at runtime
-ENV DATABASE_URL={{#if (eq database "mysql")}}mysql://build:build@localhost:3306/build{{else if (eq database "mongodb")}}mongodb://localhost:27017/build{{else if (eq database "sqlite")}}file:./build.db{{else}}postgresql://build:build@localhost:5432/build{{/if}}
+ENV DATABASE_URL={{> buildDatabaseUrl}}
 {{/if}}
 
 COPY . .
@@ -26347,7 +26368,7 @@ const DARK_THEME = {
 };
 
 export const unstable_settings = {
-  initialRouteName: "(drawer)",
+  anchor: "(drawer)",
 };
 
 {{#if (eq backend "convex")}}
@@ -27495,7 +27516,7 @@ import { useUnistyles } from "react-native-unistyles";
 import { StatusBar } from "expo-status-bar";
 
 export const unstable_settings = {
-  initialRouteName: "(drawer)",
+  anchor: "(drawer)",
 };
 
 {{#if (eq backend "convex")}}
@@ -28819,7 +28840,7 @@ import { AppThemeProvider } from "@/contexts/app-theme-context";
 {{/if}}
 
 export const unstable_settings = {
-  initialRouteName: "(drawer)",
+  anchor: "(drawer)",
 };
 
 {{#if (eq backend "convex")}}
@@ -33163,6 +33184,26 @@ const alchemyConfigPath = fileURLToPath(new URL("./.alchemy/local/wrangler.jsonc
 {{/if}}
 export default defineConfig({
   plugins: [
+{{#if (and (eq backend "self") (ne webDeploy "cloudflare"))}}
+    {
+      // SvelteKit loads the server code during \`vite build\`. These values only let it load: they
+      // stay out of the output, and the server validates the real ones when it starts.
+      name: "build-env",
+      apply: "build",
+      config() {
+        process.env.SKIP_ENV_VALIDATION ??= "1";
+{{#if (eq auth "better-auth")}}
+        process.env.BETTER_AUTH_SECRET ??= "build-time-placeholder-secret-not-used-at-runtime";
+{{/if}}
+{{#if (and (ne database "none") (ne dbSetup "planetscale"))}}
+        process.env.DATABASE_URL ??= "{{> buildDatabaseUrl}}";
+{{/if}}
+{{#if (includes payments "stripe")}}
+        process.env.STRIPE_SECRET_KEY ??= "build-time-placeholder";
+{{/if}}
+      },
+    },
+{{/if}}
     tailwindcss(),
 {{#if (includes observability "sentry")}}
     // Required on SvelteKit 3, where the browser SDK would otherwise import the removed \`$app/stores\`.
@@ -33347,29 +33388,88 @@ Sentry.init({
   dsn: process.env.{{#if (eq backend "self")}}SENTRY_DSN{{else}}NUXT_PUBLIC_SENTRY_DSN{{/if}},
 });
 `],
-  ["observability/sentry/options.ts.hbs", `/** Release-health sessions, which the SDK would send even when nothing fails. */
-const SESSION_INTEGRATIONS = ["BrowserSession", "ProcessSession"];
+  ["observability/sentry/options.ts.hbs", `import type { Breadcrumb, ErrorEvent, ExhaustiveDataCollection } from "{{sentryPackage}}";
+
+/** Release-health sessions, sent even when nothing fails, and logs, which can hold anything. */
+const DISABLED_INTEGRATIONS = ["BrowserSession", "ProcessSession", "Console"];
+
+/** Event fields the SDK fills that can repeat what a request, a user or a clicked element holds. */
+const PRIVATE_KEYS = /quer|fragment|cookie|header|authorization|^(arguments|__serialized__)$/i;
+
+/** Private data that SDKs, runtimes and database clients put inside URLs and error messages. */
+const PRIVATE_TEXT: readonly (readonly [RegExp, string])[] = [
+  // Query strings, and URL fragments that carry values.
+  [/\\?(?=[\\w%&=[~-])[^\\s"<>]*/g, ""],
+  [/#(?=[^\\s"<>]{0,200}=)[^\\s"<>]*/g, ""],
+  [/[^\\s@/:"'\`<>()=,]{1,64}(?:@|%40)(?!\\d)[^\\s@/:"'\`<>()=,]{1,255}\\.[a-z]{2,}/gi, "[email]"],
+  // Drizzle appends the values of the failed query.
+  [/\\nparams: [^]*/g, ""],
+  // V8 quotes the body it could not parse.
+  [/, [^]*(?= is not valid JSON)/g, ""],
+];
+
+const cleanText = (text: string): string =>
+  PRIVATE_TEXT.reduce((clean, [pattern, replacement]) => clean.replace(pattern, replacement), text);
+
+/** Cleans every string inside \`value\`, in place. */
+function cleanFields(value: unknown): void {
+  if (typeof value !== "object" || value === null) return;
+  for (const [key, field] of Object.entries(value)) {
+    if (PRIVATE_KEYS.test(key)) {
+      Reflect.deleteProperty(value, key);
+      continue;
+    }
+    if (typeof field === "string") Reflect.set(value, key, cleanText(field));
+    cleanFields(field);
+  }
+}
 
 /**
  * Shared by every \`Sentry.init()\` in this app: errors only (no tracing, replay or profiling)
- * and no personal data. The SDK collects everything \`dataCollection\` does not turn off.
+ * and no personal data. The SDK collects everything \`dataCollection\` does not turn off, so its
+ * type makes the build fail when an SDK update adds a category.
  * https://docs.sentry.io/platforms/javascript/configuration/options/#dataCollection
  */
 export const sentryOptions = {
   dataCollection: {
     userInfo: false,
     cookies: false,
-    httpHeaders: false,
+    httpHeaders: { request: false, response: false },
     httpBodies: [],
     urlQueryParams: false,
     graphQL: { document: false, variables: false },
     genAI: { inputs: false, outputs: false },
     mcp: { inputs: false, outputs: false },
     databaseQueryData: false,
+    queues: false,
+    hostName: false,
     stackFrameVariables: false,
-  },
+    frameContextLines: 5,
+  } satisfies ExhaustiveDataCollection,
   integrations: <T extends { name: string }>(defaults: T[]) =>
-    defaults.filter(({ name }) => !SESSION_INTEGRATIONS.includes(name)),
+    defaults.filter(({ name }) => !DISABLED_INTEGRATIONS.includes(name)),
+  // Clicks describe the element with its labels, which can name people.
+  beforeBreadcrumb: (breadcrumb: Breadcrumb) =>
+    breadcrumb.category?.startsWith("ui.") ? null : breadcrumb,
+  beforeSend: (event: ErrorEvent) => {
+    delete event.user;
+    delete event.server_name;
+    event.request &&= { method: event.request.method, url: event.request.url };
+    event.message &&= cleanText(event.message);
+    event.transaction &&= cleanText(event.transaction);
+    for (const fields of [
+      event.request,
+      event.exception,
+      event.breadcrumbs,
+      event.contexts,
+      event.extra,
+      event.tags,
+      event.debug_meta,
+    ]) {
+      cleanFields(fields);
+    }
+    return event;
+  },
 };
 `],
   ["observability/sentry/react-root.ts.hbs", `import { reactErrorHandler } from "{{sentryWebPackage}}";
@@ -33464,6 +33564,9 @@ Sentry.init({ ...sentryOptions, dsn: PUBLIC_SENTRY_DSN });
 export const handleError = Sentry.handleErrorWithSentry();
 `],
   ["observability/sentry/svelte/hooks.server.ts.hbs", `import "./instrument.server.ts";
+{{#if (and (eq backend "self") (eq api "orpc"))}}
+import "./lib/orpc.server";
+{{/if}}
 
 import * as Sentry from "@sentry/sveltekit";
 
@@ -33514,7 +33617,8 @@ const isExpected = (thrown: unknown): boolean =>
 Sentry.init({
   ...sentryOptions,
   dsn: env.{{#if (eq backend "self")}}SENTRY_DSN{{else}}VITE_SENTRY_DSN{{/if}},
-  beforeSend: (event, { originalException }) => (isExpected(originalException) ? null : event),
+  beforeSend: (event, { originalException }) =>
+    isExpected(originalException) ? null : sentryOptions.beforeSend(event),
 });
 `],
   ["observability/sentry/tanstack-start/server.ts.hbs", `import "./instrument.server";
@@ -38260,10 +38364,18 @@ export const Route = createFileRoute("/api/payments/stripe/webhook")({ server: {
 import { env } from "{{packageScope}}/env/server";
 
 const stripe = new Stripe(env.STRIPE_SECRET_KEY, {
-	apiVersion: "2026-07-29.dahlia",
+	apiVersion: "2026-08-26.dahlia",
 });
 
 export type StripeWebhookEventHandler = (event: Stripe.Event) => void | Promise<void>;
+
+type StripeWebhookResult =
+	| {
+			ok: true;
+			status: 200;
+			body: { received: true; eventId: string; eventType: string; checkoutSessionId?: string };
+	  }
+	| { ok: false; status: 400 | 500; body: { error: string } };
 
 function createIntegrationIdentifier() {
 	const alphabet = "abcdefghijklmnopqrstuvwxyz";
@@ -38304,19 +38416,19 @@ export async function processStripeWebhook(
 	rawBody: string,
 	signature: string,
 	onEvent?: StripeWebhookEventHandler,
-) {
+): Promise<StripeWebhookResult> {
 	let event: Stripe.Event;
 	try {
 		event = stripe.webhooks.constructEvent(rawBody, signature, env.STRIPE_WEBHOOK_SECRET);
 	} catch {
-		return { ok: false as const, status: 400, body: { error: "Invalid signature" } };
+		return { ok: false, status: 400, body: { error: "Invalid signature" } };
 	}
 
 	if (onEvent) {
 		try {
 			await onEvent(event);
 		} catch {
-			return { ok: false as const, status: 500, body: { error: "Stripe event handling failed" } };
+			return { ok: false, status: 500, body: { error: "Stripe event handling failed" } };
 		}
 	}
 
@@ -38325,7 +38437,7 @@ export async function processStripeWebhook(
 		: undefined;
 
 	return {
-		ok: true as const,
+		ok: true,
 		status: 200,
 		body: {
 			received: true,
@@ -38490,7 +38602,9 @@ function CheckoutPage() {
 `],
   ["payments/stripe/web/react/tanstack-start/src/routes/checkout-return.tsx.hbs", `import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
+{{#if (ne backend "self")}}
 import { env } from "{{packageScope}}/env/web";
+{{/if}}
 
 export const Route = createFileRoute("/checkout/return")({ component: CheckoutReturnPage });
 function CheckoutReturnPage() {

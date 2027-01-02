@@ -32,8 +32,12 @@ services:
       - path: {{layoutPath "app:web"}}/.env
         required: false
 {{#if (eq backend "self")}}
-{{#if (or (eq dbSetup "docker") (eq auth "better-auth"))}}
+{{#if (or (eq dbSetup "docker") (eq auth "better-auth") (includes frontend "svelte"))}}
     environment:
+{{#if (includes frontend "svelte")}}
+      # adapter-node assumes https without it, and the auth and checkout URLs stop matching
+      ORIGIN: http://localhost:3001
+{{/if}}
 {{#if (eq auth "better-auth")}}
       BETTER_AUTH_URL: http://localhost:3001
       CORS_ORIGIN: http://localhost:3001

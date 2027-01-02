@@ -64,6 +64,36 @@ const generateSentrySetup = (config: ProjectConfig): string => {
     config.backend === "nestjs"
       ? "On Bun the SDK warns at startup that no diagnostics-channel injection was detected. Errors are still reported.\n"
       : "The server SDK requires Bun 1.3.14 or newer.\n";
+  const webOptions = config.frontend.includes("nuxt")
+    ? "shared/utils/sentry-options.ts"
+    : "src/lib/sentry-options.ts";
+  const optionsFiles = [
+    ...(hasWeb ? [`\`${appFile(config, "web", webOptions)}\``] : []),
+    ...(hasServer && config.backend !== "self"
+      ? [`\`${appFile(config, "server", "src/lib/sentry-options.ts")}\``]
+      : []),
+  ].join(" and ");
+  const isStaticWeb = config.frontend.some(
+    (frontend) => frontend === "tanstack-router" || frontend === "solid",
+  );
+  const hasNodeServer = hasServer ? config.runtime !== "workers" : hasWeb && !isStaticWeb;
+  const notes = [
+    ...(config.frontend.includes("tanstack-start")
+      ? [
+          "TanStack Start: errors thrown on the server while rendering a page or running a route `loader` are not reported from there. Errors in server functions and server routes are.",
+        ]
+      : []),
+    ...(config.backend === "elysia"
+      ? [
+          'Elysia: Sentry makes Elysia read every request body. Give routes that read `request` themselves the `{ parse: "none" }` option, like the generated ones.',
+        ]
+      : []),
+    ...(hasNodeServer
+      ? [
+          "With a DSN set, an unhandled promise rejection on the server is reported and logged, but no longer ends the process. To keep the exit, set the [integration's `mode`](https://docs.sentry.io/platforms/javascript/guides/node/configuration/integrations/unhandledrejection/) to `strict`.",
+        ]
+      : []),
+  ].map((note) => `- ${note}`);
   const uncovered = [
     ...(config.backend === "convex" ? ["Convex functions"] : []),
     ...(config.frontend.some((frontend) => frontend.startsWith("native-"))
@@ -74,14 +104,14 @@ const generateSentrySetup = (config: ProjectConfig): string => {
   return `
 ## Sentry Setup
 
-Unhandled errors are reported to [Sentry](https://docs.sentry.io/platforms/javascript/). Tracing, session replay and profiling are off, and \`lib/sentry-options.ts\` tells the SDK not to collect personal data, headers, cookies, bodies or query strings. Expected 4xx responses are not reported.
+Unhandled errors are reported to [Sentry](https://docs.sentry.io/platforms/javascript/). Tracing, session replay and profiling are off. The options in ${optionsFiles} tell the SDK not to collect users, headers, cookies, bodies or query strings, and remove query strings and email addresses from what is left. URL paths and the text of your own error messages are still sent, so keep private data out of both. Expected 4xx responses are not reported.
 
 1. Create a Sentry project and copy its DSN.
 2. Set it where you want errors reported. Both the app and the build work without it, and nothing is sent:
 ${variables.join("\n")}
 
 ${runsOnBun ? bunNote : ""}${uncovered.length > 0 ? `Not covered by this setup: ${uncovered.join(" and ")}.\n` : ""}
-### Source maps
+${notes.length > 0 ? `### Good to know\n\n${notes.join("\n")}\n\n` : ""}### Source maps
 
 Source maps are not uploaded by default, so production stack traces show built code. To turn the upload on, create an [organization token](https://docs.sentry.io/account/auth-tokens/), keep it in \`SENTRY_AUTH_TOKEN\` in your CI (never in the repository) and then:
 

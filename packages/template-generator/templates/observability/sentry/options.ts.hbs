@@ -1,24 +1,83 @@
-/** Release-health sessions, which the SDK would send even when nothing fails. */
-const SESSION_INTEGRATIONS = ["BrowserSession", "ProcessSession"];
+import type { Breadcrumb, ErrorEvent, ExhaustiveDataCollection } from "{{sentryPackage}}";
+
+/** Release-health sessions, sent even when nothing fails, and logs, which can hold anything. */
+const DISABLED_INTEGRATIONS = ["BrowserSession", "ProcessSession", "Console"];
+
+/** Event fields the SDK fills that can repeat what a request, a user or a clicked element holds. */
+const PRIVATE_KEYS = /quer|fragment|cookie|header|authorization|^(arguments|__serialized__)$/i;
+
+/** Private data that SDKs, runtimes and database clients put inside URLs and error messages. */
+const PRIVATE_TEXT: readonly (readonly [RegExp, string])[] = [
+  // Query strings, and URL fragments that carry values.
+  [/\?(?=[\w%&=[~-])[^\s"<>]*/g, ""],
+  [/#(?=[^\s"<>]{0,200}=)[^\s"<>]*/g, ""],
+  [/[^\s@/:"'`<>()=,]{1,64}(?:@|%40)(?!\d)[^\s@/:"'`<>()=,]{1,255}\.[a-z]{2,}/gi, "[email]"],
+  // Drizzle appends the values of the failed query.
+  [/\nparams: [^]*/g, ""],
+  // V8 quotes the body it could not parse.
+  [/, [^]*(?= is not valid JSON)/g, ""],
+];
+
+const cleanText = (text: string): string =>
+  PRIVATE_TEXT.reduce((clean, [pattern, replacement]) => clean.replace(pattern, replacement), text);
+
+/** Cleans every string inside `value`, in place. */
+function cleanFields(value: unknown): void {
+  if (typeof value !== "object" || value === null) return;
+  for (const [key, field] of Object.entries(value)) {
+    if (PRIVATE_KEYS.test(key)) {
+      Reflect.deleteProperty(value, key);
+      continue;
+    }
+    if (typeof field === "string") Reflect.set(value, key, cleanText(field));
+    cleanFields(field);
+  }
+}
 
 /**
  * Shared by every `Sentry.init()` in this app: errors only (no tracing, replay or profiling)
- * and no personal data. The SDK collects everything `dataCollection` does not turn off.
+ * and no personal data. The SDK collects everything `dataCollection` does not turn off, so its
+ * type makes the build fail when an SDK update adds a category.
  * https://docs.sentry.io/platforms/javascript/configuration/options/#dataCollection
  */
 export const sentryOptions = {
   dataCollection: {
     userInfo: false,
     cookies: false,
-    httpHeaders: false,
+    httpHeaders: { request: false, response: false },
     httpBodies: [],
     urlQueryParams: false,
     graphQL: { document: false, variables: false },
     genAI: { inputs: false, outputs: false },
     mcp: { inputs: false, outputs: false },
     databaseQueryData: false,
+    queues: false,
+    hostName: false,
     stackFrameVariables: false,
-  },
+    frameContextLines: 5,
+  } satisfies ExhaustiveDataCollection,
   integrations: <T extends { name: string }>(defaults: T[]) =>
-    defaults.filter(({ name }) => !SESSION_INTEGRATIONS.includes(name)),
+    defaults.filter(({ name }) => !DISABLED_INTEGRATIONS.includes(name)),
+  // Clicks describe the element with its labels, which can name people.
+  beforeBreadcrumb: (breadcrumb: Breadcrumb) =>
+    breadcrumb.category?.startsWith("ui.") ? null : breadcrumb,
+  beforeSend: (event: ErrorEvent) => {
+    delete event.user;
+    delete event.server_name;
+    event.request &&= { method: event.request.method, url: event.request.url };
+    event.message &&= cleanText(event.message);
+    event.transaction &&= cleanText(event.transaction);
+    for (const fields of [
+      event.request,
+      event.exception,
+      event.breadcrumbs,
+      event.contexts,
+      event.extra,
+      event.tags,
+      event.debug_meta,
+    ]) {
+      cleanFields(fields);
+    }
+    return event;
+  },
 };

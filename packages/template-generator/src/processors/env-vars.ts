@@ -359,15 +359,6 @@ function buildConvexBackendVars(
 
   const vars: EnvVariable[] = buildMillionSendVars(communication);
 
-  if (communication.includes("arara")) {
-    vars.push({
-      key: "ARARA_API_KEY",
-      value: "",
-      condition: true,
-      comment: "AraraHQ server API key (Node Action only)",
-    });
-  }
-
   if (examples?.includes("ai")) {
     vars.push({
       key: "GOOGLE_GENERATIVE_AI_API_KEY",
@@ -431,6 +422,7 @@ function buildConvexCommentBlocks(
   auth: ProjectConfig["auth"],
   _payments: ProjectConfig["payments"],
   examples: ProjectConfig["examples"],
+  communication: ProjectConfig["communication"],
 ): string {
   const needsConvexSiteUrl =
     frontend.includes("react-router") || frontend.includes("tanstack-router");
@@ -444,6 +436,13 @@ function buildConvexCommentBlocks(
   if (examples?.includes("ai")) {
     commentBlocks += `# Set Google AI API key for AI agent
 # npx convex env set GOOGLE_GENERATIVE_AI_API_KEY=your_google_api_key
+
+`;
+  }
+
+  if (communication.includes("arara")) {
+    commentBlocks += `# Set AraraHQ API key (Convex functions do not read this file)
+# npx convex env set ARARA_API_KEY your_arara_api_key
 
 `;
   }
@@ -744,7 +743,13 @@ export function processEnvVariables(vfs: VirtualFileSystem, config: ProjectConfi
     if (vfs.directoryExists(convexBackendDir)) {
       const envLocalPath = `${convexBackendDir}/.env.local`;
 
-      const commentBlocks = buildConvexCommentBlocks(frontend, auth, payments, examples);
+      const commentBlocks = buildConvexCommentBlocks(
+        frontend,
+        auth,
+        payments,
+        examples,
+        communication,
+      );
       if (commentBlocks) {
         let currentContent = "";
         if (vfs.exists(envLocalPath)) {

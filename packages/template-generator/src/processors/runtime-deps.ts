@@ -35,13 +35,18 @@ export function processRuntimeDeps(vfs: VirtualFileSystem, config: ProjectConfig
       devDependencies: ["@types/bun"],
     });
   } else if (runtime === "node") {
-    pkgJson.scripts.dev = `tsx watch ${preload("--import", "./src/instrument.ts")}src/index.ts`;
-    pkgJson.scripts.start = `node ${preload("--import", "./dist/instrument.mjs")}dist/index.mjs`;
+    // tsx does not emit decorator metadata, which NestJS needs for injection and validation.
+    const isNest = backend === "nestjs";
+    const start = `node ${preload("--import", "./dist/instrument.mjs")}dist/index.mjs`;
+    pkgJson.scripts.dev = isNest
+      ? `tsdown --watch --on-success "${start}"`
+      : `tsx watch ${preload("--import", "./src/instrument.ts")}src/index.ts`;
+    pkgJson.scripts.start = start;
 
     addPackageDependency({
       vfs,
       packagePath: serverPath,
-      devDependencies: ["tsx", "@types/node"],
+      devDependencies: isNest ? ["@types/node"] : ["tsx", "@types/node"],
     });
 
     if (backend === "hono") {

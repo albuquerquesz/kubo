@@ -72,11 +72,25 @@ const getServerUrlSource = `function getServerUrl(url: string) {
 Handlebars.registerPartial("getServerUrl", getServerUrlSource);
 Handlebars.registerPartial("getServerUrlSpaces", getServerUrlSource.replaceAll("\t", "  "));
 
+// Lets the database client load while a fullstack app is being built. It is never connected to.
+Handlebars.registerPartial(
+  "buildDatabaseUrl",
+  `{{#if (eq database "mysql")}}mysql://build:build@localhost:3306/build{{else if (eq database "mongodb")}}mongodb://localhost:27017/build{{else if (eq database "sqlite")}}file:./build.db{{else}}postgresql://build:build@localhost:5432/build{{/if}}`,
+);
+
+/** Values only one template needs, on top of the project config. */
+export type TemplateVariables = Readonly<Record<string, string | undefined>>;
+
 /** `{{packageScope}}` in templates: `layout.scope`, or `@<projectName>` by default. */
-export function processTemplateString(content: string, context: ProjectConfig): string {
+export function processTemplateString(
+  content: string,
+  context: ProjectConfig,
+  variables: TemplateVariables = {},
+): string {
   const packageScope = getLayoutPackageScope(context.layout, context.projectName);
   return Handlebars.compile(content)({
     ...context,
+    ...variables,
     packageScope,
     sentryWebPackage: () => getSentryWebPackage(context.frontend),
     sentryServerPackage: () => getSentryServerPackage(context),

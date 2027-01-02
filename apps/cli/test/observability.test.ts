@@ -312,6 +312,119 @@ describe("Sentry observability", () => {
     expect(read(files, "apps/web/.env")).toMatch(/^SENTRY_DSN=$/m);
   });
 
+  it("leaves the request body to the Elysia routes that read it", async () => {
+    const stack: Stack = {
+      backend: "elysia",
+      auth: "better-auth",
+      database: "sqlite",
+      orm: "drizzle",
+      payments: ["stripe", "abacatepay"],
+      examples: ["ai"],
+    };
+    // Each route up to the next one, so its options are included.
+    const routes = (source: string): string[] =>
+      source.split(/\n\t(?=\.(?:all|post|get)\()/).slice(1);
+
+    for (const api of ["trpc", "orpc"] as const) {
+      const sentry = await generateFiles({ ...stack, api });
+      const unprotected = routes(read(sentry, "apps/server/src/index.ts"))
+        .filter((route) => /^\.(all|post)\(/.test(route) && !/parse: "none"/.test(route))
+        .map((route) => route.split("\n")[0]);
+      expect(unprotected).toEqual([]);
+    }
+
+    const plain = await generateFiles({ ...stack, observability: "none" });
+    expect(read(plain, "apps/server/src/index.ts")).not.toContain('parse: "none"');
+  });
+
+  it("captures server errors whoever writes the framework's entry files", async () => {
+    const svelte = { frontend: ["svelte"], api: "orpc" } satisfies Stack;
+    const database = { database: "sqlite", orm: "drizzle" } satisfies Stack;
+    const self = { backend: "self", runtime: "none" } satisfies Stack;
+    const hooks = "apps/web/src/hooks.server.ts";
+    const start = "apps/web/src/start.ts";
+    const cases: [Stack, string, string[]][] = [
+      [svelte, hooks, ["Sentry.handleErrorWithSentry()"]],
+      [
+        { ...svelte, ...self },
+        hooks,
+        ["Sentry.handleErrorWithSentry()", 'import "./lib/orpc.server"'],
+      ],
+      [
+        { ...svelte, ...self, ...database, auth: "better-auth" },
+        hooks,
+        ["Sentry.handleErrorWithSentry()", 'import "./lib/orpc.server"', "svelteKitHandler"],
+      ],
+      [{ frontend: ["tanstack-start"], ...self }, start, ["sentryGlobalRequestMiddleware"]],
+      [
+        { frontend: ["tanstack-start"], auth: "clerk" },
+        start,
+        ["sentryGlobalRequestMiddleware", "clerkMiddleware()"],
+      ],
+    ];
+
+    for (const [stack, path, expected] of cases) {
+      const content = read(await generateFiles(stack), path);
+      for (const snippet of expected) expect(content).toContain(snippet);
+    }
+  });
+
+  it("removes private data from what the SDK still collects", async () => {
+    const files = await generateFiles({});
+    const source = read(files, "apps/web/src/lib/sentry-options.ts");
+    expect(read(files, "apps/server/src/lib/sentry-options.ts")).toBe(
+      source.replace("@sentry/react", "@sentry/bun"),
+    );
+    expect(source).toContain("satisfies ExhaustiveDataCollection");
+
+    const script = new Bun.Transpiler({ loader: "ts" }).transformSync(source);
+    const { sentryOptions } = await import(
+      `data:text/javascript;base64,${Buffer.from(script).toString("base64")}`
+    );
+    const page =
+      "https://app.test/inbox?token=secret-query&name=O'Brien(x)secret#access_token=secret";
+    const sent = JSON.stringify(
+      sentryOptions.beforeSend({
+        user: { id: "secret" },
+        server_name: "secret-host",
+        message: `Failed at ${page}`,
+        transaction: "GET /inbox?token=secret",
+        request: {
+          method: "GET",
+          url: page,
+          headers: { a: "secret" },
+          cookies: {},
+          data: "secret",
+        },
+        exception: {
+          values: [
+            {
+              type: "Error",
+              value: "No account for jane.secret@mail.test\nparams: secret,secret",
+              stacktrace: { frames: [{ filename: page, abs_path: page, function: "load" }] },
+            },
+            { value: `Unexpected token 's', "secret-body" is not valid JSON` },
+          ],
+        },
+        breadcrumbs: [{ category: "fetch", data: { url: page, "url.query": "token=secret" } }],
+        contexts: { nextjs: { request_path: "/inbox?token=secret" } },
+        extra: {
+          __serialized__: { password: "secret" },
+          arguments: [{ target: 'button[aria-label="secret"]' }],
+        },
+      }),
+    );
+
+    expect(sent).not.toContain("secret");
+    expect(sent).toContain("https://app.test/inbox");
+    expect(sent).toContain('"function":"load"');
+    expect(sent).toContain("No account for [email]");
+    expect(sentryOptions.beforeBreadcrumb({ category: "ui.click", message: "Jane" })).toBeNull();
+    expect(sentryOptions.integrations([{ name: "Console" }, { name: "GlobalHandlers" }])).toEqual([
+      { name: "GlobalHandlers" },
+    ]);
+  });
+
   it("collects no personal data and ships no DSN, tracing or replay", async () => {
     const files = await generateFiles({ frontend: ["next"] });
     const options = read(files, "apps/web/src/lib/sentry-options.ts");
@@ -330,6 +443,13 @@ describe("Sentry observability", () => {
 
     expect(readme).toContain("## Sentry Setup");
     expect(readme).toContain("SENTRY_AUTH_TOKEN");
+    expect(readme).toContain("no longer ends the process");
+
+    const nuxt = read(await generateFiles({ frontend: ["nuxt"], api: "orpc" }), "README.md");
+    expect(nuxt).toContain("apps/web/shared/utils/sentry-options.ts");
+
+    const start = read(await generateFiles({ frontend: ["tanstack-start"] }), "README.md");
+    expect(start).toContain("route `loader` are not reported");
   });
 
   it("works together with Himetrica", async () => {

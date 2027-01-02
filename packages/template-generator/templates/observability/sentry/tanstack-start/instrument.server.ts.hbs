@@ -15,5 +15,6 @@ const isExpected = (thrown: unknown): boolean =>
 Sentry.init({
   ...sentryOptions,
   dsn: env.{{#if (eq backend "self")}}SENTRY_DSN{{else}}VITE_SENTRY_DSN{{/if}},
-  beforeSend: (event, { originalException }) => (isExpected(originalException) ? null : event),
+  beforeSend: (event, { originalException }) =>
+    isExpected(originalException) ? null : sentryOptions.beforeSend(event),
 });

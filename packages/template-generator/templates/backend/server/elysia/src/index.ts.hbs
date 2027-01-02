@@ -76,6 +76,9 @@ const apiHandler = new OpenAPIHandler(appRouter, {
 });
 {{/if}}
 
+{{#if (includes observability "sentry")}}
+// Sentry makes Elysia read every body, so routes that read `request` themselves need `parse: "none"`.
+{{/if}}
 {{#if (eq serverDeploy "vercel")}}const app = {{/if}}{{#if (includes observability "sentry")}}Sentry.withElysia({{/if}}{{#if (eq runtime "node")}}new Elysia({ adapter: node() }){{else}}new Elysia(){{/if}}{{#if (includes observability "sentry")}}, {
 	// Expected 4xx are skipped. The SDK misses some of them, such as unknown routes on Node.
 	shouldHandleError: (context) => {
@@ -108,7 +111,7 @@ const apiHandler = new OpenAPIHandler(appRouter, {
 			return auth.handler(request);
 		}
 		return status(405)
-	})
+	}{{#if (includes observability "sentry")}}, { parse: "none" }{{/if}})
 {{/if}}
 {{#if (includes payments "abacatepay")}}
 	.post("/api/payments/abacatepay/checkout", async ({ request, status }) => {
@@ -124,7 +127,7 @@ const apiHandler = new OpenAPIHandler(appRouter, {
 		const checkout = await createAbacatePayHostedCheckout();
 		{{/if}}
 		return { data: checkout, success: true, error: null };
-	})
+	}{{#if (includes observability "sentry")}}, { parse: "none" }{{/if}})
 	.post("/api/payments/abacatepay/webhook", async ({ request, status }) => {
 		const requestUrl = new URL(request.url);
 		if (requestUrl.searchParams.get("webhookSecret") !== env.ABACATEPAY_WEBHOOK_SECRET) {
@@ -139,7 +142,7 @@ const apiHandler = new OpenAPIHandler(appRouter, {
 		const rawBody = await request.text();
 		const result = await processAbacatePayWebhook(rawBody, signature);
 		return status(result.status, result.body);
-	})
+	}{{#if (includes observability "sentry")}}, { parse: "none" }{{/if}})
 	.get("/api/payments/abacatepay/checkout/:checkoutId", async ({ params, status }) => {
 		const checkout = await getStoredAbacatePayCheckout(params.checkoutId);
 		if (!checkout) {
@@ -189,7 +192,7 @@ const apiHandler = new OpenAPIHandler(appRouter, {
 {{/if}}
 		});
 		return res;
-	})
+	}{{#if (includes observability "sentry")}}, { parse: "none" }{{/if}})
 {{/if}}
 {{#if (includes examples "ai")}}
 	.post("/ai", async (context) => {
@@ -203,16 +206,16 @@ const apiHandler = new OpenAPIHandler(appRouter, {
 		return createUIMessageStreamResponse({
 			stream: toUIMessageStream({ stream: result.stream }),
 		});
-	})
+	}{{#if (includes observability "sentry")}}, { parse: "none" }{{/if}})
 {{/if}}
 {{#if (includes payments "stripe")}}
-	.post("/api/payments/stripe/checkout", async ({ request }) => ({ data: await createStripeEmbeddedCheckout(request.headers.get("origin") ?? request.url), success: true, error: null }))
+	.post("/api/payments/stripe/checkout", async ({ request }) => ({ data: await createStripeEmbeddedCheckout(request.headers.get("origin") ?? request.url), success: true, error: null }){{#if (includes observability "sentry")}}, { parse: "none" }{{/if}})
 	.post("/api/payments/stripe/webhook", async ({ request, status }) => {
 		const signature = request.headers.get("stripe-signature");
 		if (!signature) return status(400, { error: "Missing Stripe-Signature" });
 		const result = await processStripeWebhook(await request.text(), signature);
 		return status(result.status, result.body);
-	})
+	}{{#if (includes observability "sentry")}}, { parse: "none" }{{/if}})
 	.get("/api/payments/stripe/checkout/:sessionId", async ({ params, status }) => {
 		try { return { data: await getStripeCheckoutSession(params.sessionId), success: true, error: null }; }
 		catch { return status(404, { error: "Checkout session not found" }); }

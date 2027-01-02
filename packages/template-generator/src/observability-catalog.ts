@@ -5,6 +5,7 @@ import {
   type ProjectConfig,
 } from "@kubojs/types";
 
+import type { TemplateVariables } from "./core/template-processor";
 import type { VirtualFileSystem } from "./core/virtual-fs";
 import { appFile } from "./layout-paths";
 import { getSentryServerPackage, getSentryWebPackage } from "./sentry-packages";
@@ -24,8 +25,9 @@ export type ObservabilityArtifact = {
   readonly templatePath: string;
   /** Destination resolved against the project layout. */
   readonly destinationPath: (config: ProjectConfig) => string;
-  /** Another feature may already own this file and call the provider from it. */
-  readonly skipIfExists?: boolean;
+  /** Another feature's template writes this file and calls the provider from it. */
+  readonly isOwnedElsewhere?: (config: ProjectConfig) => boolean;
+  readonly variables?: (config: ProjectConfig) => TemplateVariables;
 };
 
 export type ObservabilityDependency = {
@@ -137,6 +139,7 @@ export const OBSERVABILITY_CATALOG: readonly ObservabilityCatalogEntry[] = [
         target: "web",
         templatePath: "observability/sentry/options.ts",
         destinationPath: webModule("sentry-options", "shared/utils"),
+        variables: ({ frontend }) => ({ sentryPackage: getSentryWebPackage(frontend) }),
       },
       {
         target: "fullstack-api",
@@ -147,6 +150,7 @@ export const OBSERVABILITY_CATALOG: readonly ObservabilityCatalogEntry[] = [
         target: "server",
         templatePath: "observability/sentry/options.ts",
         destinationPath: serverFile("src/lib/sentry-options.ts"),
+        variables: (config) => ({ sentryPackage: getSentryServerPackage(config) }),
       },
       {
         target: "server-api",
@@ -247,7 +251,7 @@ export const OBSERVABILITY_CATALOG: readonly ObservabilityCatalogEntry[] = [
         target: "tanstack-start",
         templatePath: "observability/sentry/tanstack-start/start.ts",
         destinationPath: webFile("src/start.ts"),
-        skipIfExists: true,
+        isOwnedElsewhere: ({ auth }) => auth === "clerk",
       },
       {
         target: "svelte",
@@ -263,7 +267,7 @@ export const OBSERVABILITY_CATALOG: readonly ObservabilityCatalogEntry[] = [
         target: "svelte",
         templatePath: "observability/sentry/svelte/hooks.server.ts",
         destinationPath: webFile("src/hooks.server.ts"),
-        skipIfExists: true,
+        isOwnedElsewhere: ({ auth, backend }) => backend === "self" && auth === "better-auth",
       },
       {
         target: "astro",

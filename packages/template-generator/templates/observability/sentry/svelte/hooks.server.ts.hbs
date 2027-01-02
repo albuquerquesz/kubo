@@ -1,4 +1,7 @@
 import "./instrument.server.ts";
+{{#if (and (eq backend "self") (eq api "orpc"))}}
+import "./lib/orpc.server";
+{{/if}}
 
 import * as Sentry from "@sentry/sveltekit";
 

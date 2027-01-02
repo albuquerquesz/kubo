@@ -220,7 +220,8 @@ export function processWorkspaceDeps(vfs: VirtualFileSystem, config: ProjectConf
     if (backend === "self" && auth !== "none" && packages.auth) {
       webPackageDeps[scopedName(config, "auth")] = workspaceVersion;
     }
-    if (backend === "self" && packages.payments) {
+    // The Stripe checkout page imports the payments client from any backend.
+    if (packages.payments && (backend === "self" || config.payments.includes("stripe"))) {
       webPackageDeps[scopedName(config, "payments")] = workspaceVersion;
     }
     if (backend === "self" && packages.millionsend) {

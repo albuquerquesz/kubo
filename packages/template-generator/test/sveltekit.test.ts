@@ -155,6 +155,47 @@ describe("SvelteKit 3", () => {
     expect(declaration).toContain("PUBLIC_STRIPE_PUBLISHABLE_KEY");
   });
 
+  it.each(["SignInForm", "SignUpForm"])(
+    "refreshes the session before %s opens the dashboard",
+    async (form) => {
+      const files = await generateFiles({});
+
+      expect(files.get(`apps/web/src/components/${form}.svelte`)).toMatch(
+        /await authClient\.useSession\(\)\.get\(\)\.refetch\(\);\s+await goto\('\/dashboard'\);/,
+      );
+    },
+  );
+
+  it("builds the fullstack app without the server variables", async () => {
+    const config = (await generateFiles({})).get("apps/web/vite.config.ts");
+
+    expect(config).toContain('apply: "build"');
+    expect(config).toContain('process.env.SKIP_ENV_VALIDATION ??= "1"');
+    expect(config).toContain('process.env.DATABASE_URL ??= "file:./build.db"');
+    expect(config).toContain("process.env.STRIPE_SECRET_KEY ??=");
+  });
+
+  it.each([
+    { name: "a separate server", config: hono },
+    { name: "Cloudflare", config: { webDeploy: "cloudflare", dbSetup: "d1" } },
+  ] satisfies Array<{ name: string; config: Partial<ProjectConfig> }>)(
+    "sets no build variables with $name",
+    async ({ config }) => {
+      expect((await generateFiles(config)).get("apps/web/vite.config.ts")).not.toContain(
+        "build-env",
+      );
+    },
+  );
+
+  it("gives adapter-node its public origin in Docker Compose", async () => {
+    const compose = async (config: Partial<ProjectConfig>) =>
+      (await generateFiles({ webDeploy: "docker", ...config })).get("docker-compose.yml");
+
+    expect(await compose({})).toContain("ORIGIN: http://localhost:3001");
+    expect(await compose({ auth: "none" })).toContain(" ORIGIN: http://localhost:3001");
+    expect(await compose({ frontend: ["next"] })).not.toContain(" ORIGIN:");
+  });
+
   it("keeps the previous Better Auth version outside SvelteKit", async () => {
     const files = await generateFiles({ frontend: ["next"] });
 

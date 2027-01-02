@@ -80,6 +80,93 @@ describe("SQLite server bundle", () => {
   });
 });
 
+describe("Node dev script", () => {
+  const packageJson = async (config: Partial<ProjectConfig>) =>
+    JSON.parse(await generateFile({ runtime: "node", ...config }, "apps/server/package.json"));
+
+  // tsx drops the decorator metadata that NestJS reads for injection and validation.
+  it("runs NestJS through tsdown", async () => {
+    const { scripts, devDependencies } = await packageJson({
+      backend: "nestjs",
+      database: "postgres",
+      orm: "prisma",
+      api: "none",
+    });
+    expect(scripts.dev).toBe('tsdown --watch --on-success "node dist/index.mjs"');
+    expect(devDependencies).toHaveProperty("tsdown");
+    expect(devDependencies).not.toHaveProperty("tsx");
+  });
+
+  it.each(["hono", "express", "fastify", "elysia"] as const)(
+    "keeps tsx with %s",
+    async (backend) => {
+      const { scripts, devDependencies } = await packageJson({ backend });
+      expect(scripts.dev).toBe("tsx watch src/index.ts");
+      expect(devDependencies).toHaveProperty("tsx");
+    },
+  );
+});
+
+describe("private data service", () => {
+  // The Clerk context always has a null session, so session.user does not type-check.
+  it.each(["trpc", "orpc"] as const)(
+    "reads the user of each auth provider with %s",
+    async (api) => {
+      const path = "apps/api/src/modules/auth/service.ts";
+
+      expect(await generateFile({ api, auth: "clerk" }, path)).toContain("user: ctx.auth?.userId,");
+      expect(await generateFile({ api }, path)).toContain("user: ctx.session?.user,");
+    },
+  );
+});
+
+describe("Next.js fullstack image", () => {
+  const next: Partial<ProjectConfig> = {
+    frontend: ["next"],
+    backend: "self",
+    runtime: "none",
+    webDeploy: "docker",
+  };
+  const dockerfile = (config: Partial<ProjectConfig>) =>
+    generateFile({ ...next, ...config }, "apps/web/Dockerfile");
+
+  it("has build placeholders only in the builder stage", async () => {
+    const [builder = "", runner = ""] = (await dockerfile({ payments: ["stripe"] })).split(
+      " AS runner",
+    );
+
+    expect(builder).toContain("ENV DATABASE_URL=file:./build.db");
+    expect(builder).toContain("ENV STRIPE_SECRET_KEY=build-time-placeholder");
+    expect(runner).not.toMatch(/DATABASE_URL|STRIPE_SECRET_KEY/);
+  });
+
+  it("has no placeholder for what the project does not use", async () => {
+    const content = await dockerfile({ database: "none", orm: "none", auth: "none" });
+    expect(content).not.toMatch(/DATABASE_URL|STRIPE_SECRET_KEY/);
+  });
+});
+
+describe("Stripe", () => {
+  const stripe: Partial<ProjectConfig> = { payments: ["stripe"] };
+
+  // The SDK types accept only the API version of the installed release.
+  it("pins the API version of the minimum SDK release", async () => {
+    const { dependencies } = JSON.parse(
+      await generateFile(stripe, "packages/payments/package.json"),
+    );
+    const client = await generateFile(stripe, "packages/payments/src/lib/stripe.ts");
+
+    expect(dependencies.stripe).toBe("^22.6.2");
+    expect(client).toContain('apiVersion: "2026-08-26.dahlia"');
+    expect(client).toContain("Promise<StripeWebhookResult>");
+  });
+
+  it("links the payments package to a web app with a separate server", async () => {
+    const web = JSON.parse(await generateFile(stripe, "apps/web/package.json"));
+    expect(web.dependencies).toHaveProperty("@generated/payments");
+  });
+});
+
 describe("generated code under noUnusedLocals and vue-tsc", () => {
   it("names the Elysia app only when something uses it", async () => {
     const entry = "apps/server/src/index.ts";
