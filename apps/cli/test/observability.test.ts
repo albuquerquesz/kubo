@@ -220,6 +220,80 @@ describe("Sentry observability", () => {
     expect(read(files, "apps/web/.env")).toMatch(new RegExp(`^${dsn}=$`, "m"));
   });
 
+  const DSN_STACKS = [
+    { backend: "hono", runtime: "bun" },
+    { backend: "convex", runtime: "none" },
+    { backend: "none", runtime: "none" },
+    { backend: "self", runtime: "none" },
+  ] as const;
+  /** Backends the compatibility rules refuse for a frontend. */
+  const REFUSED_BACKENDS = new Map([
+    ["react-router", ["self"]],
+    ["tanstack-router", ["self"]],
+    ["solid", ["self", "convex"]],
+    ["astro", ["convex"]],
+  ]);
+  const PROVIDERS: Stack["observability"][] = ["sentry", ["himetrica", "sentry"]];
+
+  it.each(WEB_CASES)(
+    "declares the public DSN for %s on every backend",
+    async (frontend, _sdk, _init, dsn) => {
+      const stacks = DSN_STACKS.filter(
+        ({ backend }) => !REFUSED_BACKENDS.get(frontend)?.includes(backend),
+      );
+
+      for (const stack of stacks) {
+        for (const observability of PROVIDERS) {
+          const files = await generateFiles({
+            ...stack,
+            frontend: [frontend],
+            api: "none",
+            observability,
+          });
+          const env = read(files, "packages/env/src/web.ts");
+
+          expect(env).toContain(`${dsn}: z.url().optional()`);
+          expect(env.includes("HIMETRICA_API_KEY")).toBe(observability !== "sentry");
+          expect(read(files, "apps/web/.env")).toMatch(new RegExp(`^${dsn}=$`, "m"));
+        }
+      }
+    },
+  );
+
+  // `process` is not defined in the browser with `react-router dev`.
+  it.each(WEB_CASES.filter(([, , , dsn]) => dsn.startsWith("VITE_")))(
+    "keeps the env package, which reads `process`, out of the %s browser setup",
+    async (frontend, _sdk, init, dsn) => {
+      const files = await generateFiles({ frontend: [frontend], api: "none" });
+      const source = read(files, `apps/web/${init}`);
+
+      expect(source).toContain(`import.meta.env.${dsn}`);
+      expect(source).not.toMatch(/\/env\/web|process\./);
+    },
+  );
+
+  it.each(WEB_CASES)(
+    "passes the public DSN to the Docker build of %s",
+    async (frontend, _sdk, _init, dsn) => {
+      const files = await generateFiles({
+        frontend: [frontend],
+        backend: "none",
+        runtime: "none",
+        api: "none",
+        webDeploy: "docker",
+      });
+      const buildFiles = ["apps/web/Dockerfile", "docker-compose.yml", ".env"]
+        .map((path) => files.get(path) ?? "")
+        .join("\n");
+      // Nuxt reads the DSN when the container starts.
+      const bakesDsn = frontend !== "nuxt";
+
+      expect(buildFiles.includes(`ARG ${dsn}\nENV ${dsn}=$${dsn}\n`)).toBe(bakesDsn);
+      expect(buildFiles.includes(`${dsn}: \${${dsn}:-}`)).toBe(bakesDsn);
+      expect(buildFiles.includes(`\n${dsn}=`)).toBe(bakesDsn);
+    },
+  );
+
   const SERVER_CASES = [
     ["hono", "bun", "@sentry/bun", "Sentry.honoMiddleware(app)"],
     ["express", "node", "@sentry/node", "captureServerError"],
@@ -328,7 +402,8 @@ describe("Sentry observability", () => {
     for (const api of ["trpc", "orpc"] as const) {
       const sentry = await generateFiles({ ...stack, api });
       const unprotected = routes(read(sentry, "apps/server/src/index.ts"))
-        .filter((route) => /^\.(all|post)\(/.test(route) && !/parse: "none"/.test(route))
+        .filter((route) => /^\.(all|post)\(/.test(route) && /\brequest\b/.test(route))
+        .filter((route) => !/parse: "none"/.test(route))
         .map((route) => route.split("\n")[0]);
       expect(unprotected).toEqual([]);
     }

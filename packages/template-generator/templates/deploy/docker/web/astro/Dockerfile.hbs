@@ -29,9 +29,21 @@ RUN --mount=type=cache,target=/root/.npm npm install
 ARG PUBLIC_SERVER_URL
 ENV PUBLIC_SERVER_URL=${PUBLIC_SERVER_URL}
 {{/if}}
+{{#if (includes observability "himetrica")}}
+ARG {{publicEnvKey frontend "HIMETRICA_API_KEY"}}
+ENV {{publicEnvKey frontend "HIMETRICA_API_KEY"}}=${{publicEnvKey frontend "HIMETRICA_API_KEY"}}
+{{/if}}
 {{#if (eq backend "convex")}}
 ARG PUBLIC_CONVEX_URL
 ENV PUBLIC_CONVEX_URL=${PUBLIC_CONVEX_URL}
+{{/if}}
+{{#if (includes payments "stripe")}}
+ARG PUBLIC_STRIPE_PUBLISHABLE_KEY
+ENV PUBLIC_STRIPE_PUBLISHABLE_KEY=${PUBLIC_STRIPE_PUBLISHABLE_KEY}
+{{/if}}
+{{#if (eq backend "self")}}
+# astro.config.mjs turns it into the only domain trusted behind a proxy
+ARG CORS_ORIGIN
 {{/if}}
 {{#if (includes observability "sentry")}}
 ARG {{publicEnvKey frontend "SENTRY_DSN"}}

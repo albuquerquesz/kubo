@@ -270,8 +270,8 @@ fastify.post('/ai', async function (request) {
 {{/if}}
 
 {{#if (includes payments "stripe")}}
-fastify.post("/api/payments/stripe/checkout", async (request) => ({
-	data: await createStripeEmbeddedCheckout(request.headers.origin ?? request.url), success: true, error: null,
+fastify.post("/api/payments/stripe/checkout", async () => ({
+	data: await createStripeEmbeddedCheckout(), success: true, error: null,
 }));
 fastify.post("/api/payments/stripe/webhook", { config: { rawBody: true } }, async (request, reply) => {
 	const signature = request.headers["stripe-signature"];

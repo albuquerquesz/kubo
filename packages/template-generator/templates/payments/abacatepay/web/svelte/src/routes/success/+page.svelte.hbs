@@ -4,14 +4,14 @@
 {{/if}}
 	import { page } from '$app/state';
 
-	const checkoutId = $derived(page.url.searchParams.get('checkout_id'));
+	const orderId = $derived(page.url.searchParams.get('order_id'));
 	let status = $state<string | null>(null);
 
 	$effect(() => {
-		if (!checkoutId) return;
+		if (!orderId) return;
 		const baseUrl = {{#if (eq backend "self")}}''{{else}}PUBLIC_SERVER_URL{{/if}};
 
-		void fetch(`${baseUrl}/api/payments/abacatepay/checkout/${checkoutId}`)
+		void fetch(`${baseUrl}/api/payments/abacatepay/checkout/${encodeURIComponent(orderId)}`)
 			.then(async (response) => {
 				if (!response.ok) return null;
 				const payload = (await response.json()) as { data?: { status?: string } };
@@ -25,10 +25,10 @@
 
 <div class="container mx-auto px-4 py-8">
 	<h1>Checkout Status</h1>
-	{#if checkoutId}
-		<p>Checkout ID: {checkoutId}</p>
+	{#if orderId}
+		<p>Order ID: {orderId}</p>
 	{:else}
-		<p>Missing checkout_id.</p>
+		<p>Missing order_id.</p>
 	{/if}
 	{#if status}
 		<p>Status: {status}</p>

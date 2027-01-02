@@ -140,7 +140,7 @@ app.get("/api/payments/abacatepay/checkout/:checkoutId", async (c) => {
 {{/if}}
 {{#if (includes payments "stripe")}}
 app.post("/api/payments/stripe/checkout", async (c) => {
-	const checkout = await createStripeEmbeddedCheckout(c.req.header("Origin") ?? c.req.url);
+	const checkout = await createStripeEmbeddedCheckout();
 	return c.json({ data: checkout, success: true, error: null });
 });
 

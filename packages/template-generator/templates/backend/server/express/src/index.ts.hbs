@@ -194,8 +194,8 @@ app.use(async (req, res, next) => {
 app.use(express.json());
 
 {{#if (includes payments "stripe")}}
-app.post("/api/payments/stripe/checkout", async (req, res) => {
-	res.json({ data: await createStripeEmbeddedCheckout(req.get("origin") ?? `${req.protocol}://${req.get("host")}${req.originalUrl}`), success: true, error: null });
+app.post("/api/payments/stripe/checkout", async (_req, res) => {
+	res.json({ data: await createStripeEmbeddedCheckout(), success: true, error: null });
 });
 app.post("/api/payments/stripe/webhook", async (req, res) => {
 	const signature = req.header("Stripe-Signature");

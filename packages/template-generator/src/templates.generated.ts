@@ -14469,7 +14469,7 @@ const apiHandler = new OpenAPIHandler(appRouter, {
 	}{{#if (includes observability "sentry")}}, { parse: "none" }{{/if}})
 {{/if}}
 {{#if (includes payments "stripe")}}
-	.post("/api/payments/stripe/checkout", async ({ request }) => ({ data: await createStripeEmbeddedCheckout(request.headers.get("origin") ?? request.url), success: true, error: null }){{#if (includes observability "sentry")}}, { parse: "none" }{{/if}})
+	.post("/api/payments/stripe/checkout", async () => ({ data: await createStripeEmbeddedCheckout(), success: true, error: null }))
 	.post("/api/payments/stripe/webhook", async ({ request, status }) => {
 		const signature = request.headers.get("stripe-signature");
 		if (!signature) return status(400, { error: "Missing Stripe-Signature" });
@@ -14695,8 +14695,8 @@ app.use(async (req, res, next) => {
 app.use(express.json());
 
 {{#if (includes payments "stripe")}}
-app.post("/api/payments/stripe/checkout", async (req, res) => {
-	res.json({ data: await createStripeEmbeddedCheckout(req.get("origin") ?? \`\${req.protocol}://\${req.get("host")}\${req.originalUrl}\`), success: true, error: null });
+app.post("/api/payments/stripe/checkout", async (_req, res) => {
+	res.json({ data: await createStripeEmbeddedCheckout(), success: true, error: null });
 });
 app.post("/api/payments/stripe/webhook", async (req, res) => {
 	const signature = req.header("Stripe-Signature");
@@ -15013,8 +15013,8 @@ fastify.post('/ai', async function (request) {
 {{/if}}
 
 {{#if (includes payments "stripe")}}
-fastify.post("/api/payments/stripe/checkout", async (request) => ({
-	data: await createStripeEmbeddedCheckout(request.headers.origin ?? request.url), success: true, error: null,
+fastify.post("/api/payments/stripe/checkout", async () => ({
+	data: await createStripeEmbeddedCheckout(), success: true, error: null,
 }));
 fastify.post("/api/payments/stripe/webhook", { config: { rawBody: true } }, async (request, reply) => {
 	const signature = request.headers["stripe-signature"];
@@ -15184,7 +15184,7 @@ app.get("/api/payments/abacatepay/checkout/:checkoutId", async (c) => {
 {{/if}}
 {{#if (includes payments "stripe")}}
 app.post("/api/payments/stripe/checkout", async (c) => {
-	const checkout = await createStripeEmbeddedCheckout(c.req.header("Origin") ?? c.req.url);
+	const checkout = await createStripeEmbeddedCheckout();
 	return c.json({ data: checkout, success: true, error: null });
 });
 
@@ -16331,16 +16331,28 @@ services:
     build:
       context: .
       dockerfile: {{layoutPath "app:web"}}/Dockerfile
-{{#if (and (not (includes frontend "nuxt")) (or (includes observability "sentry") (and (ne backend "self") (ne backend "none") (ne backend "convex")) (eq backend "convex") (and (eq auth "clerk") (or (includes frontend "next") (includes frontend "react-router") (includes frontend "tanstack-router") (includes frontend "tanstack-start")))))}}
+{{#if (and (not (includes frontend "nuxt")) (or (includes observability "himetrica") (includes observability "sentry") (and (ne backend "self") (ne backend "none") (ne backend "convex")) (eq backend "convex") (and (eq auth "clerk") (or (includes frontend "next") (includes frontend "react-router") (includes frontend "tanstack-router") (includes frontend "tanstack-start"))) (and (includes payments "stripe") (not (includes frontend "svelte"))) (and (eq backend "self") (includes frontend "astro"))))}}
       args:
+{{#if (includes observability "himetrica")}}
+        {{#if (includes frontend "next")}}NEXT_PUBLIC_HIMETRICA_API_KEY: \${NEXT_PUBLIC_HIMETRICA_API_KEY:-}{{else if (or (includes frontend "svelte") (includes frontend "astro"))}}PUBLIC_HIMETRICA_API_KEY: \${PUBLIC_HIMETRICA_API_KEY:-}{{else}}VITE_HIMETRICA_API_KEY: \${VITE_HIMETRICA_API_KEY:-}{{/if}}
+{{/if}}
 {{#if (and (ne backend "self") (ne backend "none") (ne backend "convex"))}}
-        {{#if (includes frontend "next")}}NEXT_PUBLIC_SERVER_URL{{else if (or (includes frontend "svelte") (includes frontend "astro"))}}PUBLIC_SERVER_URL{{else}}VITE_SERVER_URL{{/if}}: http://localhost:3000
+        {{#if (includes frontend "next")}}NEXT_PUBLIC_SERVER_URL{{else if (or (includes frontend "svelte") (includes frontend "astro"))}}PUBLIC_SERVER_URL{{else}}VITE_SERVER_URL{{/if}}: \${SERVER_URL:-http://localhost:3000}
+{{/if}}
+{{#if (and (eq backend "self") (includes frontend "astro"))}}
+        CORS_ORIGIN: \${APP_URL:-http://localhost:3001}
 {{/if}}
 {{#if (eq backend "convex")}}
         {{#if (includes frontend "next")}}NEXT_PUBLIC_CONVEX_URL: \${NEXT_PUBLIC_CONVEX_URL:-}{{else if (or (includes frontend "svelte") (includes frontend "astro"))}}PUBLIC_CONVEX_URL: \${PUBLIC_CONVEX_URL:-}{{else}}VITE_CONVEX_URL: \${VITE_CONVEX_URL:-}{{/if}}
 {{/if}}
 {{#if (and (eq auth "clerk") (or (includes frontend "next") (includes frontend "react-router") (includes frontend "tanstack-router") (includes frontend "tanstack-start")))}}
         {{#if (includes frontend "next")}}NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: \${NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY:-}{{else}}VITE_CLERK_PUBLISHABLE_KEY: \${VITE_CLERK_PUBLISHABLE_KEY:-}{{/if}}
+{{/if}}
+{{#if (and (eq backend "convex") (eq auth "better-auth") (not (or (includes frontend "solid") (includes frontend "svelte") (includes frontend "astro"))))}}
+        {{#if (includes frontend "next")}}NEXT_PUBLIC_CONVEX_SITE_URL: \${NEXT_PUBLIC_CONVEX_SITE_URL:-}{{else}}VITE_CONVEX_SITE_URL: \${VITE_CONVEX_SITE_URL:-}{{/if}}
+{{/if}}
+{{#if (and (includes payments "stripe") (not (includes frontend "nuxt")) (not (includes frontend "svelte")))}}
+        {{#if (includes frontend "next")}}NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: \${NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY:-}{{else if (includes frontend "astro")}}PUBLIC_STRIPE_PUBLISHABLE_KEY: \${PUBLIC_STRIPE_PUBLISHABLE_KEY:-}{{else}}VITE_STRIPE_PUBLISHABLE_KEY: \${VITE_STRIPE_PUBLISHABLE_KEY:-}{{/if}}
 {{/if}}
 {{#if (includes observability "sentry")}}
         {{#if (includes frontend "next")}}NEXT_PUBLIC_SENTRY_DSN: \${NEXT_PUBLIC_SENTRY_DSN:-}{{else if (or (includes frontend "svelte") (includes frontend "astro"))}}PUBLIC_SENTRY_DSN: \${PUBLIC_SENTRY_DSN:-}{{else}}VITE_SENTRY_DSN: \${VITE_SENTRY_DSN:-}{{/if}}
@@ -16357,15 +16369,18 @@ services:
       - path: {{layoutPath "app:web"}}/.env
         required: false
 {{#if (eq backend "self")}}
-{{#if (or (eq dbSetup "docker") (eq auth "better-auth") (includes frontend "svelte"))}}
     environment:
 {{#if (includes frontend "svelte")}}
       # adapter-node assumes https without it, and the auth and checkout URLs stop matching
-      ORIGIN: http://localhost:3001
+      ORIGIN: \${APP_URL:-http://localhost:3001}
 {{/if}}
 {{#if (eq auth "better-auth")}}
-      BETTER_AUTH_URL: http://localhost:3001
-      CORS_ORIGIN: http://localhost:3001
+      BETTER_AUTH_URL: \${APP_URL:-http://localhost:3001}
+{{/if}}
+      CORS_ORIGIN: \${APP_URL:-http://localhost:3001}
+{{#if (includes payments "abacatepay")}}
+      ABACATEPAY_RETURN_URL: \${APP_URL:-http://localhost:3001}/dashboard
+      ABACATEPAY_COMPLETION_URL: \${APP_URL:-http://localhost:3001}/success
 {{/if}}
 {{#if (and (eq dbSetup "docker") (eq database "postgres"))}}
       DATABASE_URL: postgresql://postgres:\${POSTGRES_PASSWORD:-password}@postgres:5432/{{projectName}}
@@ -16376,7 +16391,6 @@ services:
 {{#if (and (eq dbSetup "docker") (eq database "mongodb"))}}
       DATABASE_URL: mongodb://root:\${MONGO_PASSWORD:-password}@mongodb:27017/{{projectName}}?authSource=admin
 {{/if}}
-{{/if}}
 {{#if (eq dbSetup "docker")}}
     depends_on:
       {{database}}:
@@ -16384,13 +16398,17 @@ services:
 {{/if}}
 {{else}}
 {{#if (eq serverDeploy "docker")}}
-{{#if (or (includes frontend "next") (includes frontend "nuxt"))}}
+{{#if (or (includes frontend "next") (includes frontend "nuxt") (includes frontend "astro"))}}
     environment:
 {{#if (includes frontend "next")}}
       NEXT_PUBLIC_SERVER_URL: http://server:3000
 {{/if}}
+{{#if (includes frontend "astro")}}
+      PUBLIC_SERVER_URL: http://server:3000
+{{/if}}
 {{#if (includes frontend "nuxt")}}
       NUXT_SERVER_URL: http://server:3000
+      NUXT_PUBLIC_SERVER_URL: \${SERVER_URL:-http://localhost:3000}
 {{/if}}
 {{/if}}
     depends_on:
@@ -16431,7 +16449,14 @@ services:
 {{#if (or (eq webDeploy "docker") (eq dbSetup "docker"))}}
     environment:
 {{#if (eq webDeploy "docker")}}
-      CORS_ORIGIN: http://localhost:3001
+      CORS_ORIGIN: \${APP_URL:-http://localhost:3001}
+{{#if (eq auth "better-auth")}}
+      BETTER_AUTH_URL: \${SERVER_URL:-http://localhost:3000}
+{{/if}}
+{{#if (includes payments "abacatepay")}}
+      ABACATEPAY_RETURN_URL: \${APP_URL:-http://localhost:3001}/dashboard
+      ABACATEPAY_COMPLETION_URL: \${APP_URL:-http://localhost:3001}/success
+{{/if}}
 {{/if}}
 {{#if (and (eq dbSetup "docker") (eq database "postgres"))}}
       DATABASE_URL: postgresql://postgres:\${POSTGRES_PASSWORD:-password}@postgres:5432/{{projectName}}
@@ -16597,9 +16622,21 @@ RUN --mount=type=cache,target=/root/.npm npm install
 ARG PUBLIC_SERVER_URL
 ENV PUBLIC_SERVER_URL=\${PUBLIC_SERVER_URL}
 {{/if}}
+{{#if (includes observability "himetrica")}}
+ARG {{publicEnvKey frontend "HIMETRICA_API_KEY"}}
+ENV {{publicEnvKey frontend "HIMETRICA_API_KEY"}}=\${{publicEnvKey frontend "HIMETRICA_API_KEY"}}
+{{/if}}
 {{#if (eq backend "convex")}}
 ARG PUBLIC_CONVEX_URL
 ENV PUBLIC_CONVEX_URL=\${PUBLIC_CONVEX_URL}
+{{/if}}
+{{#if (includes payments "stripe")}}
+ARG PUBLIC_STRIPE_PUBLISHABLE_KEY
+ENV PUBLIC_STRIPE_PUBLISHABLE_KEY=\${PUBLIC_STRIPE_PUBLISHABLE_KEY}
+{{/if}}
+{{#if (eq backend "self")}}
+# astro.config.mjs turns it into the only domain trusted behind a proxy
+ARG CORS_ORIGIN
 {{/if}}
 {{#if (includes observability "sentry")}}
 ARG {{publicEnvKey frontend "SENTRY_DSN"}}
@@ -16699,6 +16736,10 @@ RUN --mount=type=cache,target=/root/.npm npm install
 ARG NEXT_PUBLIC_SERVER_URL
 ENV NEXT_PUBLIC_SERVER_URL=\${NEXT_PUBLIC_SERVER_URL}
 {{/if}}
+{{#if (includes observability "himetrica")}}
+ARG {{publicEnvKey frontend "HIMETRICA_API_KEY"}}
+ENV {{publicEnvKey frontend "HIMETRICA_API_KEY"}}=\${{publicEnvKey frontend "HIMETRICA_API_KEY"}}
+{{/if}}
 {{#if (eq backend "convex")}}
 ARG NEXT_PUBLIC_CONVEX_URL
 ENV NEXT_PUBLIC_CONVEX_URL=\${NEXT_PUBLIC_CONVEX_URL}
@@ -16706,6 +16747,14 @@ ENV NEXT_PUBLIC_CONVEX_URL=\${NEXT_PUBLIC_CONVEX_URL}
 {{#if (eq auth "clerk")}}
 ARG NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY
 ENV NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=\${NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY}
+{{/if}}
+{{#if (and (eq backend "convex") (eq auth "better-auth"))}}
+ARG NEXT_PUBLIC_CONVEX_SITE_URL
+ENV NEXT_PUBLIC_CONVEX_SITE_URL=\${NEXT_PUBLIC_CONVEX_SITE_URL}
+{{/if}}
+{{#if (includes payments "stripe")}}
+ARG NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY
+ENV NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=\${NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY}
 {{/if}}
 {{#if (includes observability "sentry")}}
 ARG {{publicEnvKey frontend "SENTRY_DSN"}}
@@ -16761,6 +16810,10 @@ RUN --mount=type=cache,target=/root/.npm npm install
 ARG VITE_SERVER_URL
 ENV VITE_SERVER_URL=\${VITE_SERVER_URL}
 {{/if}}
+{{#if (includes observability "himetrica")}}
+ARG {{publicEnvKey frontend "HIMETRICA_API_KEY"}}
+ENV {{publicEnvKey frontend "HIMETRICA_API_KEY"}}=\${{publicEnvKey frontend "HIMETRICA_API_KEY"}}
+{{/if}}
 {{#if (eq backend "convex")}}
 ARG VITE_CONVEX_URL
 ENV VITE_CONVEX_URL=\${VITE_CONVEX_URL}
@@ -16768,6 +16821,14 @@ ENV VITE_CONVEX_URL=\${VITE_CONVEX_URL}
 {{#if (eq auth "clerk")}}
 ARG VITE_CLERK_PUBLISHABLE_KEY
 ENV VITE_CLERK_PUBLISHABLE_KEY=\${VITE_CLERK_PUBLISHABLE_KEY}
+{{/if}}
+{{#if (and (eq backend "convex") (eq auth "better-auth"))}}
+ARG VITE_CONVEX_SITE_URL
+ENV VITE_CONVEX_SITE_URL=\${VITE_CONVEX_SITE_URL}
+{{/if}}
+{{#if (includes payments "stripe")}}
+ARG VITE_STRIPE_PUBLISHABLE_KEY
+ENV VITE_STRIPE_PUBLISHABLE_KEY=\${VITE_STRIPE_PUBLISHABLE_KEY}
 {{/if}}
 {{#if (includes observability "sentry")}}
 ARG {{publicEnvKey frontend "SENTRY_DSN"}}
@@ -16816,6 +16877,10 @@ RUN --mount=type=cache,target=/root/.npm npm install
 ARG VITE_SERVER_URL
 ENV VITE_SERVER_URL=\${VITE_SERVER_URL}
 {{/if}}
+{{#if (includes observability "himetrica")}}
+ARG {{publicEnvKey frontend "HIMETRICA_API_KEY"}}
+ENV {{publicEnvKey frontend "HIMETRICA_API_KEY"}}=\${{publicEnvKey frontend "HIMETRICA_API_KEY"}}
+{{/if}}
 {{#if (eq backend "convex")}}
 ARG VITE_CONVEX_URL
 ENV VITE_CONVEX_URL=\${VITE_CONVEX_URL}
@@ -16823,6 +16888,14 @@ ENV VITE_CONVEX_URL=\${VITE_CONVEX_URL}
 {{#if (eq auth "clerk")}}
 ARG VITE_CLERK_PUBLISHABLE_KEY
 ENV VITE_CLERK_PUBLISHABLE_KEY=\${VITE_CLERK_PUBLISHABLE_KEY}
+{{/if}}
+{{#if (and (eq backend "convex") (eq auth "better-auth"))}}
+ARG VITE_CONVEX_SITE_URL
+ENV VITE_CONVEX_SITE_URL=\${VITE_CONVEX_SITE_URL}
+{{/if}}
+{{#if (includes payments "stripe")}}
+ARG VITE_STRIPE_PUBLISHABLE_KEY
+ENV VITE_STRIPE_PUBLISHABLE_KEY=\${VITE_STRIPE_PUBLISHABLE_KEY}
 {{/if}}
 {{#if (includes observability "sentry")}}
 ARG {{publicEnvKey frontend "SENTRY_DSN"}}
@@ -16887,6 +16960,10 @@ RUN --mount=type=cache,target=/root/.npm npm install
 ARG VITE_SERVER_URL
 ENV VITE_SERVER_URL=\${VITE_SERVER_URL}
 {{/if}}
+{{#if (includes observability "himetrica")}}
+ARG {{publicEnvKey frontend "HIMETRICA_API_KEY"}}
+ENV {{publicEnvKey frontend "HIMETRICA_API_KEY"}}=\${{publicEnvKey frontend "HIMETRICA_API_KEY"}}
+{{/if}}
 {{#if (eq backend "convex")}}
 ARG VITE_CONVEX_URL
 ENV VITE_CONVEX_URL=\${VITE_CONVEX_URL}
@@ -16894,6 +16971,14 @@ ENV VITE_CONVEX_URL=\${VITE_CONVEX_URL}
 {{#if (eq auth "clerk")}}
 ARG VITE_CLERK_PUBLISHABLE_KEY
 ENV VITE_CLERK_PUBLISHABLE_KEY=\${VITE_CLERK_PUBLISHABLE_KEY}
+{{/if}}
+{{#if (and (eq backend "convex") (eq auth "better-auth"))}}
+ARG VITE_CONVEX_SITE_URL
+ENV VITE_CONVEX_SITE_URL=\${VITE_CONVEX_SITE_URL}
+{{/if}}
+{{#if (includes payments "stripe")}}
+ARG VITE_STRIPE_PUBLISHABLE_KEY
+ENV VITE_STRIPE_PUBLISHABLE_KEY=\${VITE_STRIPE_PUBLISHABLE_KEY}
 {{/if}}
 {{#if (includes observability "sentry")}}
 ARG {{publicEnvKey frontend "SENTRY_DSN"}}
@@ -16948,9 +17033,17 @@ RUN --mount=type=cache,target=/root/.npm npm install
 ARG VITE_SERVER_URL
 ENV VITE_SERVER_URL=\${VITE_SERVER_URL}
 {{/if}}
+{{#if (includes observability "himetrica")}}
+ARG {{publicEnvKey frontend "HIMETRICA_API_KEY"}}
+ENV {{publicEnvKey frontend "HIMETRICA_API_KEY"}}=\${{publicEnvKey frontend "HIMETRICA_API_KEY"}}
+{{/if}}
 {{#if (eq backend "convex")}}
 ARG VITE_CONVEX_URL
 ENV VITE_CONVEX_URL=\${VITE_CONVEX_URL}
+{{/if}}
+{{#if (includes payments "stripe")}}
+ARG VITE_STRIPE_PUBLISHABLE_KEY
+ENV VITE_STRIPE_PUBLISHABLE_KEY=\${VITE_STRIPE_PUBLISHABLE_KEY}
 {{/if}}
 {{#if (includes observability "sentry")}}
 ARG {{publicEnvKey frontend "SENTRY_DSN"}}
@@ -17014,6 +17107,10 @@ RUN --mount=type=cache,target=/root/.npm npm install
 {{#if (and (ne backend "self") (ne backend "none") (ne backend "convex"))}}
 ARG PUBLIC_SERVER_URL
 ENV PUBLIC_SERVER_URL=\${PUBLIC_SERVER_URL}
+{{/if}}
+{{#if (includes observability "himetrica")}}
+ARG {{publicEnvKey frontend "HIMETRICA_API_KEY"}}
+ENV {{publicEnvKey frontend "HIMETRICA_API_KEY"}}=\${{publicEnvKey frontend "HIMETRICA_API_KEY"}}
 {{/if}}
 {{#if (eq backend "convex")}}
 ARG PUBLIC_CONVEX_URL
@@ -25937,6 +26034,11 @@ pnpm-debug.log*
 .idea/
 `],
   ["frontend/astro/astro.config.mjs.hbs", `// @ts-check
+{{#if (eq backend "self")}}
+import { existsSync, readFileSync } from "node:fs";
+import { parseEnv } from "node:util";
+
+{{/if}}
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig, envField } from "astro/config";
 {{#if (includes observability "sentry")}}
@@ -25949,6 +26051,19 @@ import vercel from "@astrojs/vercel";
 import node from "@astrojs/node";
 {{/if}}
 
+{{#if (eq backend "self")}}
+// Behind a proxy, Astro only accepts form-like POST requests (such as creating a checkout) from
+// domains listed here. CORS_ORIGIN is the public address of the web app.
+function getAllowedDomains() {
+  const envFile = existsSync(".env") ? parseEnv(readFileSync(".env", "utf8")) : {};
+  const webUrl = process.env.CORS_ORIGIN || envFile.CORS_ORIGIN;
+  if (!webUrl) return [];
+
+  const { protocol, hostname, port } = new URL(webUrl);
+  return [{ protocol: protocol.slice(0, -1), hostname, port: port || undefined }];
+}
+
+{{/if}}
 // https://astro.build/config
 export default defineConfig({
 {{#if (or (includes addons "electrobun") (includes addons "tauri"))}}
@@ -25963,6 +26078,11 @@ export default defineConfig({
 {{#if (includes observability "sentry")}}
   // To upload source maps, set org, project and authToken and remove \`sourcemaps\`.
   integrations: [sentry({ sourcemaps: { upload: false, injectDebugIds: false }, telemetry: false })],
+{{/if}}
+{{#if (eq backend "self")}}
+  security: {
+    allowedDomains: getAllowedDomains(),
+  },
 {{/if}}
 {{#if (or (ne backend "self") (includes observability "sentry"))}}
   env: {
@@ -26113,9 +26233,6 @@ const links = [
   ["frontend/astro/src/layouts/Layout.astro.hbs", `---
 import "../styles/global.css";
 import Header from "../components/Header.astro";
-{{#if (includes observability "himetrica")}}
-import "../lib/himetrica";
-{{/if}}
 
 interface Props {
   title?: string;
@@ -26136,6 +26253,11 @@ const { title = "{{projectName}}" } = Astro.props;
   <body class="min-h-screen bg-neutral-950 text-white">
     <Header />
     <slot />
+{{#if (includes observability "himetrica")}}
+    <script>
+      import "../lib/himetrica";
+    </script>
+{{/if}}
   </body>
 </html>
 `],
@@ -29972,11 +30094,14 @@ export default defineNuxtConfig({
     url: process.env.NUXT_PUBLIC_CONVEX_URL,
   },
   {{/if}}
-  {{#if (and (not (eq backend "convex")) (or (and (ne backend "self") (ne backend "none")) (includes payments "stripe")))}}
+  {{#if (or (includes observability "himetrica") (and (not (eq backend "convex")) (or (and (ne backend "self") (ne backend "none")) (includes payments "stripe"))))}}
   runtimeConfig: {
     // server-side override for SSR fetches (NUXT_SERVER_URL); falls back to the public URL
     serverUrl: "",
     public: {
+      {{#if (includes observability "himetrica")}}
+      himetricaApiKey: process.env.NUXT_PUBLIC_HIMETRICA_API_KEY ?? "",
+      {{/if}}
       serverUrl: process.env.NUXT_PUBLIC_SERVER_URL ?? "",
       stripePublishableKey: process.env.NUXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? "",
       {{#if (includes observability "sentry")}}
@@ -32949,6 +33074,10 @@ export const variables = defineEnvVars({
 {{else if (and (ne backend "self") (ne backend "none"))}}
 	PUBLIC_SERVER_URL: { public: true, static: true },
 {{/if}}
+{{#if (includes observability "himetrica")}}
+	// Optional: an empty key keeps the tracker off.
+	PUBLIC_HIMETRICA_API_KEY: { public: true, static: true, schema: (value) => value ?? "" },
+{{/if}}
 {{#if (includes payments "stripe")}}
 	// Read at runtime and only needed by the checkout page, so builds work without it.
 	PUBLIC_STRIPE_PUBLISHABLE_KEY: { public: true, schema: (value) => value ?? "" },
@@ -33241,12 +33370,20 @@ export default defineConfig({
 });
 `],
   ["observability/himetrica/browser.ts.hbs", `import { HimetricaClient } from "@himetrica/tracker-js";
-import { env } from "{{packageScope}}/env/web";
+{{#if (includes frontend "svelte")}}
+import { {{publicEnvKey frontend "HIMETRICA_API_KEY"}} } from "$app/env/public";
+
+const apiKey = {{publicEnvKey frontend "HIMETRICA_API_KEY"}};
+{{else}}
+
+// Read from Vite: the env package uses \`process\`, which some dev servers do not define in the browser.
+const apiKey: string | undefined = import.meta.env.{{publicEnvKey frontend "HIMETRICA_API_KEY"}};
+{{/if}}
 
 export const himetrica =
-  typeof window !== "undefined" && env.{{publicEnvKey frontend "HIMETRICA_API_KEY"}}
+  typeof window !== "undefined" && apiKey
     ? new HimetricaClient({
-        apiKey: env.{{publicEnvKey frontend "HIMETRICA_API_KEY"}},
+        apiKey,
         autoTrackPageViews: true,
         autoTrackErrors: true,
         trackVitals: true,
@@ -33256,9 +33393,10 @@ export const himetrica =
   ["observability/himetrica/next.tsx.hbs", `"use client";
 
 import { HimetricaProvider } from "@himetrica/tracker-js/react";
+import { env } from "{{packageScope}}/env/web";
 
 export function KuboHimetricaProvider({ children }: { children: React.ReactNode }) {
-  const apiKey = process.env.{{publicEnvKey frontend "HIMETRICA_API_KEY"}};
+  const apiKey = env.{{publicEnvKey frontend "HIMETRICA_API_KEY"}};
 
   if (!apiKey) return children;
 
@@ -33272,7 +33410,7 @@ export function KuboHimetricaProvider({ children }: { children: React.ReactNode 
   ["observability/himetrica/nuxt.ts.hbs", `import { HimetricaClient } from "@himetrica/tracker-js";
 
 export default defineNuxtPlugin(() => {
-  const apiKey = process.env.{{publicEnvKey frontend "HIMETRICA_API_KEY"}};
+  const apiKey = useRuntimeConfig().public.himetricaApiKey;
   if (!apiKey) return;
 
   new HimetricaClient({
@@ -33516,7 +33654,6 @@ export const onCaughtError: typeof captureCaughtError = (error, errorInfo) => {
 };
 `],
   ["observability/sentry/react-router/entry.client.tsx.hbs", `import * as Sentry from "@sentry/react-router";
-import { env } from "{{packageScope}}/env/web";
 import { type ComponentProps, StrictMode, startTransition } from "react";
 import { hydrateRoot } from "react-dom/client";
 import { isRouteErrorResponse } from "react-router";
@@ -33524,7 +33661,8 @@ import { HydratedRouter } from "react-router/dom";
 
 import { sentryOptions } from "@/lib/sentry-options";
 
-const dsn = env.VITE_SENTRY_DSN;
+// Read from Vite: the env package uses \`process\`, which some dev servers do not define in the browser.
+const dsn: string | undefined = import.meta.env.VITE_SENTRY_DSN;
 if (dsn) Sentry.init({ ...sentryOptions, dsn });
 
 const onError: ComponentProps<typeof HydratedRouter>["onError"] = (error, info) => {
@@ -33581,11 +33719,11 @@ if (env.SENTRY_DSN && !Sentry.isInitialized()) {
 }
 `],
   ["observability/sentry/spa/instrument.ts.hbs", `import * as Sentry from "{{sentryWebPackage}}";
-import { env } from "{{packageScope}}/env/web";
 
 import { sentryOptions } from "@/lib/sentry-options";
 
-const dsn = env.VITE_SENTRY_DSN;
+// Read from Vite: the env package uses \`process\`, which some dev servers do not define in the browser.
+const dsn: string | undefined = import.meta.env.VITE_SENTRY_DSN;
 if (dsn) Sentry.init({ ...sentryOptions, dsn });
 `],
   ["observability/sentry/svelte/hooks.client.ts.hbs", `import * as Sentry from "@sentry/sveltekit";
@@ -34163,6 +34301,9 @@ export const env = createEnv({
 {{#if (eq auth "clerk")}}
 		NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: z.string().min(1),
 {{/if}}
+{{#if (includes observability "himetrica")}}
+		NEXT_PUBLIC_HIMETRICA_API_KEY: z.string().min(1).optional(),
+{{/if}}
 {{#if (includes payments "stripe")}}
 		NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: z.string().min(1),
 {{/if}}
@@ -34178,6 +34319,9 @@ export const env = createEnv({
 {{#if (eq auth "clerk")}}
 		NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY,
 {{/if}}
+{{#if (includes observability "himetrica")}}
+		NEXT_PUBLIC_HIMETRICA_API_KEY: process.env.NEXT_PUBLIC_HIMETRICA_API_KEY,
+{{/if}}
 	{{#if (includes payments "stripe")}}
 		NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY,
 	{{/if}}
@@ -34188,6 +34332,9 @@ export const env = createEnv({
 {{else if (includes frontend "nuxt")}}
 	client: {
 		NUXT_PUBLIC_CONVEX_URL: convexUrlSchema("example.convex.cloud"),
+{{#if (includes observability "himetrica")}}
+		NUXT_PUBLIC_HIMETRICA_API_KEY: z.string().min(1).optional(),
+{{/if}}
 {{#if (includes payments "stripe")}}
 		NUXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: z.string().min(1),
 {{/if}}
@@ -34199,6 +34346,9 @@ export const env = createEnv({
 	clientPrefix: "PUBLIC_",
 	client: {
 		PUBLIC_CONVEX_URL: convexUrlSchema("example.convex.cloud"),
+{{#if (includes observability "himetrica")}}
+		PUBLIC_HIMETRICA_API_KEY: z.string().min(1).optional(),
+{{/if}}
 {{#if (includes payments "stripe")}}
 		PUBLIC_STRIPE_PUBLISHABLE_KEY: z.string().min(1),
 {{/if}}
@@ -34217,6 +34367,9 @@ export const env = createEnv({
 {{#if (eq auth "clerk")}}
 		VITE_CLERK_PUBLISHABLE_KEY: z.string().min(1),
 {{/if}}
+{{#if (includes observability "himetrica")}}
+		VITE_HIMETRICA_API_KEY: z.string().min(1).optional(),
+{{/if}}
 {{#if (includes payments "stripe")}}
 		VITE_STRIPE_PUBLISHABLE_KEY: z.string().min(1),
 {{/if}}
@@ -34232,6 +34385,9 @@ export const env = createEnv({
 {{#if (eq auth "clerk")}}
 		NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: z.string().min(1),
 {{/if}}
+{{#if (includes observability "himetrica")}}
+		NEXT_PUBLIC_HIMETRICA_API_KEY: z.string().min(1).optional(),
+{{/if}}
 {{#if (includes payments "stripe")}}
 		NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: z.string().min(1),
 {{/if}}
@@ -34243,6 +34399,9 @@ export const env = createEnv({
 {{#if (eq auth "clerk")}}
 		NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY,
 {{/if}}
+{{#if (includes observability "himetrica")}}
+		NEXT_PUBLIC_HIMETRICA_API_KEY: process.env.NEXT_PUBLIC_HIMETRICA_API_KEY,
+{{/if}}
 	{{#if (includes payments "stripe")}}
 		NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY,
 	{{/if}}
@@ -34252,6 +34411,9 @@ export const env = createEnv({
 	},
 {{else if (includes frontend "nuxt")}}
 	client: {
+{{#if (includes observability "himetrica")}}
+		NUXT_PUBLIC_HIMETRICA_API_KEY: z.string().min(1).optional(),
+{{/if}}
 {{#if (includes payments "stripe")}}
 		NUXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: z.string().min(1),
 {{/if}}
@@ -34259,13 +34421,18 @@ export const env = createEnv({
 		NUXT_PUBLIC_SENTRY_DSN: z.url().optional(),
 {{/if}}
 	},
-{{else if (and (includes observability "sentry") (or (includes frontend "svelte") (includes frontend "astro")))}}
+{{else if (and (or (includes observability "himetrica") (includes observability "sentry")) (or (includes frontend "svelte") (includes frontend "astro")))}}
 	clientPrefix: "PUBLIC_",
 	client: {
+{{#if (includes observability "himetrica")}}
+		PUBLIC_HIMETRICA_API_KEY: z.string().min(1).optional(),
+{{/if}}
 {{#if (includes payments "stripe")}}
 		PUBLIC_STRIPE_PUBLISHABLE_KEY: z.string().min(1),
 {{/if}}
+{{#if (includes observability "sentry")}}
 		PUBLIC_SENTRY_DSN: z.url().optional(),
+{{/if}}
 	},
 	runtimeEnv: (import.meta as any).env,
 {{else}}
@@ -34273,6 +34440,9 @@ export const env = createEnv({
 	client: {
 {{#if (eq auth "clerk")}}
 		VITE_CLERK_PUBLISHABLE_KEY: z.string().min(1),
+{{/if}}
+{{#if (includes observability "himetrica")}}
+		VITE_HIMETRICA_API_KEY: z.string().min(1).optional(),
 {{/if}}
 {{#if (includes payments "stripe")}}
 		VITE_STRIPE_PUBLISHABLE_KEY: z.string().min(1),
@@ -34290,6 +34460,9 @@ export const env = createEnv({
 {{#if (eq auth "clerk")}}
 		NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: z.string().min(1),
 {{/if}}
+{{#if (includes observability "himetrica")}}
+		NEXT_PUBLIC_HIMETRICA_API_KEY: z.string().min(1).optional(),
+{{/if}}
 	{{#if (includes payments "stripe")}}
 		NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: z.string().min(1),
 	{{/if}}
@@ -34302,6 +34475,9 @@ export const env = createEnv({
 {{#if (eq auth "clerk")}}
 		NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY,
 {{/if}}
+{{#if (includes observability "himetrica")}}
+		NEXT_PUBLIC_HIMETRICA_API_KEY: process.env.NEXT_PUBLIC_HIMETRICA_API_KEY,
+{{/if}}
 	{{#if (includes payments "stripe")}}
 		NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY,
 	{{/if}}
@@ -34312,6 +34488,9 @@ export const env = createEnv({
 {{else if (includes frontend "nuxt")}}
 	client: {
 		NUXT_PUBLIC_SERVER_URL: {{#if (and (eq webDeploy "vercel") (eq serverDeploy "vercel"))}}serverUrlSchema{{else}}z.url(){{/if}},
+{{#if (includes observability "himetrica")}}
+		NUXT_PUBLIC_HIMETRICA_API_KEY: z.string().min(1).optional(),
+{{/if}}
 	{{#if (includes payments "stripe")}}
 		NUXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: z.string().min(1),
 	{{/if}}
@@ -34323,6 +34502,9 @@ export const env = createEnv({
 	clientPrefix: "PUBLIC_",
 	client: {
 		PUBLIC_SERVER_URL: {{#if (and (eq webDeploy "vercel") (eq serverDeploy "vercel"))}}serverUrlSchema{{else}}z.url(){{/if}},
+{{#if (includes observability "himetrica")}}
+		PUBLIC_HIMETRICA_API_KEY: z.string().min(1).optional(),
+{{/if}}
 	{{#if (includes payments "stripe")}}
 		PUBLIC_STRIPE_PUBLISHABLE_KEY: z.string().min(1),
 	{{/if}}
@@ -34338,11 +34520,46 @@ export const env = createEnv({
 {{#if (eq auth "clerk")}}
 		VITE_CLERK_PUBLISHABLE_KEY: z.string().min(1),
 {{/if}}
+{{#if (includes observability "himetrica")}}
+		VITE_HIMETRICA_API_KEY: z.string().min(1).optional(),
+{{/if}}
 	{{#if (includes payments "stripe")}}
 		VITE_STRIPE_PUBLISHABLE_KEY: z.string().min(1),
 	{{/if}}
 {{#if (includes observability "sentry")}}
 		VITE_SENTRY_DSN: z.url().optional(),
+{{/if}}
+	},
+	runtimeEnv: (import.meta as any).env,
+{{/if}}
+{{else if (or (includes observability "himetrica") (includes observability "sentry"))}}
+{{#if (or (includes frontend "next") (includes frontend "nuxt"))}}
+	client: {
+{{#if (includes observability "himetrica")}}
+		{{publicEnvKey frontend "HIMETRICA_API_KEY"}}: z.string().min(1).optional(),
+{{/if}}
+{{#if (includes observability "sentry")}}
+		{{publicEnvKey frontend "SENTRY_DSN"}}: z.url().optional(),
+{{/if}}
+	},
+{{#if (includes frontend "next")}}
+	runtimeEnv: {
+{{#if (includes observability "himetrica")}}
+		NEXT_PUBLIC_HIMETRICA_API_KEY: process.env.NEXT_PUBLIC_HIMETRICA_API_KEY,
+{{/if}}
+{{#if (includes observability "sentry")}}
+		NEXT_PUBLIC_SENTRY_DSN: process.env.NEXT_PUBLIC_SENTRY_DSN,
+{{/if}}
+	},
+{{/if}}
+{{else}}
+	clientPrefix: "{{publicEnvKey frontend ""}}",
+	client: {
+{{#if (includes observability "himetrica")}}
+		{{publicEnvKey frontend "HIMETRICA_API_KEY"}}: z.string().min(1).optional(),
+{{/if}}
+{{#if (includes observability "sentry")}}
+		{{publicEnvKey frontend "SENTRY_DSN"}}: z.url().optional(),
 {{/if}}
 	},
 	runtimeEnv: (import.meta as any).env,
@@ -36945,7 +37162,7 @@ export function cn(...inputs: ClassValue[]) {
   "exclude": ["node_modules"]
 }
 `],
-  ["payments/abacatepay/db/drizzle/mysql/src/abacatepay.ts.hbs", `import { eq } from "drizzle-orm";
+  ["payments/abacatepay/db/drizzle/mysql/src/abacatepay.ts.hbs", `import { eq, or } from "drizzle-orm";
 {{#if (and (eq backend "self") (eq webDeploy "cloudflare") (includes frontend "svelte"))}}
 import { env } from "{{packageScope}}/env/server";
 {{/if}}
@@ -36975,11 +37192,11 @@ export async function createAbacatePayCheckout(input: {
 	return input;
 }
 
-export async function getAbacatePayCheckoutByCheckoutId(checkoutId: string) {
+export async function findAbacatePayCheckout(id: string) {
 	const [record] = await getDb()
 		.select()
 		.from(abacatePayCheckout)
-		.where(eq(abacatePayCheckout.abacatepayCheckoutId, checkoutId))
+		.where(or(eq(abacatePayCheckout.localOrderId, id), eq(abacatePayCheckout.abacatepayCheckoutId, id)))
 		.limit(1);
 
 	return record ?? null;
@@ -37044,7 +37261,7 @@ export const abacatePayWebhookEvent = mysqlTable("abacatepay_webhook_event", {
 	createdAt: timestamp("created_at", { fsp: 3 }).defaultNow().notNull(),
 });
 `],
-  ["payments/abacatepay/db/drizzle/postgres/src/abacatepay.ts.hbs", `import { eq } from "drizzle-orm";
+  ["payments/abacatepay/db/drizzle/postgres/src/abacatepay.ts.hbs", `import { eq, or } from "drizzle-orm";
 {{#if (and (eq backend "self") (eq webDeploy "cloudflare") (includes frontend "svelte"))}}
 import { env } from "{{packageScope}}/env/server";
 {{/if}}
@@ -37074,11 +37291,11 @@ export async function createAbacatePayCheckout(input: {
 	return input;
 }
 
-export async function getAbacatePayCheckoutByCheckoutId(checkoutId: string) {
+export async function findAbacatePayCheckout(id: string) {
 	const [record] = await getDb()
 		.select()
 		.from(abacatePayCheckout)
-		.where(eq(abacatePayCheckout.abacatepayCheckoutId, checkoutId))
+		.where(or(eq(abacatePayCheckout.localOrderId, id), eq(abacatePayCheckout.abacatepayCheckoutId, id)))
 		.limit(1);
 
 	return record ?? null;
@@ -37143,7 +37360,7 @@ export const abacatePayWebhookEvent = pgTable("abacatepay_webhook_event", {
 	createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 `],
-  ["payments/abacatepay/db/drizzle/sqlite/src/abacatepay.ts.hbs", `import { eq } from "drizzle-orm";
+  ["payments/abacatepay/db/drizzle/sqlite/src/abacatepay.ts.hbs", `import { eq, or } from "drizzle-orm";
 {{#if (and (eq backend "self") (eq webDeploy "cloudflare") (includes frontend "svelte"))}}
 import { env } from "{{packageScope}}/env/server";
 {{/if}}
@@ -37173,11 +37390,11 @@ export async function createAbacatePayCheckout(input: {
 	return input;
 }
 
-export async function getAbacatePayCheckoutByCheckoutId(checkoutId: string) {
+export async function findAbacatePayCheckout(id: string) {
 	const [record] = await getDb()
 		.select()
 		.from(abacatePayCheckout)
-		.where(eq(abacatePayCheckout.abacatepayCheckoutId, checkoutId))
+		.where(or(eq(abacatePayCheckout.localOrderId, id), eq(abacatePayCheckout.abacatepayCheckoutId, id)))
 		.limit(1);
 
 	return record ?? null;
@@ -37303,12 +37520,10 @@ export async function createAbacatePayCheckout(input: {
 	return input;
 }
 
-export async function getAbacatePayCheckoutByCheckoutId(checkoutId: string) {
-	return (
-		(await getPrisma().abacatePayCheckout.findUnique({
-			where: { abacatepayCheckoutId: checkoutId },
-		})) ?? null
-	);
+export async function findAbacatePayCheckout(id: string) {
+	return getPrisma().abacatePayCheckout.findFirst({
+		where: { OR: [{ localOrderId: id }, { abacatepayCheckoutId: id }] },
+	});
 }
 
 export async function hasAbacatePayWebhookEvent(eventId: string) {
@@ -37395,12 +37610,10 @@ export async function createAbacatePayCheckout(input: {
 	return input;
 }
 
-export async function getAbacatePayCheckoutByCheckoutId(checkoutId: string) {
-	return (
-		(await getPrisma().abacatePayCheckout.findUnique({
-			where: { abacatepayCheckoutId: checkoutId },
-		})) ?? null
-	);
+export async function findAbacatePayCheckout(id: string) {
+	return getPrisma().abacatePayCheckout.findFirst({
+		where: { OR: [{ localOrderId: id }, { abacatepayCheckoutId: id }] },
+	});
 }
 
 export async function hasAbacatePayWebhookEvent(eventId: string) {
@@ -37487,12 +37700,10 @@ export async function createAbacatePayCheckout(input: {
 	return input;
 }
 
-export async function getAbacatePayCheckoutByCheckoutId(checkoutId: string) {
-	return (
-		(await getPrisma().abacatePayCheckout.findUnique({
-			where: { abacatepayCheckoutId: checkoutId },
-		})) ?? null
-	);
+export async function findAbacatePayCheckout(id: string) {
+	return getPrisma().abacatePayCheckout.findFirst({
+		where: { OR: [{ localOrderId: id }, { abacatepayCheckoutId: id }] },
+	});
 }
 
 export async function hasAbacatePayWebhookEvent(eventId: string) {
@@ -37857,7 +38068,7 @@ export const Route = createFileRoute("/api/payments/abacatepay/webhook")({
 import { env } from "{{packageScope}}/env/server";
 import {
 	createAbacatePayCheckout,
-	getAbacatePayCheckoutByCheckoutId,
+	findAbacatePayCheckout,
 	hasAbacatePayWebhookEvent,
 	markAbacatePayCheckoutCompleted,
 	recordAbacatePayWebhookEvent,
@@ -37931,6 +38142,13 @@ function getCheckoutStatusFromWebhook(payload: AbacatePayWebhookPayload) {
 	return payload.data?.status ?? payload.data?.checkout?.status ?? payload.data?.billing?.status;
 }
 
+// AbacatePay does not document any parameter added to the completion URL, so the order goes in it.
+function getCompletionUrl(localOrderId: string) {
+	const url = new URL(env.ABACATEPAY_COMPLETION_URL);
+	url.searchParams.set("order_id", localOrderId);
+	return url.href;
+}
+
 export async function createAbacatePayHostedCheckout(identity: AbacatePayCheckoutIdentity = {}) {
 	const localOrderId = crypto.randomUUID();
 	const userId = identity.userId ?? null;
@@ -37941,7 +38159,7 @@ export async function createAbacatePayHostedCheckout(identity: AbacatePayCheckou
 			items: [{ id: ABACATEPAY_PRODUCT_ID, quantity: 1 }],
 			externalId: localOrderId,
 			returnUrl: env.ABACATEPAY_RETURN_URL,
-			completionUrl: env.ABACATEPAY_COMPLETION_URL,
+			completionUrl: getCompletionUrl(localOrderId),
 			metadata: {
 				localOrderId,
 				...(userId ? { userId } : {}),
@@ -37969,8 +38187,9 @@ export async function createAbacatePayHostedCheckout(identity: AbacatePayCheckou
 	};
 }
 
-export async function getStoredAbacatePayCheckout(checkoutId: string) {
-	return getAbacatePayCheckoutByCheckoutId(checkoutId);
+/** Accepts the local order ID or the AbacatePay checkout ID. */
+export async function getStoredAbacatePayCheckout(id: string) {
+	return findAbacatePayCheckout(id);
 }
 
 export function verifyAbacatePayWebhookSignature(rawBody: string, signatureFromHeader: string) {
@@ -38027,39 +38246,54 @@ export async function processAbacatePayWebhook(rawBody: string, signatureFromHea
 }
 `],
   ["payments/abacatepay/web/astro/src/pages/success.astro.hbs", `---
-const checkoutId = Astro.url.searchParams.get("checkout_id");
-const baseUrl = {{#if (eq backend "self")}}""{{else}}"\${import.meta.env.PUBLIC_SERVER_URL}"{{/if}};
+{{#if (eq backend "self")}}
+import { getStoredAbacatePayCheckout } from "{{packageScope}}/payments/lib/abacatepay";
 
-let status: string | null = null;
-
-if (checkoutId) {
-  const response = await fetch(\`\${baseUrl}/api/payments/abacatepay/checkout/\${checkoutId}\`).catch(
-    () => null,
-  );
-  if (response?.ok) {
-    const payload = (await response.json()) as { data?: { status?: string } };
-    status = payload.data?.status ?? null;
-  }
+async function getCheckoutStatus(orderId: string) {
+  const checkout = await getStoredAbacatePayCheckout(orderId);
+  return checkout?.status;
 }
+{{else}}
+{{> getServerUrlSpaces}}
+
+async function getCheckoutStatus(orderId: string) {
+  // import.meta.env is inlined at build time. In Docker Compose, the runtime value is the address
+  // of the server container.
+  const serverUrl = getServerUrl(process.env.PUBLIC_SERVER_URL ?? import.meta.env.PUBLIC_SERVER_URL);
+  const response = await fetch(
+    \`\${serverUrl}/api/payments/abacatepay/checkout/\${encodeURIComponent(orderId)}\`,
+  );
+  const payload: { data?: { status?: string } } = await response.json();
+  return payload.data?.status;
+}
+{{/if}}
+
+const orderId = Astro.url.searchParams.get("order_id");
+const status = orderId
+  ? await getCheckoutStatus(orderId).catch((error: unknown) => {
+      console.error("Unable to load the checkout", error);
+      return undefined;
+    })
+  : undefined;
 ---
 
 <div class="container mx-auto px-4 py-8">
   <h1>Checkout Status</h1>
-  {checkoutId ? <p>Checkout ID: {checkoutId}</p> : <p>Missing checkout_id.</p>}
+  {orderId ? <p>Order ID: {orderId}</p> : <p>Missing order_id.</p>}
   {status ? <p>Status: {status}</p> : <p>Waiting for local confirmation.</p>}
 </div>
 `],
   ["payments/abacatepay/web/nuxt/app/pages/success.vue.hbs", `<script setup lang="ts">
 const route = useRoute()
-const checkoutId = computed(() => route.query.checkout_id as string | undefined)
+const orderId = computed(() => route.query.order_id as string | undefined)
 const checkout = ref<{ status?: string } | null>(null)
 
 onMounted(async () => {
-  if (!checkoutId.value) return
+  if (!orderId.value) return
 
   const baseUrl = {{#if (eq backend "self")}}""{{else}}useRuntimeConfig().public.serverUrl{{/if}}
   const payload = await $fetch<{ data?: { status?: string } }>(
-    \`\${baseUrl}/api/payments/abacatepay/checkout/\${checkoutId.value}\`,
+    \`\${baseUrl}/api/payments/abacatepay/checkout/\${encodeURIComponent(orderId.value)}\`,
   ).catch(() => null)
 
   checkout.value = payload?.data ?? null
@@ -38069,49 +38303,57 @@ onMounted(async () => {
 <template>
   <div class="container mx-auto px-4 py-8">
     <h1 class="text-2xl font-bold mb-4">Checkout Status</h1>
-    <p v-if="checkoutId">Checkout ID: \\{{ checkoutId }}</p>
-    <p v-else>Missing checkout_id.</p>
+    <p v-if="orderId">Order ID: \\{{ orderId }}</p>
+    <p v-else>Missing order_id.</p>
     <p v-if="checkout">Status: \\{{ checkout.status }}</p>
     <p v-else>Waiting for local confirmation.</p>
   </div>
 </template>
 `],
-  ["payments/abacatepay/web/react/next/src/app/success/page.tsx.hbs", `import { env } from "{{packageScope}}/env/web";
+  ["payments/abacatepay/web/react/next/src/app/success/page.tsx.hbs", `{{#if (eq backend "self")}}
+import { getStoredAbacatePayCheckout } from "{{packageScope}}/payments/lib/abacatepay";
 
-async function getCheckoutStatus(checkoutId: string) {
-	const baseUrl = {{#if (eq backend "self")}}""{{else}}env.NEXT_PUBLIC_SERVER_URL{{/if}};
-	const response = await fetch(\`\${baseUrl}/api/payments/abacatepay/checkout/\${checkoutId}\`, {
-		cache: "no-store",
-	});
-
-	if (!response.ok) {
-		return null;
-	}
-
-	const payload = (await response.json()) as {
-		data?: {
-			status?: string;
-			localOrderId?: string;
-		};
-	};
-
-	return payload.data ?? null;
+async function getCheckoutStatus(orderId: string) {
+	const checkout = await getStoredAbacatePayCheckout(orderId);
+	return checkout?.status;
 }
+{{else}}
+import { env } from "{{packageScope}}/env/web";
+
+{{> getServerUrl}}
+
+async function getCheckoutStatus(orderId: string) {
+	// Next.js inlines env.NEXT_PUBLIC_SERVER_URL at build time. Destructuring reads the runtime
+	// value, which in Docker Compose is the address of the server container.
+	const { NEXT_PUBLIC_SERVER_URL = env.NEXT_PUBLIC_SERVER_URL } = process.env;
+	const response = await fetch(
+		\`\${getServerUrl(NEXT_PUBLIC_SERVER_URL)}/api/payments/abacatepay/checkout/\${encodeURIComponent(orderId)}\`,
+		{ cache: "no-store" },
+	);
+	const payload: { data?: { status?: string } } = await response.json();
+	return payload.data?.status;
+}
+{{/if}}
 
 export default async function SuccessPage({
 	searchParams,
 }: {
-	searchParams: Promise<{ checkout_id?: string }>;
+	searchParams: Promise<{ order_id?: string }>;
 }) {
 	const params = await searchParams;
-	const checkoutId = params.checkout_id ?? "";
-	const checkout = checkoutId ? await getCheckoutStatus(checkoutId) : null;
+	const orderId = params.order_id ?? "";
+	const status = orderId
+		? await getCheckoutStatus(orderId).catch((error: unknown) => {
+				console.error("Unable to load the checkout", error);
+				return undefined;
+			})
+		: undefined;
 
 	return (
 		<div className="px-4 py-8">
 			<h1>Checkout Status</h1>
-			{checkoutId ? <p>Checkout ID: {checkoutId}</p> : <p>Missing checkout_id.</p>}
-			{checkout ? <p>Status: {checkout.status}</p> : <p>Waiting for local confirmation.</p>}
+			{orderId ? <p>Order ID: {orderId}</p> : <p>Missing order_id.</p>}
+			{status ? <p>Status: {status}</p> : <p>Waiting for local confirmation.</p>}
 		</div>
 	);
 }
@@ -38127,15 +38369,15 @@ type CheckoutStatus = {
 
 export default function SuccessPage() {
 	const [searchParams] = useSearchParams();
-	const checkoutId = searchParams.get("checkout_id") ?? "";
+	const orderId = searchParams.get("order_id") ?? "";
 	const [checkout, setCheckout] = useState<CheckoutStatus | null>(null);
 
 	useEffect(() => {
-		if (!checkoutId) return;
+		if (!orderId) return;
 
 		const controller = new AbortController();
 		const baseUrl = {{#if (eq backend "self")}}""{{else}}env.VITE_SERVER_URL{{/if}};
-		void fetch(\`\${baseUrl}/api/payments/abacatepay/checkout/\${checkoutId}\`, {
+		void fetch(\`\${baseUrl}/api/payments/abacatepay/checkout/\${encodeURIComponent(orderId)}\`, {
 			signal: controller.signal,
 		})
 			.then(async (response) => {
@@ -38148,12 +38390,12 @@ export default function SuccessPage() {
 			});
 
 		return () => controller.abort();
-	}, [checkoutId]);
+	}, [orderId]);
 
 	return (
 		<div className="container mx-auto px-4 py-8">
 			<h1>Checkout Status</h1>
-			{checkoutId ? <p>Checkout ID: {checkoutId}</p> : <p>Missing checkout_id.</p>}
+			{orderId ? <p>Order ID: {orderId}</p> : <p>Missing order_id.</p>}
 			{checkout ? <p>Status: {checkout.status}</p> : <p>Waiting for local confirmation.</p>}
 		</div>
 	);
@@ -38171,20 +38413,20 @@ type CheckoutStatus = {
 export const Route = createFileRoute("/success")({
 	component: SuccessPage,
 	validateSearch: (search) => ({
-		checkout_id: search.checkout_id as string,
+		order_id: search.order_id as string,
 	}),
 });
 
 function SuccessPage() {
-	const { checkout_id } = useSearch({ from: "/success" });
+	const { order_id: orderId } = useSearch({ from: "/success" });
 	const [checkout, setCheckout] = useState<CheckoutStatus | null>(null);
 
 	useEffect(() => {
-		if (!checkout_id) return;
+		if (!orderId) return;
 
 		const controller = new AbortController();
 		const baseUrl = {{#if (eq backend "self")}}""{{else}}env.VITE_SERVER_URL{{/if}};
-		void fetch(\`\${baseUrl}/api/payments/abacatepay/checkout/\${checkout_id}\`, {
+		void fetch(\`\${baseUrl}/api/payments/abacatepay/checkout/\${encodeURIComponent(orderId)}\`, {
 			signal: controller.signal,
 		})
 			.then(async (response) => {
@@ -38197,12 +38439,12 @@ function SuccessPage() {
 			});
 
 		return () => controller.abort();
-	}, [checkout_id]);
+	}, [orderId]);
 
 	return (
 		<div className="container mx-auto px-4 py-8">
 			<h1>Checkout Status</h1>
-			{checkout_id ? <p>Checkout ID: {checkout_id}</p> : <p>Missing checkout_id.</p>}
+			{orderId ? <p>Order ID: {orderId}</p> : <p>Missing order_id.</p>}
 			{checkout ? <p>Status: {checkout.status}</p> : <p>Waiting for local confirmation.</p>}
 		</div>
 	);
@@ -38220,20 +38462,20 @@ type CheckoutStatus = {
 export const Route = createFileRoute("/success")({
 	component: SuccessPage,
 	validateSearch: (search) => ({
-		checkout_id: search.checkout_id as string,
+		order_id: search.order_id as string,
 	}),
 });
 
 function SuccessPage() {
-	const { checkout_id } = useSearch({ from: "/success" });
+	const { order_id: orderId } = useSearch({ from: "/success" });
 	const [checkout, setCheckout] = useState<CheckoutStatus | null>(null);
 
 	useEffect(() => {
-		if (!checkout_id) return;
+		if (!orderId) return;
 
 		const controller = new AbortController();
 		const baseUrl = {{#if (eq backend "self")}}""{{else}}env.VITE_SERVER_URL{{/if}};
-		void fetch(\`\${baseUrl}/api/payments/abacatepay/checkout/\${checkout_id}\`, {
+		void fetch(\`\${baseUrl}/api/payments/abacatepay/checkout/\${encodeURIComponent(orderId)}\`, {
 			signal: controller.signal,
 		})
 			.then(async (response) => {
@@ -38246,12 +38488,12 @@ function SuccessPage() {
 			});
 
 		return () => controller.abort();
-	}, [checkout_id]);
+	}, [orderId]);
 
 	return (
 		<div className="container mx-auto px-4 py-8">
 			<h1>Checkout Status</h1>
-			{checkout_id ? <p>Checkout ID: {checkout_id}</p> : <p>Missing checkout_id.</p>}
+			{orderId ? <p>Order ID: {orderId}</p> : <p>Missing order_id.</p>}
 			{checkout ? <p>Status: {checkout.status}</p> : <p>Waiting for local confirmation.</p>}
 		</div>
 	);
@@ -38264,17 +38506,17 @@ import { Show, createResource } from "solid-js";
 export const Route = createFileRoute("/success")({
 	component: SuccessPage,
 	validateSearch: (search) => ({
-		checkout_id: search.checkout_id as string,
+		order_id: search.order_id as string,
 	}),
 });
 
 function SuccessPage() {
 	const searchParams = Route.useSearch();
-	const checkoutId = () => searchParams().checkout_id;
-	const [status] = createResource(checkoutId, async (value) => {
+	const orderId = () => searchParams().order_id;
+	const [status] = createResource(orderId, async (value) => {
 		if (!value) return null;
-		const baseUrl = {{#if (eq backend "self")}}""{{else}}env.PUBLIC_SERVER_URL{{/if}};
-		const response = await fetch(\`\${baseUrl}/api/payments/abacatepay/checkout/\${value}\`);
+		const baseUrl = {{#if (eq backend "self")}}""{{else}}env.VITE_SERVER_URL{{/if}};
+		const response = await fetch(\`\${baseUrl}/api/payments/abacatepay/checkout/\${encodeURIComponent(value)}\`);
 		if (!response.ok) return null;
 		const payload = (await response.json()) as { data?: { status?: string } };
 		return payload.data?.status ?? null;
@@ -38283,8 +38525,8 @@ function SuccessPage() {
 	return (
 		<div class="container mx-auto px-4 py-8">
 			<h1>Checkout Status</h1>
-			<Show when={checkoutId()} fallback={<p>Missing checkout_id.</p>}>
-				<p>Checkout ID: {checkoutId()}</p>
+			<Show when={orderId()} fallback={<p>Missing order_id.</p>}>
+				<p>Order ID: {orderId()}</p>
 			</Show>
 			<Show when={status()} fallback={<p>Waiting for local confirmation.</p>}>
 				<p>Status: {status()}</p>
@@ -38299,14 +38541,14 @@ function SuccessPage() {
 {{/if}}
 	import { page } from '$app/state';
 
-	const checkoutId = $derived(page.url.searchParams.get('checkout_id'));
+	const orderId = $derived(page.url.searchParams.get('order_id'));
 	let status = $state<string | null>(null);
 
 	$effect(() => {
-		if (!checkoutId) return;
+		if (!orderId) return;
 		const baseUrl = {{#if (eq backend "self")}}''{{else}}PUBLIC_SERVER_URL{{/if}};
 
-		void fetch(\`\${baseUrl}/api/payments/abacatepay/checkout/\${checkoutId}\`)
+		void fetch(\`\${baseUrl}/api/payments/abacatepay/checkout/\${encodeURIComponent(orderId)}\`)
 			.then(async (response) => {
 				if (!response.ok) return null;
 				const payload = (await response.json()) as { data?: { status?: string } };
@@ -38320,10 +38562,10 @@ function SuccessPage() {
 
 <div class="container mx-auto px-4 py-8">
 	<h1>Checkout Status</h1>
-	{#if checkoutId}
-		<p>Checkout ID: {checkoutId}</p>
+	{#if orderId}
+		<p>Order ID: {orderId}</p>
 	{:else}
-		<p>Missing checkout_id.</p>
+		<p>Missing order_id.</p>
 	{/if}
 	{#if status}
 		<p>Status: {status}</p>
@@ -38338,7 +38580,7 @@ export const GET: APIRoute = async ({ params }) => { try { return Response.json(
 `],
   ["payments/stripe/fullstack/astro/src/pages/api/payments/stripe/checkout/index.ts.hbs", `import type { APIRoute } from 'astro';
 import { createStripeEmbeddedCheckout } from '{{packageScope}}/payments/lib/stripe';
-export const POST: APIRoute = ({ request }) => createStripeEmbeddedCheckout(request.url).then((data) => Response.json({ data, success: true, error: null }));
+export const POST: APIRoute = () => createStripeEmbeddedCheckout().then((data) => Response.json({ data, success: true, error: null }));
 `],
   ["payments/stripe/fullstack/astro/src/pages/api/payments/stripe/webhook.ts.hbs", `import type { APIRoute } from 'astro';
 import { processStripeWebhook } from '{{packageScope}}/payments/lib/stripe';
@@ -38355,8 +38597,8 @@ export async function GET(_request: Request, context: { params: Promise<{ sessio
   ["payments/stripe/fullstack/next/src/app/api/payments/stripe/checkout/route.ts.hbs", `import { NextResponse } from "next/server";
 import { createStripeEmbeddedCheckout } from "{{packageScope}}/payments/lib/stripe";
 
-export async function POST(request: Request) {
-	return NextResponse.json({ data: await createStripeEmbeddedCheckout(request.url), success: true, error: null });
+export async function POST() {
+	return NextResponse.json({ data: await createStripeEmbeddedCheckout(), success: true, error: null });
 }
 `],
   ["payments/stripe/fullstack/next/src/app/api/payments/stripe/webhook/route.ts.hbs", `import { processStripeWebhook } from "{{packageScope}}/payments/lib/stripe";
@@ -38369,7 +38611,7 @@ export async function POST(request: Request) {
 }
 `],
   ["payments/stripe/fullstack/nuxt/server/api/payments/stripe/checkout.post.ts.hbs", `import { createStripeEmbeddedCheckout } from '{{packageScope}}/payments/lib/stripe';
-export default defineEventHandler((event) => createStripeEmbeddedCheckout(getRequestURL(event).toString()).then((data) => ({ data, success: true, error: null })));
+export default defineEventHandler(() => createStripeEmbeddedCheckout().then((data) => ({ data, success: true, error: null })));
 `],
   ["payments/stripe/fullstack/nuxt/server/api/payments/stripe/checkout/[sessionId].get.ts.hbs", `import { getStripeCheckoutSession } from '{{packageScope}}/payments/lib/stripe';
 export default defineEventHandler(async (event) => { try { return { data: await getStripeCheckoutSession(getRouterParam(event, 'sessionId')!), success: true, error: null }; } catch { throw createError({ statusCode: 404, statusMessage: 'Checkout session not found' }); } });
@@ -38381,14 +38623,14 @@ export default defineEventHandler(async (event) => { const signature = getHeader
 export const GET = async ({ params }) => { try { return Response.json({ data: await getStripeCheckoutSession(params.sessionId), success: true, error: null }); } catch { return Response.json({ error: 'Checkout session not found' }, { status: 404 }); } };
 `],
   ["payments/stripe/fullstack/svelte/src/routes/api/payments/stripe/checkout/+server.ts.hbs", `import { createStripeEmbeddedCheckout } from '{{packageScope}}/payments/lib/stripe';
-export const POST = ({ request }) => createStripeEmbeddedCheckout(request.url).then((data) => Response.json({ data, success: true, error: null }));
+export const POST = () => createStripeEmbeddedCheckout().then((data) => Response.json({ data, success: true, error: null }));
 `],
   ["payments/stripe/fullstack/svelte/src/routes/api/payments/stripe/webhook/+server.ts.hbs", `import { processStripeWebhook } from '{{packageScope}}/payments/lib/stripe';
 export const POST = async ({ request }) => { const signature = request.headers.get('stripe-signature'); if (!signature) return Response.json({ error: 'Missing Stripe-Signature' }, { status: 400 }); const result = await processStripeWebhook(await request.text(), signature); return Response.json(result.body, { status: result.status }); };
 `],
   ["payments/stripe/fullstack/tanstack-start/src/routes/api/payments/stripe/checkout.ts.hbs", `import { createFileRoute } from "@tanstack/react-router";
 import { createStripeEmbeddedCheckout } from "{{packageScope}}/payments/lib/stripe";
-export const Route = createFileRoute("/api/payments/stripe/checkout")({ server: { handlers: { POST: ({ request }) => createStripeEmbeddedCheckout(request.url).then((data) => Response.json({ data, success: true, error: null })) } } });
+export const Route = createFileRoute("/api/payments/stripe/checkout")({ server: { handlers: { POST: () => createStripeEmbeddedCheckout().then((data) => Response.json({ data, success: true, error: null })) } } });
 `],
   ["payments/stripe/fullstack/tanstack-start/src/routes/api/payments/stripe/checkout/$sessionId.ts.hbs", `import { createFileRoute } from "@tanstack/react-router";
 import { getStripeCheckoutSession } from "{{packageScope}}/payments/lib/stripe";
@@ -38421,16 +38663,18 @@ function createIntegrationIdentifier() {
 	return \`kubo_\${Array.from(bytes, (byte) => alphabet[byte % alphabet.length]).join("")}\`;
 }
 
-function getOrigin(requestUrl?: string) {
-	return requestUrl ? new URL(requestUrl).origin : env.CORS_ORIGIN;
+// The request is not a safe source: behind a proxy its URL is the container address, and the Origin
+// and Host headers are chosen by the client. CORS_ORIGIN is the public address of the web app.
+function getReturnUrl() {
+	return \`\${new URL("/checkout/return", env.CORS_ORIGIN).href}?session_id={CHECKOUT_SESSION_ID}\`;
 }
 
-export async function createStripeEmbeddedCheckout(requestUrl?: string) {
+export async function createStripeEmbeddedCheckout() {
 	const session = await stripe.checkout.sessions.create({
 		mode: "payment",
 		ui_mode: "embedded",
 		line_items: [{ price: env.STRIPE_PRICE_ID, quantity: 1 }],
-		return_url: \`\${getOrigin(requestUrl)}/checkout/return?session_id={CHECKOUT_SESSION_ID}\`,
+		return_url: getReturnUrl(),
 		integration_identifier: createIntegrationIdentifier(),
 	});
 
@@ -38493,7 +38737,7 @@ export async function processStripeWebhook(
   import { loadStripe } from '@stripe/stripe-js';
   import { fetchStripeClientSecret } from '{{packageScope}}/payments/client';
   const stripe = await loadStripe(import.meta.env.PUBLIC_STRIPE_PUBLISHABLE_KEY);
-  const element = document.querySelector('#checkout');
+  const element = document.querySelector<HTMLElement>('#checkout');
   if (stripe && element) {
     const baseUrl = {{#if (eq backend "self")}}""{{else}}import.meta.env.PUBLIC_SERVER_URL{{/if}};
     const checkout = await stripe.initEmbeddedCheckout({ fetchClientSecret: () => fetchStripeClientSecret(baseUrl) });
@@ -38502,15 +38746,43 @@ export async function processStripeWebhook(
 </script>
 `],
   ["payments/stripe/web/astro/src/pages/checkout/return.astro.hbs", `---
-const sessionId = Astro.url.searchParams.get('session_id');
-const baseUrl = {{#if (eq backend "self")}}''{{else}}import.meta.env.PUBLIC_SERVER_URL{{/if}};
-const response = sessionId ? await fetch(\`\${baseUrl}/api/payments/stripe/checkout/\${sessionId}\`).catch(() => null) : null;
-const payload = response?.ok ? await response.json() as { data?: { paymentStatus?: string } } : null;
-const status = payload?.data?.paymentStatus ?? 'pending';
+{{#if (eq backend "self")}}
+import { getStripeCheckoutSession } from '{{packageScope}}/payments/lib/stripe';
+
+async function getPaymentStatus(sessionId: string) {
+  const session = await getStripeCheckoutSession(sessionId);
+  return session.paymentStatus;
+}
+{{else}}
+{{> getServerUrlSpaces}}
+
+async function getPaymentStatus(sessionId: string) {
+  // import.meta.env is inlined at build time. In Docker Compose, the runtime value is the address
+  // of the server container.
+  const serverUrl = getServerUrl(process.env.PUBLIC_SERVER_URL ?? import.meta.env.PUBLIC_SERVER_URL);
+  const response = await fetch(
+    \`\${serverUrl}/api/payments/stripe/checkout/\${encodeURIComponent(sessionId)}\`,
+  );
+  const payload: { data?: { paymentStatus?: string } } = await response.json();
+  return payload.data?.paymentStatus;
+}
+{{/if}}
+
+async function getMessage(sessionId: string | null) {
+  if (!sessionId) return 'Missing session_id.';
+
+  const status = await getPaymentStatus(sessionId).catch((error: unknown) => {
+    console.error('Unable to load the checkout session', error);
+    return undefined;
+  });
+  return status ?? 'Unable to load this checkout session.';
+}
+
+const message = await getMessage(Astro.url.searchParams.get('session_id'));
 ---
-<main><h1>Payment status</h1><p>{status}</p></main>
+<main><h1>Payment status</h1><p>{message}</p></main>
 `],
-  ["payments/stripe/web/nuxt/app/pages/checkout.vue.hbs", `<script setup lang="ts">
+  ["payments/stripe/web/nuxt/app/pages/checkout/index.vue.hbs", `<script setup lang="ts">
 import { loadStripe } from '@stripe/stripe-js'
 import { fetchStripeClientSecret } from '{{packageScope}}/payments/client'
 const container = ref<HTMLElement | null>(null)
@@ -38532,11 +38804,11 @@ onMounted(async () => {
   if (!sessionId) return
   const config = useRuntimeConfig()
   const baseUrl = {{#if (eq backend "self")}}''{{else}}config.public.serverUrl{{/if}}
-  const payload = await $fetch<{ data?: { paymentStatus?: string } }>(\`\${baseUrl}/api/payments/stripe/checkout/\${sessionId}\`).catch(() => null)
+  const payload = await $fetch<{ data?: { paymentStatus?: string } }>(\`\${baseUrl}/api/payments/stripe/checkout/\${encodeURIComponent(sessionId)}\`).catch(() => null)
   status.value = payload?.data?.paymentStatus ?? 'pending'
 })
 </script>
-<template><main><h1>Payment status</h1><p>{{ status }}</p></main></template>
+<template><main><h1>Payment status</h1><p>\\{{ status }}</p></main></template>
 `],
   ["payments/stripe/web/react/next/src/app/checkout/page.tsx.hbs", `"use client";
 
@@ -38569,17 +38841,57 @@ export default function CheckoutPage() {
 	return <main><h1>Checkout</h1>{error ? <p>{error}</p> : <div ref={containerRef} />}</main>;
 }
 `],
-  ["payments/stripe/web/react/next/src/app/checkout/return/page.tsx.hbs", `import { env } from "{{packageScope}}/env/web";
+  ["payments/stripe/web/react/next/src/app/checkout/return/page.tsx.hbs", `{{#if (eq backend "self")}}
+import { getStripeCheckoutSession } from "{{packageScope}}/payments/lib/stripe";
 
-export default async function CheckoutReturnPage({ searchParams }: { searchParams: Promise<{ session_id?: string }> }) {
+async function getPaymentStatus(sessionId: string) {
+	const session = await getStripeCheckoutSession(sessionId);
+	return session.paymentStatus;
+}
+{{else}}
+import { env } from "{{packageScope}}/env/web";
+
+{{> getServerUrl}}
+
+async function getPaymentStatus(sessionId: string) {
+	// Next.js inlines env.NEXT_PUBLIC_SERVER_URL at build time. Destructuring reads the runtime
+	// value, which in Docker Compose is the address of the server container.
+	const { NEXT_PUBLIC_SERVER_URL = env.NEXT_PUBLIC_SERVER_URL } = process.env;
+	const response = await fetch(
+		\`\${getServerUrl(NEXT_PUBLIC_SERVER_URL)}/api/payments/stripe/checkout/\${encodeURIComponent(sessionId)}\`,
+		{ cache: "no-store" },
+	);
+	const payload: { data?: { paymentStatus?: string } } = await response.json();
+	return payload.data?.paymentStatus;
+}
+{{/if}}
+
+async function getMessage(sessionId?: string) {
+	if (!sessionId) return "Missing session_id.";
+
+	const status = await getPaymentStatus(sessionId).catch((error: unknown) => {
+		console.error("Unable to load the checkout session", error);
+		return undefined;
+	});
+	return status ?? "Unable to load this checkout session.";
+}
+
+export default async function CheckoutReturnPage({
+	searchParams,
+}: {
+	searchParams: Promise<{ session_id?: string }>;
+}) {
 	const { session_id: sessionId } = await searchParams;
-	const baseUrl = {{#if (eq backend "self")}}""{{else}}env.NEXT_PUBLIC_SERVER_URL{{/if}};
-	const response = sessionId ? await fetch(\`\${baseUrl}/api/payments/stripe/checkout/\${sessionId}\`, { cache: "no-store" }) : null;
-	const payload = response?.ok ? await response.json() as { data?: { paymentStatus?: string } } : null;
-	return <main><h1>Payment status</h1><p>{payload?.data?.paymentStatus ?? "pending"}</p></main>;
+
+	return (
+		<main>
+			<h1>Payment status</h1>
+			<p>{await getMessage(sessionId)}</p>
+		</main>
+	);
 }
 `],
-  ["payments/stripe/web/react/react-router/src/routes/checkout-return.tsx.hbs", `import { useEffect, useState } from "react";
+  ["payments/stripe/web/react/react-router/src/routes/checkout_.return.tsx.hbs", `import { useEffect, useState } from "react";
 import { env } from "{{packageScope}}/env/web";
 
 export default function CheckoutReturnPage() {
@@ -38588,7 +38900,7 @@ export default function CheckoutReturnPage() {
 		const sessionId = new URLSearchParams(window.location.search).get("session_id");
 		if (!sessionId) return;
 		const baseUrl = {{#if (eq backend "self")}}""{{else}}env.VITE_SERVER_URL{{/if}};
-		void fetch(\`\${baseUrl}/api/payments/stripe/checkout/\${sessionId}\`).then((response) => response.json()).then((payload: { data?: { paymentStatus?: string } }) => setStatus(payload.data?.paymentStatus ?? "pending"));
+		void fetch(\`\${baseUrl}/api/payments/stripe/checkout/\${encodeURIComponent(sessionId)}\`).then((response) => response.json()).then((payload: { data?: { paymentStatus?: string } }) => setStatus(payload.data?.paymentStatus ?? "pending"));
 	}, []);
 	return <main><h1>Payment status</h1><p>{status}</p></main>;
 }
@@ -38609,14 +38921,14 @@ export default function CheckoutPage() {
 	return <main><h1>Checkout</h1><div ref={ref} /></main>;
 }
 `],
-  ["payments/stripe/web/react/tanstack-router/src/routes/checkout-return.tsx.hbs", `import { createFileRoute } from "@tanstack/react-router";
+  ["payments/stripe/web/react/tanstack-router/src/routes/checkout_.return.tsx.hbs", `import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { env } from "{{packageScope}}/env/web";
 
-export const Route = createFileRoute("/checkout/return")({ component: CheckoutReturnPage });
+export const Route = createFileRoute("/checkout_/return")({ component: CheckoutReturnPage });
 function CheckoutReturnPage() {
 	const [status, setStatus] = useState("pending");
-	useEffect(() => { const sessionId = new URLSearchParams(window.location.search).get("session_id"); if (!sessionId) return; const baseUrl = {{#if (eq backend "self")}}""{{else}}env.VITE_SERVER_URL{{/if}}; void fetch(\`\${baseUrl}/api/payments/stripe/checkout/\${sessionId}\`).then((response) => response.json()).then((payload: { data?: { paymentStatus?: string } }) => setStatus(payload.data?.paymentStatus ?? "pending")); }, []);
+	useEffect(() => { const sessionId = new URLSearchParams(window.location.search).get("session_id"); if (!sessionId) return; const baseUrl = {{#if (eq backend "self")}}""{{else}}env.VITE_SERVER_URL{{/if}}; void fetch(\`\${baseUrl}/api/payments/stripe/checkout/\${encodeURIComponent(sessionId)}\`).then((response) => response.json()).then((payload: { data?: { paymentStatus?: string } }) => setStatus(payload.data?.paymentStatus ?? "pending")); }, []);
 	return <main><h1>Payment status</h1><p>{status}</p></main>;
 }
 `],
@@ -38638,16 +38950,16 @@ function CheckoutPage() {
 	return <main><h1>Checkout</h1><div ref={ref} /></main>;
 }
 `],
-  ["payments/stripe/web/react/tanstack-start/src/routes/checkout-return.tsx.hbs", `import { createFileRoute } from "@tanstack/react-router";
+  ["payments/stripe/web/react/tanstack-start/src/routes/checkout_.return.tsx.hbs", `import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 {{#if (ne backend "self")}}
 import { env } from "{{packageScope}}/env/web";
 {{/if}}
 
-export const Route = createFileRoute("/checkout/return")({ component: CheckoutReturnPage });
+export const Route = createFileRoute("/checkout_/return")({ component: CheckoutReturnPage });
 function CheckoutReturnPage() {
 	const [status, setStatus] = useState("pending");
-	useEffect(() => { const sessionId = new URLSearchParams(window.location.search).get("session_id"); if (!sessionId) return; const baseUrl = {{#if (eq backend "self")}}""{{else}}env.VITE_SERVER_URL{{/if}}; void fetch(\`\${baseUrl}/api/payments/stripe/checkout/\${sessionId}\`).then((response) => response.json()).then((payload: { data?: { paymentStatus?: string } }) => setStatus(payload.data?.paymentStatus ?? "pending")); }, []);
+	useEffect(() => { const sessionId = new URLSearchParams(window.location.search).get("session_id"); if (!sessionId) return; const baseUrl = {{#if (eq backend "self")}}""{{else}}env.VITE_SERVER_URL{{/if}}; void fetch(\`\${baseUrl}/api/payments/stripe/checkout/\${encodeURIComponent(sessionId)}\`).then((response) => response.json()).then((payload: { data?: { paymentStatus?: string } }) => setStatus(payload.data?.paymentStatus ?? "pending")); }, []);
 	return <main><h1>Payment status</h1><p>{status}</p></main>;
 }
 `],
@@ -38669,14 +38981,14 @@ function CheckoutPage() {
 	return <main><h1>Checkout</h1><div ref={ref} /></main>;
 }
 `],
-  ["payments/stripe/web/solid/src/routes/checkout-return.tsx.hbs", `import { createFileRoute } from "@tanstack/solid-router";
+  ["payments/stripe/web/solid/src/routes/checkout_.return.tsx.hbs", `import { createFileRoute } from "@tanstack/solid-router";
 import { createSignal, onMount } from "solid-js";
 import { env } from "{{packageScope}}/env/web";
 
-export const Route = createFileRoute("/checkout/return")({ component: CheckoutReturnPage });
+export const Route = createFileRoute("/checkout_/return")({ component: CheckoutReturnPage });
 function CheckoutReturnPage() {
 	const [status, setStatus] = createSignal("pending");
-	onMount(() => { const sessionId = new URLSearchParams(window.location.search).get("session_id"); if (!sessionId) return; const baseUrl = {{#if (eq backend "self")}}""{{else}}env.VITE_SERVER_URL{{/if}}; void fetch(\`\${baseUrl}/api/payments/stripe/checkout/\${sessionId}\`).then((response) => response.json()).then((payload: { data?: { paymentStatus?: string } }) => setStatus(payload.data?.paymentStatus ?? "pending")); });
+	onMount(() => { const sessionId = new URLSearchParams(window.location.search).get("session_id"); if (!sessionId) return; const baseUrl = {{#if (eq backend "self")}}""{{else}}env.VITE_SERVER_URL{{/if}}; void fetch(\`\${baseUrl}/api/payments/stripe/checkout/\${encodeURIComponent(sessionId)}\`).then((response) => response.json()).then((payload: { data?: { paymentStatus?: string } }) => setStatus(payload.data?.paymentStatus ?? "pending")); });
 	return <main><h1>Payment status</h1><p>{status()}</p></main>;
 }
 `],
@@ -38715,7 +39027,7 @@ function CheckoutPage() {
 	import { PUBLIC_SERVER_URL } from '$app/env/public';
 {{/if}}
 	let status = 'pending';
-	onMount(() => { const sessionId = new URLSearchParams(window.location.search).get('session_id'); if (!sessionId) return; const baseUrl = {{#if (eq backend "self")}}''{{else}}PUBLIC_SERVER_URL{{/if}}; void fetch(\`\${baseUrl}/api/payments/stripe/checkout/\${sessionId}\`).then((response) => response.json()).then((payload: { data?: { paymentStatus?: string } }) => { status = payload.data?.paymentStatus ?? 'pending'; }); });
+	onMount(() => { const sessionId = new URLSearchParams(window.location.search).get('session_id'); if (!sessionId) return; const baseUrl = {{#if (eq backend "self")}}''{{else}}PUBLIC_SERVER_URL{{/if}}; void fetch(\`\${baseUrl}/api/payments/stripe/checkout/\${encodeURIComponent(sessionId)}\`).then((response) => response.json()).then((payload: { data?: { paymentStatus?: string } }) => { status = payload.data?.paymentStatus ?? 'pending'; }); });
 </script>
 <main><h1>Payment status</h1><p>{status}</p></main>
 `],

@@ -75,7 +75,7 @@ Handlebars.registerPartial("getServerUrlSpaces", getServerUrlSource.replaceAll("
 // Lets the database client load while a fullstack app is being built. It is never connected to.
 Handlebars.registerPartial(
   "buildDatabaseUrl",
-  `{{#if (eq database "mysql")}}mysql://build:build@localhost:3306/build{{else if (eq database "mongodb")}}mongodb://localhost:27017/build{{else if (eq database "sqlite")}}file:./build.db{{else}}postgresql://build:build@localhost:5432/build{{/if}}`,
+  `{{#if (eq database "mysql")}}mysql://build:build@localhost:3306/build{{else if (eq database "mongodb")}}mongodb://localhost:27017/build{{else if (eq database "sqlite")}}:memory:{{else}}postgresql://build:build@localhost:5432/build{{/if}}`,
 );
 
 /** Values only one template needs, on top of the project config. */

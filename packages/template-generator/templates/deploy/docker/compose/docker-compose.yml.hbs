@@ -6,16 +6,28 @@ services:
     build:
       context: .
       dockerfile: {{layoutPath "app:web"}}/Dockerfile
-{{#if (and (not (includes frontend "nuxt")) (or (includes observability "sentry") (and (ne backend "self") (ne backend "none") (ne backend "convex")) (eq backend "convex") (and (eq auth "clerk") (or (includes frontend "next") (includes frontend "react-router") (includes frontend "tanstack-router") (includes frontend "tanstack-start")))))}}
+{{#if (and (not (includes frontend "nuxt")) (or (includes observability "himetrica") (includes observability "sentry") (and (ne backend "self") (ne backend "none") (ne backend "convex")) (eq backend "convex") (and (eq auth "clerk") (or (includes frontend "next") (includes frontend "react-router") (includes frontend "tanstack-router") (includes frontend "tanstack-start"))) (and (includes payments "stripe") (not (includes frontend "svelte"))) (and (eq backend "self") (includes frontend "astro"))))}}
       args:
+{{#if (includes observability "himetrica")}}
+        {{#if (includes frontend "next")}}NEXT_PUBLIC_HIMETRICA_API_KEY: ${NEXT_PUBLIC_HIMETRICA_API_KEY:-}{{else if (or (includes frontend "svelte") (includes frontend "astro"))}}PUBLIC_HIMETRICA_API_KEY: ${PUBLIC_HIMETRICA_API_KEY:-}{{else}}VITE_HIMETRICA_API_KEY: ${VITE_HIMETRICA_API_KEY:-}{{/if}}
+{{/if}}
 {{#if (and (ne backend "self") (ne backend "none") (ne backend "convex"))}}
-        {{#if (includes frontend "next")}}NEXT_PUBLIC_SERVER_URL{{else if (or (includes frontend "svelte") (includes frontend "astro"))}}PUBLIC_SERVER_URL{{else}}VITE_SERVER_URL{{/if}}: http://localhost:3000
+        {{#if (includes frontend "next")}}NEXT_PUBLIC_SERVER_URL{{else if (or (includes frontend "svelte") (includes frontend "astro"))}}PUBLIC_SERVER_URL{{else}}VITE_SERVER_URL{{/if}}: ${SERVER_URL:-http://localhost:3000}
+{{/if}}
+{{#if (and (eq backend "self") (includes frontend "astro"))}}
+        CORS_ORIGIN: ${APP_URL:-http://localhost:3001}
 {{/if}}
 {{#if (eq backend "convex")}}
         {{#if (includes frontend "next")}}NEXT_PUBLIC_CONVEX_URL: ${NEXT_PUBLIC_CONVEX_URL:-}{{else if (or (includes frontend "svelte") (includes frontend "astro"))}}PUBLIC_CONVEX_URL: ${PUBLIC_CONVEX_URL:-}{{else}}VITE_CONVEX_URL: ${VITE_CONVEX_URL:-}{{/if}}
 {{/if}}
 {{#if (and (eq auth "clerk") (or (includes frontend "next") (includes frontend "react-router") (includes frontend "tanstack-router") (includes frontend "tanstack-start")))}}
         {{#if (includes frontend "next")}}NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: ${NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY:-}{{else}}VITE_CLERK_PUBLISHABLE_KEY: ${VITE_CLERK_PUBLISHABLE_KEY:-}{{/if}}
+{{/if}}
+{{#if (and (eq backend "convex") (eq auth "better-auth") (not (or (includes frontend "solid") (includes frontend "svelte") (includes frontend "astro"))))}}
+        {{#if (includes frontend "next")}}NEXT_PUBLIC_CONVEX_SITE_URL: ${NEXT_PUBLIC_CONVEX_SITE_URL:-}{{else}}VITE_CONVEX_SITE_URL: ${VITE_CONVEX_SITE_URL:-}{{/if}}
+{{/if}}
+{{#if (and (includes payments "stripe") (not (includes frontend "nuxt")) (not (includes frontend "svelte")))}}
+        {{#if (includes frontend "next")}}NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: ${NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY:-}{{else if (includes frontend "astro")}}PUBLIC_STRIPE_PUBLISHABLE_KEY: ${PUBLIC_STRIPE_PUBLISHABLE_KEY:-}{{else}}VITE_STRIPE_PUBLISHABLE_KEY: ${VITE_STRIPE_PUBLISHABLE_KEY:-}{{/if}}
 {{/if}}
 {{#if (includes observability "sentry")}}
         {{#if (includes frontend "next")}}NEXT_PUBLIC_SENTRY_DSN: ${NEXT_PUBLIC_SENTRY_DSN:-}{{else if (or (includes frontend "svelte") (includes frontend "astro"))}}PUBLIC_SENTRY_DSN: ${PUBLIC_SENTRY_DSN:-}{{else}}VITE_SENTRY_DSN: ${VITE_SENTRY_DSN:-}{{/if}}
@@ -32,15 +44,18 @@ services:
       - path: {{layoutPath "app:web"}}/.env
         required: false
 {{#if (eq backend "self")}}
-{{#if (or (eq dbSetup "docker") (eq auth "better-auth") (includes frontend "svelte"))}}
     environment:
 {{#if (includes frontend "svelte")}}
       # adapter-node assumes https without it, and the auth and checkout URLs stop matching
-      ORIGIN: http://localhost:3001
+      ORIGIN: ${APP_URL:-http://localhost:3001}
 {{/if}}
 {{#if (eq auth "better-auth")}}
-      BETTER_AUTH_URL: http://localhost:3001
-      CORS_ORIGIN: http://localhost:3001
+      BETTER_AUTH_URL: ${APP_URL:-http://localhost:3001}
+{{/if}}
+      CORS_ORIGIN: ${APP_URL:-http://localhost:3001}
+{{#if (includes payments "abacatepay")}}
+      ABACATEPAY_RETURN_URL: ${APP_URL:-http://localhost:3001}/dashboard
+      ABACATEPAY_COMPLETION_URL: ${APP_URL:-http://localhost:3001}/success
 {{/if}}
 {{#if (and (eq dbSetup "docker") (eq database "postgres"))}}
       DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:-password}@postgres:5432/{{projectName}}
@@ -51,7 +66,6 @@ services:
 {{#if (and (eq dbSetup "docker") (eq database "mongodb"))}}
       DATABASE_URL: mongodb://root:${MONGO_PASSWORD:-password}@mongodb:27017/{{projectName}}?authSource=admin
 {{/if}}
-{{/if}}
 {{#if (eq dbSetup "docker")}}
     depends_on:
       {{database}}:
@@ -59,13 +73,17 @@ services:
 {{/if}}
 {{else}}
 {{#if (eq serverDeploy "docker")}}
-{{#if (or (includes frontend "next") (includes frontend "nuxt"))}}
+{{#if (or (includes frontend "next") (includes frontend "nuxt") (includes frontend "astro"))}}
     environment:
 {{#if (includes frontend "next")}}
       NEXT_PUBLIC_SERVER_URL: http://server:3000
 {{/if}}
+{{#if (includes frontend "astro")}}
+      PUBLIC_SERVER_URL: http://server:3000
+{{/if}}
 {{#if (includes frontend "nuxt")}}
       NUXT_SERVER_URL: http://server:3000
+      NUXT_PUBLIC_SERVER_URL: ${SERVER_URL:-http://localhost:3000}
 {{/if}}
 {{/if}}
     depends_on:
@@ -106,7 +124,14 @@ services:
 {{#if (or (eq webDeploy "docker") (eq dbSetup "docker"))}}
     environment:
 {{#if (eq webDeploy "docker")}}
-      CORS_ORIGIN: http://localhost:3001
+      CORS_ORIGIN: ${APP_URL:-http://localhost:3001}
+{{#if (eq auth "better-auth")}}
+      BETTER_AUTH_URL: ${SERVER_URL:-http://localhost:3000}
+{{/if}}
+{{#if (includes payments "abacatepay")}}
+      ABACATEPAY_RETURN_URL: ${APP_URL:-http://localhost:3001}/dashboard
+      ABACATEPAY_COMPLETION_URL: ${APP_URL:-http://localhost:3001}/success
+{{/if}}
 {{/if}}
 {{#if (and (eq dbSetup "docker") (eq database "postgres"))}}
       DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:-password}@postgres:5432/{{projectName}}

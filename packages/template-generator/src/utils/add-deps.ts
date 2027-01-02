@@ -188,6 +188,8 @@ export const dependencyVersionMap = {
   "@t3-oss/env-nuxt": "^0.13.11",
 
   "@himetrica/tracker-js": "^0.1.36",
+  // Optional peer of the tracker, which imports it to report Web Vitals.
+  "web-vitals": "^4.2.4",
 
   "@sentry/astro": "^11.30.0",
   "@sentry/bun": "^11.30.0",

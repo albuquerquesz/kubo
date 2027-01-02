@@ -128,7 +128,7 @@ export const OBSERVABILITY_CATALOG: readonly ObservabilityCatalogEntry[] = [
       {
         target: "web",
         packagePath: (config) => appFile(config, "web", "package.json"),
-        dependencies: () => ["@himetrica/tracker-js"],
+        dependencies: () => ["@himetrica/tracker-js", "web-vitals"],
       },
     ],
   },

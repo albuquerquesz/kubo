@@ -694,8 +694,7 @@ export function processEnvVariables(vfs: VirtualFileSystem, config: ProjectConfi
   }
 
   if (webDeploy === "docker" && hasWebApp) {
-    const hasClerkBuildArgFrontend =
-      hasNextJs || hasReactRouter || hasTanStackRouter || hasTanStackStart;
+    const hasReactWebApp = hasNextJs || hasReactRouter || hasTanStackRouter || hasTanStackStart;
     const convexBuildArg = hasNextJs
       ? "NEXT_PUBLIC_CONVEX_URL"
       : hasSvelte || hasAstro
@@ -706,16 +705,49 @@ export function processEnvVariables(vfs: VirtualFileSystem, config: ProjectConfi
       : "VITE_CLERK_PUBLISHABLE_KEY";
     const rootComposeVars: EnvVariable[] = [
       {
+        key: "APP_URL",
+        value: "http://localhost:3001",
+        condition: backend === "self" || serverDeploy === "docker",
+        comment:
+          "Public address of the web app. Use your domain (https://shop.com, no trailing slash) when you publish it",
+      },
+      {
+        key: "SERVER_URL",
+        value: "http://localhost:3000",
+        condition: !["self", "convex", "none"].includes(backend),
+        comment:
+          "Public address of the API. Use its domain (https://api.shop.com, no trailing slash) when you publish it",
+      },
+      {
         key: convexBuildArg,
         value: CONVEX_URL_PLACEHOLDER,
         condition: backend === "convex" && !hasNuxt,
         comment: "Baked into the web image at docker compose build time",
       },
       {
+        key: getPublicEnvKey(frontend, "HIMETRICA_API_KEY"),
+        value: "",
+        condition: observability.includes("himetrica") && !hasNuxt,
+        comment: "Baked into the web image at docker compose build time",
+      },
+      {
         key: clerkBuildArg,
         value: "",
-        condition: auth === "clerk" && hasClerkBuildArgFrontend,
+        condition: auth === "clerk" && hasReactWebApp,
         comment: "Baked into the web image at docker compose build time",
+      },
+      {
+        key: getPublicEnvKey(frontend, "CONVEX_SITE_URL"),
+        value: CONVEX_SITE_URL_PLACEHOLDER,
+        condition: backend === "convex" && auth === "better-auth" && hasReactWebApp,
+        comment: "Baked into the web image at docker compose build time",
+      },
+      {
+        // Nuxt and Svelte read this key at runtime, from the env file of the web app.
+        key: getPublicEnvKey(frontend, "STRIPE_PUBLISHABLE_KEY"),
+        value: "",
+        condition: payments.includes("stripe") && !hasNuxt && !hasSvelte,
+        comment: "Stripe publishable key (pk_...), baked into the web image at build time",
       },
       {
         key: getPublicEnvKey(frontend, "SENTRY_DSN"),

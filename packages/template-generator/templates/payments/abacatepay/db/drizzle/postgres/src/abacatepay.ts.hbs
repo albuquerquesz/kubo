@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { eq, or } from "drizzle-orm";
 {{#if (and (eq backend "self") (eq webDeploy "cloudflare") (includes frontend "svelte"))}}
 import { env } from "{{packageScope}}/env/server";
 {{/if}}
@@ -28,11 +28,11 @@ export async function createAbacatePayCheckout(input: {
 	return input;
 }
 
-export async function getAbacatePayCheckoutByCheckoutId(checkoutId: string) {
+export async function findAbacatePayCheckout(id: string) {
 	const [record] = await getDb()
 		.select()
 		.from(abacatePayCheckout)
-		.where(eq(abacatePayCheckout.abacatepayCheckoutId, checkoutId))
+		.where(or(eq(abacatePayCheckout.localOrderId, id), eq(abacatePayCheckout.abacatepayCheckoutId, id)))
 		.limit(1);
 
 	return record ?? null;

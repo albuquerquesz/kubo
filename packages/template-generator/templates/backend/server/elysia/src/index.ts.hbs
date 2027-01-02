@@ -209,7 +209,7 @@ const apiHandler = new OpenAPIHandler(appRouter, {
 	}{{#if (includes observability "sentry")}}, { parse: "none" }{{/if}})
 {{/if}}
 {{#if (includes payments "stripe")}}
-	.post("/api/payments/stripe/checkout", async ({ request }) => ({ data: await createStripeEmbeddedCheckout(request.headers.get("origin") ?? request.url), success: true, error: null }){{#if (includes observability "sentry")}}, { parse: "none" }{{/if}})
+	.post("/api/payments/stripe/checkout", async () => ({ data: await createStripeEmbeddedCheckout(), success: true, error: null }))
 	.post("/api/payments/stripe/webhook", async ({ request, status }) => {
 		const signature = request.headers.get("stripe-signature");
 		if (!signature) return status(400, { error: "Missing Stripe-Signature" });
